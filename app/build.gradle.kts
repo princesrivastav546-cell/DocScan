@@ -12,8 +12,8 @@ android {
         applicationId = "com.docscan.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -56,8 +56,7 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")          // document store (Phase 2)
     implementation("androidx.datastore:datastore-preferences:1.1.1") // settings (Phase 2)
     implementation("io.coil-kt:coil:2.7.0")                     // page thumbnails (Phase 2)
-    // NOTE: com.tom_roush:pdfbox-android REMOVED 2026-12-05 — version 2.6.0.0
-    // does not exist (CI run #5: checkDebugAarMetadata, "Could not find").
-    // Real pdfbox-android versions track Apache PDFBox (e.g. 2.0.27.0).
-    // Re-add with a verified version when PDF tools land (Phase 2).
+    // pdfbox-android 2.0.27.0 — VERIFIED real on Maven Central (2026-12-05).
+    // The 2.6.0.0 version declared earlier does not exist (CI run #5).
+    implementation("com.tom_roush:pdfbox-android:2.0.27.0")     // PDF tools, Apache-2.0 (Phase 2)
 }

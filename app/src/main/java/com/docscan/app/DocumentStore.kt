@@ -21,6 +21,10 @@ data class ScannedDocument(
     val createdAt: Long,
     var updatedAt: Long,
     val pages: MutableList<Page>,
+    var folder: String = "",
+    var favorite: Boolean = false,
+    var trashed: Boolean = false,
+    var trashedAt: Long = 0L,
 )
 
 /**
@@ -57,6 +61,10 @@ object DocumentStore {
                 createdAt = json.optLong("createdAt", dir.lastModified()),
                 updatedAt = json.optLong("updatedAt", dir.lastModified()),
                 pages = pages,
+                folder = json.optString("folder", ""),
+                favorite = json.optBoolean("favorite", false),
+                trashed = json.optBoolean("trashed", false),
+                trashedAt = json.optLong("trashedAt", 0L),
             )
         } catch (e: Exception) {
             null
@@ -73,6 +81,10 @@ object DocumentStore {
             .put("name", doc.name)
             .put("createdAt", doc.createdAt)
             .put("updatedAt", doc.updatedAt)
+            .put("folder", doc.folder)
+            .put("favorite", doc.favorite)
+            .put("trashed", doc.trashed)
+            .put("trashedAt", doc.trashedAt)
             .put("pages", pages)
         File(dir, MANIFEST).writeText(json.toString())
     }
@@ -93,14 +105,43 @@ object DocumentStore {
         return readManifest(dir)
     }
 
-    /** Newest first. */
-    fun listDocuments(context: Context): List<ScannedDocument> {
+    /** Newest first. Trashed documents are excluded unless [includeTrashed]. */
+    fun listDocuments(context: Context, includeTrashed: Boolean = false): List<ScannedDocument> {
         val root = rootDir(context)
         val docs = mutableListOf<ScannedDocument>()
         root.listFiles()?.forEach { dir ->
             if (dir.isDirectory) readManifest(dir)?.let { docs.add(it) }
         }
-        return docs.sortedByDescending { it.updatedAt }
+        return docs.filter { includeTrashed || !it.trashed }.sortedByDescending { it.updatedAt }
+    }
+
+    /** All trashed documents, newest trashed first. */
+    fun listTrashed(context: Context): List<ScannedDocument> =
+        listDocuments(context, includeTrashed = true)
+            .filter { it.trashed }.sortedByDescending { it.trashedAt }
+
+    /** All favourite documents, newest first. */
+    fun listFavorites(context: Context): List<ScannedDocument> =
+        listDocuments(context).filter { it.favorite }
+
+    /** Case-insensitive name search over non-trashed documents. */
+    fun searchDocuments(context: Context, query: String): List<ScannedDocument> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return listDocuments(context)
+        return listDocuments(context).filter { it.name.lowercase().contains(q) }
+    }
+
+    /** Distinct non-empty folder names, sorted. */
+    fun listFolders(context: Context): List<String> =
+        listDocuments(context, includeTrashed = true)
+            .map { it.folder.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
+
+    /** Total on-disk size of a document (pages + manifest). */
+    fun docSizeBytes(context: Context, doc: ScannedDocument): Long {
+        val dir = docDir(context, doc.id)
+        var total = 0L
+        dir.listFiles()?.forEach { total += it.length() }
+        return total
     }
 
     private fun nextPageFileName(doc: ScannedDocument): String {
@@ -158,7 +199,51 @@ object DocumentStore {
         writeManifest(context, doc)
     }
 
+    fun setFavorite(context: Context, doc: ScannedDocument, favorite: Boolean) {
+        doc.favorite = favorite
+        doc.updatedAt = System.currentTimeMillis()
+        writeManifest(context, doc)
+    }
+
+    fun moveToFolder(context: Context, doc: ScannedDocument, folder: String) {
+        doc.folder = folder.trim()
+        doc.updatedAt = System.currentTimeMillis()
+        writeManifest(context, doc)
+    }
+
+    /** Move to trash (recoverable). */
+    fun trashDocument(context: Context, doc: ScannedDocument) {
+        doc.trashed = true
+        doc.trashedAt = System.currentTimeMillis()
+        doc.updatedAt = System.currentTimeMillis()
+        writeManifest(context, doc)
+    }
+
+    /** Restore a trashed document. */
+    fun restoreDocument(context: Context, doc: ScannedDocument) {
+        doc.trashed = false
+        doc.trashedAt = 0L
+        doc.updatedAt = System.currentTimeMillis()
+        writeManifest(context, doc)
+    }
+
+    /** Permanently delete a document and all its pages. Cannot be undone. */
     fun deleteDocument(context: Context, docId: String) {
         docDir(context, docId).deleteRecursively()
+    }
+
+    /** Directory for exported files (PDFs, converted images). */
+    fun exportsDir(context: Context): File = File(context.filesDir, "exports").also { it.mkdirs() }
+
+    /** A unique output file inside [exportsDir], e.g. "Scan 2026-12-05.pdf". */
+    fun uniqueExportFile(context: Context, baseName: String, extension: String): File {
+        val safe = baseName.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "DocScan" }
+        var file = File(exportsDir(context), "$safe.$extension")
+        var n = 2
+        while (file.exists()) {
+            file = File(exportsDir(context), "$safe ($n).$extension")
+            n++
+        }
+        return file
     }
 }

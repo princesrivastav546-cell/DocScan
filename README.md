@@ -7,13 +7,16 @@ Camera scan with live edge detection, perspective correction, multi-page
 documents, image editing, format conversion, PDF tools (merge / split /
 reorder / compress / password), OCR, batch processing and watermarks.
 
-**Status: Phase 1 (v0.2.0).** The scanner works end to end: CameraX preview
-with live native quad detection, capture, manual corner adjustment,
-perspective-correct crop (Original / Enhance / Document), multi-page
-documents (add / retake / reorder / delete), gallery import, and OCR text
-recognition (Tesseract, language data downloaded on first use). Documents are
-stored as files under `filesDir/scans/` (see `DocumentStore.kt`); a Room
-database, PDF tools and batch processing arrive in later phases.
+**Status: Phase 2 (v0.3.0).** Phase 1 scanner (above) plus: bottom navigation
+(Home / Documents / Tools / Settings); document management — folders,
+favorites, search, trash + restore, grid/list views, share; PDF tools —
+images→PDF (A4/A3/Letter/Legal, portrait/landscape, margins, password,
+watermark), merge, split, reorder, rotate, compress, watermark on existing
+PDFs (pdfbox-android 2.0.27.0, Apache-2.0); image converter (JPG/PNG/WEBP/
+PDF, quality, resize by % or pixels, DPI stamping, target file size with
+preview, watermark); batch convert/compress. Documents stay in the
+file-based store (`filesDir/scans/`, see `DocumentStore.kt`) — no Room
+migration: the manifest now carries folder/favorite/trash fields.
 
 ## Architecture
 
@@ -103,13 +106,19 @@ download), run the **Build native libs** workflow
   Document), multi-page review (add / retake / reorder / delete), gallery
   import, file-based document store, OCR text with copy (tessdata download
   on first use).
-- **Phase 2** — Documents: migrate the store to Room, thumbnails (Coil),
-  folders / favourites / search, settings (DataStore).
-- **Phase 3** — PDF tools (pdfbox-android): export, merge/split/reorder,
-  compress, password, resize/DPI/target-size.
-- **Phase 4** — Image editing (brightness/contrast/sharpness, undo/redo),
-  format converter (JPG/PNG/WEBP), batch processing, watermarks, share.
-- **Phase 5** — Polish, real release signing, Play Store readiness.
+- **Phase 2 — DONE** — Bottom navigation (Home / Documents / Tools /
+  Settings); document management (folders, favorites, search, trash +
+  restore, grid/list, share via FileProvider, save to Downloads);
+  PDF tools (`PdfTools.kt`, pdfbox-android 2.0.27.0): images→PDF with page
+  sizes, orientation, margins, password, watermark; merge, split, reorder,
+  rotate, compress (image downsampling), watermark; image converter +
+  resize (`ImageTools.kt`, `ConvertActivity.kt`): JPG/PNG/WEBP/PDF, quality,
+  resize by %/pixels with aspect ratio, JPEG/PNG DPI stamping, target file
+  size (quality search + downscale), preview with measured sizes, text
+  watermark; batch convert/compress (`BatchActivity.kt`).
+- **Phase 3** — Image editing (brightness/contrast/sharpness, B&W/
+  grayscale/document filters, undo/redo) in the crop/edit flow.
+- **Phase 4** — Polish, real release signing, Play Store readiness.
 
 ## License
 

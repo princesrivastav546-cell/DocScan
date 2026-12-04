@@ -1,0 +1,65 @@
+package com.docscan.app
+
+import android.content.Context
+
+/**
+ * Simple user preferences (SharedPreferences): defaults for PDF export,
+ * JPEG quality and the document list layout. Read on the UI thread is fine;
+ * writes are apply() (async).
+ */
+object Settings {
+
+    private const val PREFS = "docscan_prefs"
+    private const val KEY_PDF_SIZE = "pdf_size"
+    private const val KEY_PDF_LANDSCAPE = "pdf_landscape"
+    private const val KEY_PDF_MARGIN = "pdf_margin_pt"
+    private const val KEY_JPEG_QUALITY = "jpeg_quality"
+    private const val KEY_GRID_VIEW = "grid_view"
+    private const val KEY_OCR_LANG = "ocr_lang"
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun pdfPageSize(context: Context): PdfPageSize = runCatching {
+        PdfPageSize.valueOf(prefs(context).getString(KEY_PDF_SIZE, "A4") ?: "A4")
+    }.getOrDefault(PdfPageSize.A4)
+
+    fun setPdfPageSize(context: Context, size: PdfPageSize) {
+        prefs(context).edit().putString(KEY_PDF_SIZE, size.name).apply()
+    }
+
+    fun pdfLandscape(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_PDF_LANDSCAPE, false)
+
+    fun setPdfLandscape(context: Context, landscape: Boolean) {
+        prefs(context).edit().putBoolean(KEY_PDF_LANDSCAPE, landscape).apply()
+    }
+
+    fun pdfMarginPt(context: Context): Int =
+        prefs(context).getInt(KEY_PDF_MARGIN, 36)
+
+    fun setPdfMarginPt(context: Context, marginPt: Int) {
+        prefs(context).edit().putInt(KEY_PDF_MARGIN, marginPt.coerceIn(0, 144)).apply()
+    }
+
+    fun jpegQuality(context: Context): Int =
+        prefs(context).getInt(KEY_JPEG_QUALITY, 92)
+
+    fun setJpegQuality(context: Context, quality: Int) {
+        prefs(context).edit().putInt(KEY_JPEG_QUALITY, quality.coerceIn(10, 100)).apply()
+    }
+
+    fun gridView(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GRID_VIEW, false)
+
+    fun setGridView(context: Context, grid: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GRID_VIEW, grid).apply()
+    }
+
+    fun ocrLanguage(context: Context): String =
+        prefs(context).getString(KEY_OCR_LANG, "eng") ?: "eng"
+
+    fun setOcrLanguage(context: Context, lang: String) {
+        prefs(context).edit().putString(KEY_OCR_LANG, lang).apply()
+    }
+}

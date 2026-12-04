@@ -24,7 +24,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            app:checkable="true"
+            android:checkable="true"
             android:text="@string/enhance_original" />
 
         <com.google.android.material.button.MaterialButton
@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            app:checkable="true"
+            android:checkable="true"
             android:text="@string/enhance_enhance" />
 
         <com.google.android.material.button.MaterialButton
@@ -44,7 +44,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            app:checkable="true"
+            android:checkable="true"
             android:text="@string/enhance_document" />
 
     </LinearLayout>

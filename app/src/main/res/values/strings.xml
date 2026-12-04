@@ -65,4 +65,158 @@
     <string name="error_import_failed">Could not import that image.</string>
     <string name="error_doc_missing">That document no longer exists.</string>
     <string name="error_ocr_failed">Text recognition failed: %1$s</string>
+    <string name="error_pdf_failed">PDF failed: %1$s</string>
+    <string name="error_convert_failed">Conversion failed: %1$s</string>
+    <string name="error_save_failed">Could not save: %1$s</string>
+    <string name="error_no_pages">No pages in this document.</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_documents">Documents</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Quick tools (home) -->
+    <string name="quick_tools">Quick tools</string>
+    <string name="tool_convert">Convert image</string>
+    <string name="tool_pdf">PDF tools</string>
+
+    <!-- Documents -->
+    <string name="documents_title">Documents</string>
+    <string name="search_hint">Search documents…</string>
+    <string name="filter_all">All</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_trash">Trash</string>
+    <string name="view_grid">Grid view</string>
+    <string name="view_list">List view</string>
+    <string name="folder">Folder</string>
+    <string name="new_folder">New folder</string>
+    <string name="move_to_folder">Move to folder</string>
+    <string name="favorite">Favorite</string>
+    <string name="unfavorite">Remove favorite</string>
+    <string name="restore">Restore</string>
+    <string name="delete_permanently">Delete permanently</string>
+    <string name="delete_permanent_title">Delete permanently?</string>
+    <string name="delete_permanent_message">Delete “%1$s” forever? This cannot be undone.</string>
+    <string name="empty_trash_text">Trash is empty.</string>
+    <string name="no_results">No documents match.</string>
+    <string name="share">Share</string>
+    <string name="export_pdf">Export as PDF</string>
+    <string name="doc_size">Size: %1$s</string>
+    <string name="restored">Document restored.</string>
+    <string name="moved_to_trash">Moved to trash.</string>
+    <string name="deleted_forever">Document deleted.</string>
+
+    <!-- Tools hub -->
+    <string name="tools_title">Tools</string>
+    <string name="tools_convert">Convert image</string>
+    <string name="tools_convert_desc">JPG, PNG, WEBP or PDF</string>
+    <string name="tools_resize">Resize &amp; compress</string>
+    <string name="tools_resize_desc">Pixels, percent, DPI, target size</string>
+    <string name="tools_pdf_export">Export as PDF</string>
+    <string name="tools_pdf_export_desc">A4, Letter, margins, password</string>
+    <string name="tools_pdf">PDF tools</string>
+    <string name="tools_pdf_desc">Merge, split, rotate, compress</string>
+    <string name="tools_batch">Batch processing</string>
+    <string name="tools_batch_desc">Convert or compress many files</string>
+    <string name="tools_ocr">OCR text</string>
+    <string name="tools_ocr_desc">Extract text from a document</string>
+    <string name="pick_document_title">Pick a document</string>
+
+    <!-- Converter / resize -->
+    <string name="convert_title">Convert image</string>
+    <string name="pick_images">Pick images</string>
+    <string name="pick_document">Pick a document</string>
+    <string name="format">Format</string>
+    <string name="quality">Quality</string>
+    <string name="resize">Resize</string>
+    <string name="resize_mode">Resize by</string>
+    <string name="resize_percent">Percent</string>
+    <string name="resize_pixels">Pixels</string>
+    <string name="width">Width</string>
+    <string name="height">Height</string>
+    <string name="keep_aspect">Keep aspect ratio</string>
+    <string name="dpi">DPI</string>
+    <string name="dpi_hint">e.g. 300 — written into JPG/PNG</string>
+    <string name="target_size">Target file size</string>
+    <string name="target_size_hint">KB, e.g. 500 — overrides quality</string>
+    <string name="watermark">Watermark text</string>
+    <string name="watermark_hint">Optional text on each image</string>
+    <string name="preview">Preview</string>
+    <string name="convert_done">Saved %1$d file(s) to exports.</string>
+    <string name="convert_no_source">Pick images or a document first.</string>
+    <string name="preview_info">Output: %1$s · %2$s · %3$s</string>
+    <string name="source_info">%1$d image(s) · %2$s total</string>
+    <string name="no_image_loaded">Could not load that image.</string>
+
+    <!-- PDF export -->
+    <string name="pdf_export_title">Export as PDF</string>
+    <string name="page_size">Page size</string>
+    <string name="orientation">Orientation</string>
+    <string name="portrait">Portrait</string>
+    <string name="landscape">Landscape</string>
+    <string name="margin">Margin (pt)</string>
+    <string name="password">Password (optional)</string>
+    <string name="password_hint">Leave empty for no password</string>
+    <string name="create_pdf">Create PDF</string>
+    <string name="pdf_created">PDF saved (%1$s)</string>
+    <string name="open">Open</string>
+    <string name="save_to_downloads">Save to Downloads</string>
+    <string name="saved_downloads">Saved to Downloads</string>
+    <string name="downloads_unsupported">Downloads saving needs Android 10+. Use Share instead.</string>
+
+    <!-- PDF tools -->
+    <string name="pdf_tools_title">PDF tools</string>
+    <string name="merge_pdfs">Merge PDFs</string>
+    <string name="merge_pick">Pick PDFs to merge</string>
+    <string name="merge_run">Merge</string>
+    <string name="split_pdf">Split PDF</string>
+    <string name="split_pick">Pick a PDF</string>
+    <string name="pages_per_file">Pages per file</string>
+    <string name="split_run">Split</string>
+    <string name="rotate_reorder">Rotate &amp; reorder</string>
+    <string name="rotate_reorder_pick">Pick a PDF</string>
+    <string name="rotate_page">Rotate page %1$d</string>
+    <string name="apply">Apply</string>
+    <string name="compress_pdf">Compress PDF</string>
+    <string name="compress_pick">Pick a PDF to compress</string>
+    <string name="compress_quality">Image quality</string>
+    <string name="compress_run">Compress</string>
+    <string name="watermark_pdf">Watermark PDF</string>
+    <string name="watermark_pick">Pick a PDF</string>
+    <string name="merged_saved">Merged PDF saved (%1$s)</string>
+    <string name="split_done">Split into %1$d file(s).</string>
+    <string name="reorder_saved">Updated PDF saved (%1$s)</string>
+    <string name="compressed_saved">Compressed: %1$s → %2$s</string>
+    <string name="watermark_saved">Watermarked PDF saved (%1$s)</string>
+    <string name="no_pdf_picked">Pick a PDF first.</string>
+    <string name="picked_pdfs">%1$d PDF(s) picked</string>
+    <string name="picked_pdf">Picked: %1$s (%2$d pages)</string>
+
+    <!-- Batch -->
+    <string name="batch_title">Batch processing</string>
+    <string name="batch_pick_images">Pick images</string>
+    <string name="batch_operation">Operation</string>
+    <string name="batch_convert">Convert format</string>
+    <string name="batch_compress">Compress to target size</string>
+    <string name="batch_run">Run batch</string>
+    <string name="batch_done">Batch finished: %1$d of %2$d files.</string>
+    <string name="batch_progress">Processing %1$d of %2$d…</string>
+    <string name="batch_no_source">Pick images or a document first.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_pdf">PDF defaults</string>
+    <string name="settings_pdf_size">Page size</string>
+    <string name="settings_orientation">Landscape orientation</string>
+    <string name="settings_margin">Margin (pt)</string>
+    <string name="settings_quality">JPEG quality</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_storage_used">Scans: %1$s · Exports: %2$s</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_cache_cleared">Cache cleared.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">DocScan %1$s</string>
+    <string name="settings_ocr_lang">OCR language: English</string>
+    <string name="settings_attribution">Built on OSS-DocumentScanner (MIT). PDF tools use pdfbox-android (Apache 2.0).</string>
 </resources>

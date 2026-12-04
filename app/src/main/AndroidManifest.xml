@@ -31,6 +31,37 @@
         <activity
             android:name=".ReviewActivity"
             android:exported="false" />
+        <activity
+            android:name=".DocumentsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ToolsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ConvertActivity"
+            android:exported="false" />
+        <activity
+            android:name=".PdfExportActivity"
+            android:exported="false" />
+        <activity
+            android:name=".PdfToolsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".BatchActivity"
+            android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

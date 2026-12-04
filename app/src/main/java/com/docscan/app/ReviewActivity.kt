@@ -78,6 +78,10 @@ class ReviewActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btn_ocr).setOnClickListener { ocrAll() }
         findViewById<MaterialButton>(R.id.btn_done).setOnClickListener { finish() }
+        findViewById<MaterialButton>(R.id.btn_export_pdf).setOnClickListener {
+            startActivity(PdfExportActivity.intent(this, docId))
+        }
+        findViewById<MaterialButton>(R.id.btn_share_pdf).setOnClickListener { shareAsPdf() }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -149,6 +153,39 @@ class ReviewActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun shareAsPdf() {
+        val d = doc ?: return
+        if (d.pages.isEmpty()) {
+            Toast.makeText(this, R.string.ocr_no_pages, Toast.LENGTH_SHORT).show()
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val out = DocumentStore.uniqueExportFile(this@ReviewActivity, d.name, "pdf")
+                    val pages = d.pages.map { DocumentStore.pageFile(this@ReviewActivity, docId, it.fileName) }
+                    PdfTools.imagesToPdf(
+                        this@ReviewActivity, pages, out,
+                        PdfOptions(
+                            pageSize = Settings.pdfPageSize(this@ReviewActivity),
+                            landscape = Settings.pdfLandscape(this@ReviewActivity),
+                            marginPt = Settings.pdfMarginPt(this@ReviewActivity),
+                            jpegQuality = Settings.jpegQuality(this@ReviewActivity),
+                        ),
+                    )
+                    out
+                }
+                ShareHelper.shareFile(this@ReviewActivity, file, "application/pdf", d.name)
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@ReviewActivity,
+                    getString(R.string.error_pdf_failed, e.message ?: ""),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
     }
 
     private fun ocrAll() {

@@ -85,6 +85,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btn_import).setOnClickListener {
             importLauncher.launch("image/*")
         }
+        findViewById<MaterialButton>(R.id.btn_convert).setOnClickListener {
+            startActivity(ConvertActivity.intent(this))
+        }
+        findViewById<MaterialButton>(R.id.btn_pdf_tools).setOnClickListener {
+            startActivity(PdfToolsActivity.intent(this))
+        }
+        NavHelper.bind(this, findViewById(R.id.bottom_nav), R.id.nav_home)
     }
 
     override fun onResume() {
@@ -116,6 +123,10 @@ class MainActivity : AppCompatActivity() {
     private fun showDocMenu(doc: ScannedDocument) {
         val options = arrayOf(
             getString(R.string.rename),
+            getString(R.string.export_pdf),
+            getString(R.string.share),
+            if (doc.favorite) getString(R.string.unfavorite) else getString(R.string.favorite),
+            getString(R.string.move_to_folder),
             getString(R.string.delete),
         )
         AlertDialog.Builder(this)
@@ -123,10 +134,88 @@ class MainActivity : AppCompatActivity() {
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> showRename(doc)
-                    1 -> confirmDelete(doc)
+                    1 -> startActivity(PdfExportActivity.intent(this, doc.id))
+                    2 -> shareAsPdf(doc)
+                    3 -> toggleFavorite(doc)
+                    4 -> showMoveToFolder(doc)
+                    5 -> confirmTrash(doc)
                 }
             }
             .show()
+    }
+
+    private fun toggleFavorite(doc: ScannedDocument) {
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                DocumentStore.setFavorite(this@MainActivity, doc, !doc.favorite)
+            }
+            reload()
+        }
+    }
+
+    private fun showMoveToFolder(doc: ScannedDocument) {
+        lifecycleScope.launch {
+            val folders = withContext(Dispatchers.IO) {
+                DocumentStore.listFolders(this@MainActivity)
+            }
+            val items = (folders + getString(R.string.new_folder)).toTypedArray()
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle(R.string.move_to_folder)
+                .setItems(items) { _, which ->
+                    if (which < folders.size) {
+                        moveToFolder(doc, folders[which])
+                    } else {
+                        val input = EditText(this@MainActivity)
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle(R.string.new_folder)
+                            .setView(input)
+                            .setPositiveButton(R.string.save) { _, _ ->
+                                val name = input.text.toString().trim()
+                                if (name.isNotEmpty()) moveToFolder(doc, name)
+                            }
+                            .setNegativeButton(R.string.cancel, null)
+                            .show()
+                    }
+                }
+                .show()
+        }
+    }
+
+    private fun moveToFolder(doc: ScannedDocument, folder: String) {
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                DocumentStore.moveToFolder(this@MainActivity, doc, folder)
+            }
+            reload()
+        }
+    }
+
+    private fun shareAsPdf(doc: ScannedDocument) {
+        lifecycleScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val out = DocumentStore.uniqueExportFile(this@MainActivity, doc.name, "pdf")
+                    val pages = doc.pages.map { DocumentStore.pageFile(this@MainActivity, doc.id, it.fileName) }
+                    PdfTools.imagesToPdf(
+                        this@MainActivity, pages, out,
+                        PdfOptions(
+                            pageSize = Settings.pdfPageSize(this@MainActivity),
+                            landscape = Settings.pdfLandscape(this@MainActivity),
+                            marginPt = Settings.pdfMarginPt(this@MainActivity),
+                            jpegQuality = Settings.jpegQuality(this@MainActivity),
+                        ),
+                    )
+                    out
+                }
+                ShareHelper.shareFile(this@MainActivity, file, "application/pdf", doc.name)
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.error_pdf_failed, e.message ?: ""),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
     }
 
     private fun showRename(doc: ScannedDocument) {
@@ -149,15 +238,16 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun confirmDelete(doc: ScannedDocument) {
+    private fun confirmTrash(doc: ScannedDocument) {
         AlertDialog.Builder(this)
             .setTitle(R.string.delete_doc_title)
             .setMessage(getString(R.string.delete_doc_message, doc.name))
             .setPositiveButton(R.string.delete) { _, _ ->
                 lifecycleScope.launch {
                     withContext(Dispatchers.IO) {
-                        DocumentStore.deleteDocument(this@MainActivity, doc.id)
+                        DocumentStore.trashDocument(this@MainActivity, doc)
                     }
+                    Toast.makeText(this@MainActivity, R.string.moved_to_trash, Toast.LENGTH_SHORT).show()
                     reload()
                 }
             }

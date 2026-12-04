@@ -48,7 +48,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/flash"
-            app:checkable="true" />
+            android:checkable="true" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_capture"
@@ -66,7 +66,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/autoscan"
-            app:checkable="true" />
+            android:checkable="true" />
 
     </LinearLayout>
 
