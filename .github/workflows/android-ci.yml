@@ -1,0 +1,94 @@
+# DocScan CI — build + test the skeleton on every push / PR.
+# Local Gradle builds do NOT work on the dev VM (sandbox blocks Gradle's
+# loopback TCP); GitHub Actions is the only build oracle.
+name: Android CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  OPENCV_VERSION: "4.13.0"
+  TESS_VERSION: "5.5.1"
+
+jobs:
+  build:
+    name: Build + test
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.7"
+
+      - name: Install NDK 27.3.13750724 + CMake 3.22.1
+        run: |
+          source scripts/native-libs/versions.env
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;$NATIVE_LIBS_NDK_VERSION" "cmake;3.22.1" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NATIVE_LIBS_NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Cache native libs
+        uses: actions/cache@v4
+        with:
+          path: |
+            native/src/main/cpp/opencv
+            native/src/main/cpp/tesseract
+            native/src/main/cpp/.native-libs-version
+          key: native-libs-${{ env.OPENCV_VERSION }}-${{ env.TESS_VERSION }}-${{ hashFiles('scripts/native-libs/**') }}
+
+      - name: Cache native-lib downloads
+        uses: actions/cache@v4
+        with:
+          path: build/native-libs/downloads
+          key: native-libs-downloads-${{ env.OPENCV_VERSION }}-${{ env.TESS_VERSION }}-${{ hashFiles('scripts/native-libs/versions.env') }}
+
+      # Downloads the published release asset, or builds the libs from source
+      # on first run (slow: Tesseract compiles from source for both ABIs).
+      - name: Fetch native libs (OpenCV + Tesseract)
+        run: scripts/fetch-native-libs.sh "$OPENCV_VERSION" "$TESS_VERSION"
+
+      - name: Assemble debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Unit tests
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Lint
+        run: gradle lintDebug --stacktrace
+
+      - name: Assemble release APK (debug-signed, personal install only)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: gradle assembleRelease --stacktrace
+
+      - name: Upload release APK
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: docscan-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload build reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: |
+            app/build/reports
+            native/build/reports
+            app/build/outputs/logs
+            native/build/outputs/logs
