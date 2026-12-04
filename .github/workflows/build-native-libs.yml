@@ -56,7 +56,6 @@ jobs:
           key: native-libs-android-${{ env.ARTIFACT_SUFFIX }}-${{ hashFiles('scripts/native-libs/**') }}
 
       - name: Cache downloads
-        id: cache
         uses: actions/cache@v4
         with:
           path: build/native-libs/downloads
