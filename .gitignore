@@ -1,0 +1,19 @@
+# Standard Android
+*.iml
+.gradle/
+local.properties
+*.jks
+*.keystore
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# DocScan: prebuilt native libs are fetched, never committed
+native/src/main/cpp/opencv/
+native/src/main/cpp/tesseract/
+native/src/main/cpp/.native-libs-version
+native/src/main/cpp/zxingcpp/
+build/native-libs/
