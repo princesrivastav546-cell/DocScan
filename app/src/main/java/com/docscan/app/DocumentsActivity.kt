@@ -124,7 +124,7 @@ class DocumentsActivity : AppCompatActivity() {
             recycler.adapter = DocAdapter(items, grid,
                 onOpen = { doc ->
                     if (filter == Filter.TRASH) showDocMenu(doc)
-                    else startActivity(ReviewActivity.intent(this, doc.id))
+                    else startActivity(ReviewActivity.intent(this@DocumentsActivity, doc.id))
                 },
                 onLongPress = { doc -> showDocMenu(doc) },
             )

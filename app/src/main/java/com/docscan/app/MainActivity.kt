@@ -114,7 +114,7 @@ class MainActivity : AppCompatActivity() {
             }
             emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
             recycler.adapter = DocAdapter(items,
-                onOpen = { doc -> startActivity(ReviewActivity.intent(this, doc.id)) },
+                onOpen = { doc -> startActivity(ReviewActivity.intent(this@MainActivity, doc.id)) },
                 onLongPress = { doc -> showDocMenu(doc) },
             )
         }

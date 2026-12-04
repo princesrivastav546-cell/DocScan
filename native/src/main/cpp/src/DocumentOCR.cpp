@@ -135,6 +135,30 @@ bool rectComparatorYThenX(const Rect &a, const Rect &b)
     return getSorkKeyTopToBottomLeftToRight(a) < getSorkKeyTopToBottomLeftToRight(b);
 }
 
+// Tesseract's PROGRESS_FUNC2 is a plain function pointer
+// (bool (*)(ETEXT_DESC*, int, int, int, int)), so the progress callback
+// cannot be a capturing lambda. Route the state through a thread-local
+// context instead; OCR runs synchronously on one thread per call, and the
+// context is cleared when the call finishes.
+struct OcrProgressContext {
+    const std::function<void(int)> *callback = nullptr;
+    const int *boundRectDone = nullptr;
+    int boundRectsCount = 1;
+    int16_t lastProgress = 0;
+};
+thread_local OcrProgressContext g_ocrProgressContext;
+
+bool ocrProgressCallback(tesseract::ETEXT_DESC *monitor, int /*left*/, int /*right*/, int /*top*/, int /*bottom*/) {
+    if (g_ocrProgressContext.callback == nullptr) return true;
+    int16_t progress = monitor->progress;
+    if (progress > g_ocrProgressContext.lastProgress) {
+        int done = g_ocrProgressContext.boundRectDone != nullptr ? *g_ocrProgressContext.boundRectDone : 0;
+        (*g_ocrProgressContext.callback)(done + progress / g_ocrProgressContext.boundRectsCount);
+        g_ocrProgressContext.lastProgress = progress;
+    }
+    return true;
+}
+
 std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &image, Mat &out_img, const DocumentOCR::DetectOptions &options, std::optional<std::function<void(int)>> const& progressLambda)
 {
     //    double t_r = (double) getTickCount();
@@ -245,18 +269,13 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
     int boundRectDone = 0;
 
     std::optional<tesseract::ETEXT_DESC> monitor;
-    int16_t lastProgress = 0;
     if (progressLambda != std::nullopt) {
-        auto progressCallback = [&] (tesseract::ETEXT_DESC* monitor, int left, int right, int top, int bottom) -> bool {
-            int16_t progress = monitor->progress;
-            if (progress > lastProgress) {
-                progressLambda.value()(boundRectDone + progress/boundRectsCount);
-                lastProgress = progress;
-            }
-            return true;
-        };
+        g_ocrProgressContext.callback = &progressLambda.value();
+        g_ocrProgressContext.boundRectDone = &boundRectDone;
+        g_ocrProgressContext.boundRectsCount = boundRectsCount;
+        g_ocrProgressContext.lastProgress = 0;
         monitor = tesseract::ETEXT_DESC();
-        monitor->progress_callback2 = progressCallback;
+        monitor->progress_callback2 = ocrProgressCallback;
     }
     for (int i = 0; i < boundRectsCount; i++)
     {
@@ -372,6 +391,7 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
         }
         boundRectDone++;
     }
+    g_ocrProgressContext.callback = nullptr;
     api->End();
     delete api;
     if (progressLambda != std::nullopt) {

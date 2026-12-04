@@ -16,6 +16,12 @@ android {
         versionName = "0.3.0"
     }
 
+    buildFeatures {
+        // SettingsActivity reads BuildConfig.VERSION_NAME; AGP 8.x does not
+        // generate BuildConfig by default.
+        buildConfig = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

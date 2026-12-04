@@ -481,7 +481,7 @@ class ConvertActivity : AppCompatActivity() {
             }
             Toast.makeText(
                 this@ConvertActivity,
-                if (saved == outputs.size) R.string.saved_downloads
+                if (saved == outputs.size) getString(R.string.saved_downloads)
                 else getString(R.string.error_save_failed, "$saved/${outputs.size}"),
                 Toast.LENGTH_LONG,
             ).show()
