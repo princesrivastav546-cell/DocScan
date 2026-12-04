@@ -1,0 +1,89 @@
+# Build the prebuilt native libs (OpenCV 4.13.0 + Tesseract 5.5.1, Android)
+# and publish them as a GitHub release asset that android-ci.yml (and local
+# developers) download via scripts/fetch-native-libs.sh.
+# Run manually from the Actions tab (workflow_dispatch). The first android-ci
+# run builds the libs from source instead when this release does not exist yet.
+name: Build native libs
+
+on:
+  workflow_dispatch:
+    inputs:
+      opencv_version:
+        description: "OpenCV version"
+        required: true
+        default: "4.13.0"
+      tesseract_version:
+        description: "Tesseract version"
+        required: true
+        default: "5.5.1"
+      release:
+        description: "Attach the archives to the release tag native-libs-<opencv>-<tesseract>"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-native-libs-${{ inputs.opencv_version }}-${{ inputs.tesseract_version }}
+  cancel-in-progress: false
+
+env:
+  OPENCV_VERSION: ${{ inputs.opencv_version }}
+  TESS_VERSION: ${{ inputs.tesseract_version }}
+  ARTIFACT_SUFFIX: opencv${{ inputs.opencv_version }}-tesseract${{ inputs.tesseract_version }}
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Android NDK
+        run: |
+          source scripts/native-libs/versions.env
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NATIVE_LIBS_NDK_VERSION" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NATIVE_LIBS_NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Cache build output
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: build/native-libs/out/android
+          key: native-libs-android-${{ env.ARTIFACT_SUFFIX }}-${{ hashFiles('scripts/native-libs/**') }}
+
+      - name: Cache downloads
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: build/native-libs/downloads
+          key: native-libs-downloads-${{ env.ARTIFACT_SUFFIX }}-${{ hashFiles('scripts/native-libs/versions.env') }}
+
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: scripts/native-libs/build.sh "$OPENCV_VERSION" "$TESS_VERSION" android
+
+      - name: Package (cache hit)
+        if: steps.cache.outputs.cache-hit == 'true'
+        run: scripts/native-libs/package.sh "$OPENCV_VERSION" "$TESS_VERSION" android
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-libs-android-${{ env.ARTIFACT_SUFFIX }}
+          path: build/native-libs/out/native-libs-android-*.tar.gz*
+          if-no-files-found: error
+
+      - name: Publish release asset
+        if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="native-libs-$OPENCV_VERSION-$TESS_VERSION"
+          gh release create "$tag" \
+            --title "Native libs: OpenCV $OPENCV_VERSION + Tesseract $TESS_VERSION" \
+            --notes "Prebuilt OpenCV $OPENCV_VERSION and Tesseract $TESS_VERSION static libraries (Android). Install with scripts/fetch-native-libs.sh $OPENCV_VERSION $TESS_VERSION. Built by the build-native-libs workflow, run $GITHUB_RUN_ID." \
+            build/native-libs/out/native-libs-android-*.tar.gz* \
+            || gh release upload "$tag" build/native-libs/out/native-libs-android-*.tar.gz* --clobber
