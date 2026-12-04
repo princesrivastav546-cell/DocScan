@@ -56,7 +56,9 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")          // document store (Phase 2)
     implementation("androidx.datastore:datastore-preferences:1.1.1") // settings (Phase 2)
     implementation("io.coil-kt:coil:2.7.0")                     // page thumbnails (Phase 2)
-    // pdfbox-android 2.0.27.0 — VERIFIED real on Maven Central (2026-12-05).
-    // The 2.6.0.0 version declared earlier does not exist (CI run #5).
-    implementation("com.tom_roush:pdfbox-android:2.0.27.0")     // PDF tools, Apache-2.0 (Phase 2)
+    // pdfbox-android 2.0.27.0 on Maven Central under group com.tom-roush
+    // (HYPHEN in the group id; the Java package stays com.tom_roush.pdfbox).
+    // The underscore group com.tom_roush does not exist — CI runs #5/#7
+    // failed resolving it. Verified via Maven Central docs 2026-12-05.
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")      // PDF tools, Apache-2.0 (Phase 2)
 }
