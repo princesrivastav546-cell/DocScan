@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.docscan.native"
+    namespace = "com.docscan.nativelib"
     compileSdk = 34
 
     defaultConfig {

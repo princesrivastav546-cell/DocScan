@@ -7,8 +7,13 @@ Camera scan with live edge detection, perspective correction, multi-page
 documents, image editing, format conversion, PDF tools (merge / split /
 reorder / compress / password), OCR, batch processing and watermarks.
 
-**Status: skeleton (v0.1.0).** The native engine builds and the app launches
-with a temporary home screen. The real scanner UI lands in Phase 1.
+**Status: Phase 1 (v0.2.0).** The scanner works end to end: CameraX preview
+with live native quad detection, capture, manual corner adjustment,
+perspective-correct crop (Original / Enhance / Document), multi-page
+documents (add / retake / reorder / delete), gallery import, and OCR text
+recognition (Tesseract, language data downloaded on first use). Documents are
+stored as files under `filesDir/scans/` (see `DocumentStore.kt`); a Room
+database, PDF tools and batch processing arrive in later phases.
 
 ## Architecture
 
@@ -92,14 +97,18 @@ download), run the **Build native libs** workflow
 
 ## Roadmap
 
-- **Phase 1** — Scanner UI + image pipeline: CameraX preview + `analyze()`,
-  live quad overlay (`CropView`), capture, crop/transform, tessdata download
-  for OCR.
-- **Phase 2** — Documents: multi-page store (Room), thumbnails (Coil),
-  settings (DataStore), gallery import.
+- **Phase 1 — DONE** — Scanner UI + image pipeline: CameraX preview +
+  `analyze()`, live quad overlay (`CropView`), capture, manual corner
+  adjustment (`CornerEditView`), crop/transform (Original / Enhance /
+  Document), multi-page review (add / retake / reorder / delete), gallery
+  import, file-based document store, OCR text with copy (tessdata download
+  on first use).
+- **Phase 2** — Documents: migrate the store to Room, thumbnails (Coil),
+  folders / favourites / search, settings (DataStore).
 - **Phase 3** — PDF tools (pdfbox-android): export, merge/split/reorder,
   compress, password, resize/DPI/target-size.
-- **Phase 4** — OCR UI, batch processing, watermarks, share.
+- **Phase 4** — Image editing (brightness/contrast/sharpness, undo/redo),
+  format converter (JPG/PNG/WEBP), batch processing, watermarks, share.
 - **Phase 5** — Polish, real release signing, Play Store readiness.
 
 ## License

@@ -1,6 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DocScan</string>
-    <!-- TEMPORARY skeleton text — replaced by the real UI in Phase 1. -->
-    <string name="skeleton_note">Skeleton build 0.1.0 — the scanner UI arrives in Phase 1.</string>
+
+    <!-- Home -->
+    <string name="scan_document">Scan document</string>
+    <string name="import_image">Import from gallery</string>
+    <string name="recent_documents">Recent documents</string>
+    <string name="empty_docs_text">No documents yet.\nTap “Scan document” to scan your first page.</string>
+    <string name="doc_meta">%1$d pages · %2$s</string>
+    <string name="doc_thumb_desc">Document thumbnail</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="delete_doc_title">Delete document?</string>
+    <string name="delete_doc_message">Delete “%1$s” and all its pages? This cannot be undone.</string>
+
+    <!-- Scanner -->
+    <string name="scanner_hint">Point the camera at a document</string>
+    <string name="capture">Capture</string>
+    <string name="flash">Flash</string>
+    <string name="autoscan">Auto-scan</string>
+
+    <!-- Crop -->
+    <string name="crop_title">Adjust corners</string>
+    <string name="enhance_original">Original</string>
+    <string name="enhance_enhance">Enhance</string>
+    <string name="enhance_document">Document</string>
+    <string name="retake">Retake</string>
+    <string name="rotate">Rotate</string>
+    <string name="confirm">Confirm</string>
+
+    <!-- Review -->
+    <string name="review_title">%1$s · %2$d pages</string>
+    <string name="empty_pages_text">No pages yet. Tap “Add page” to scan one.</string>
+    <string name="add_page">Add page</string>
+    <string name="ocr_text">OCR text</string>
+    <string name="done">Done</string>
+    <string name="page_number">Page %1$d</string>
+    <string name="page_thumb_desc">Page thumbnail</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="delete_page_title">Delete page?</string>
+    <string name="delete_page_message">Delete page %1$d? This cannot be undone.</string>
+
+    <!-- OCR -->
+    <string name="ocr_title">Recognised text</string>
+    <string name="ocr_no_pages">Add a page first.</string>
+    <string name="ocr_starting">Starting…</string>
+    <string name="ocr_page_progress">Reading page %1$d of %2$d…</string>
+    <string name="ocr_downloading">Downloading language data… %1$d%%</string>
+    <string name="ocr_no_text">No text recognised on these pages.</string>
+
+    <!-- Errors -->
+    <string name="error_no_image">No image to crop.</string>
+    <string name="error_load_image">Could not load the image.</string>
+    <string name="error_crop_failed">Crop failed: %1$s</string>
+    <string name="error_camera_permission">Camera permission is needed to scan.</string>
+    <string name="error_camera_start">Could not start the camera: %1$s</string>
+    <string name="error_capture_failed">Capture failed: %1$s</string>
+    <string name="error_import_failed">Could not import that image.</string>
+    <string name="error_doc_missing">That document no longer exists.</string>
+    <string name="error_ocr_failed">Text recognition failed: %1$s</string>
 </resources>
