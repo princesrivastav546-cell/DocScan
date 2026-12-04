@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DocScan</string>
+    <!-- TEMPORARY skeleton text — replaced by the real UI in Phase 1. -->
+    <string name="skeleton_note">Skeleton build 0.1.0 — the scanner UI arrives in Phase 1.</string>
+</resources>

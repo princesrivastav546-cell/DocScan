@@ -1,0 +1,57 @@
+// :app — the DocScan Android app (skeleton: temporary home screen, Phase 1 builds the real UI).
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.docscan.app"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.docscan.app"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            // Debug-signed on purpose: personal install only, never for the Play Store.
+            // A real release keystore is a Phase 5 job.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlin {
+        jvmToolchain(17)
+    }
+}
+
+dependencies {
+    implementation(project(":native"))
+
+    // CameraX (scanner UI, Phase 1)
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
+
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // Declared now, used in later phases (no code uses them yet in the skeleton):
+    implementation("androidx.room:room-runtime:2.6.1")          // document store (Phase 2)
+    implementation("androidx.datastore:datastore-preferences:1.1.1") // settings (Phase 2)
+    implementation("io.coil-kt:coil:2.7.0")                     // page thumbnails (Phase 2)
+    implementation("com.tom_roush:pdfbox-android:2.6.0.0")     // PDF tools, Apache-2.0 (Phase 3)
+}
