@@ -225,6 +225,12 @@ class ReviewActivity : AppCompatActivity() {
 
         override fun isItemViewSwipeEnabled(): Boolean = false
 
+        // No swipe action exists (swipe flags are 0); this only satisfies
+        // the abstract member of ItemTouchHelper.Callback.
+        override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+            // No-op: swiping is disabled.
+        }
+
         override fun onMove(
             recyclerView: RecyclerView,
             viewHolder: RecyclerView.ViewHolder,
