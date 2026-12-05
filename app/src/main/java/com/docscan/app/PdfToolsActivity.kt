@@ -97,7 +97,7 @@ class PdfToolsActivity : AppCompatActivity() {
                 getString(R.string.picked_pdf, file.name, pages)
             // One adapter for the life of this pick: moves/rotations notify
             // in place (U-29) instead of rebuilding the adapter per tap.
-            reorderAdapter = ReorderAdapter(reorderPages)
+            reorderAdapter = ReorderAdapter(reorderPages) { busy }
             findViewById<RecyclerView>(R.id.reorder_list).adapter = reorderAdapter
         }
     }
@@ -482,8 +482,9 @@ class PdfToolsActivity : AppCompatActivity() {
      * adapter is never rebuilt per tap. Taps are ignored while a PDF
      * operation is running (busy) so the list cannot change under it.
      */
-    private inner class ReorderAdapter(
+    private class ReorderAdapter(
         private val items: MutableList<ReorderItem>,
+        private val isBusy: () -> Boolean,
     ) : RecyclerView.Adapter<ReorderAdapter.Holder>() {
 
         class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -511,7 +512,7 @@ class PdfToolsActivity : AppCompatActivity() {
             holder.btnUp.isEnabled = position > 0
             holder.btnDown.isEnabled = position < items.size - 1
             holder.btnUp.setOnClickListener {
-                if (busy) return@setOnClickListener
+                if (isBusy()) return@setOnClickListener
                 val pos = holder.bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION || pos <= 0) return@setOnClickListener
                 val moved = items.removeAt(pos)
@@ -522,7 +523,7 @@ class PdfToolsActivity : AppCompatActivity() {
                 notifyItemChanged(pos - 1)
             }
             holder.btnDown.setOnClickListener {
-                if (busy) return@setOnClickListener
+                if (isBusy()) return@setOnClickListener
                 val pos = holder.bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION || pos >= items.size - 1) return@setOnClickListener
                 val moved = items.removeAt(pos)
@@ -532,7 +533,7 @@ class PdfToolsActivity : AppCompatActivity() {
                 notifyItemChanged(pos + 1)
             }
             holder.btnRotate.setOnClickListener {
-                if (busy) return@setOnClickListener
+                if (isBusy()) return@setOnClickListener
                 val pos = holder.bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
                 items[pos].rotation = (items[pos].rotation + 90) % 360
