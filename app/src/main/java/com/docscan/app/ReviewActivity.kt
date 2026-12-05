@@ -5,7 +5,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -19,10 +21,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.google.android.material.button.MaterialButton
@@ -32,6 +32,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 
 /**
  * Multi-page review: thumbnails of every page, add / retake / reorder /
@@ -70,6 +71,137 @@ class ReviewActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Full-screen page preview: tapping a thumbnail shows the page
+     * before editing it. The preview returns an "edit page N" result;
+     * ReviewActivity launches CropActivity through its own cropLauncher,
+     * so the crop result (and its RESULT_RETAKE handling) still lands
+     * here and reloads the grid.
+     */
+    private val previewLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+        val index = result.data?.getIntExtra(PreviewActivity.EXTRA_RESULT_EDIT_INDEX, -1) ?: -1
+        if (index < 0) return@registerForActivityResult
+        lastEditIndex = index
+        val page = doc?.pages?.getOrNull(index) ?: return@registerForActivityResult
+        val path = DocumentStore.pageFile(this@ReviewActivity, docId, page.fileName).absolutePath
+        cropLauncher.launch(CropActivity.intent(this@ReviewActivity, path, docId, index))
+    }
+
+    /** One gallery pick: the display name shown to the user + the cached
+     *  copy (null when the copy failed, so the failure can be reported by
+     *  name instead of failing the whole import silently). */
+    private data class CopiedImport(val displayName: String, val file: File?)
+
+    /**
+     * Gallery import for "Add page", multi-select — the same pattern as
+     * Home's import, adapted to append to THIS document instead of
+     * creating a new one. One image goes through CropActivity first
+     * (crop → append); several images become new pages directly, each
+     * decoded with EXIF rotation honoured and the longest edge capped
+     * at 4000px, the bitmap recycled after each page. A file that fails
+     * to copy or decode is skipped and named to the user — never the
+     * whole import, and never claimed as imported. If every page fails
+     * the document is left exactly as it was.
+     */
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        lifecycleScope.launch {
+            val ctx = this@ReviewActivity
+            val copied = withContext(Dispatchers.IO) { uris.map { copyUriToCache(ctx, it) } }
+            val ok = copied.filter { it.file != null }
+            if (ok.isEmpty()) {
+                Toast.makeText(ctx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            if (uris.size == 1) {
+                val single = ok[0].file
+                if (single == null) {
+                    Toast.makeText(ctx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                // New page: no page exists to retake, so a Retake from
+                // the crop screen must not reopen the scanner for a
+                // stale edit index.
+                lastEditIndex = -1
+                cropLauncher.launch(CropActivity.intent(ctx, single.absolutePath, docId, -1))
+                return@launch
+            }
+            val appCtx = ctx.applicationContext
+            val failed = copied.filter { it.file == null }.map { it.displayName }.toMutableList()
+            val added = withContext(Dispatchers.IO) {
+                val d = DocumentStore.loadDocument(appCtx, docId) ?: return@withContext 0
+                var count = 0
+                for (item in ok) {
+                    val file = item.file ?: continue
+                    // One page at a time, EXIF rotation honoured, longest
+                    // edge capped — the bitmap is recycled after each page
+                    // so a 10-photo import never holds 10 full bitmaps.
+                    val bmp = Bitmaps.loadForEdit(appCtx, file.absolutePath, 4000)
+                    if (bmp == null) {
+                        failed.add(item.displayName)
+                        continue
+                    }
+                    try {
+                        DocumentStore.addPage(appCtx, d, bmp)
+                        count++
+                    } catch (e: Exception) {
+                        failed.add(item.displayName)
+                    } finally {
+                        bmp.recycle()
+                    }
+                }
+                count
+            }
+            if (added == 0) {
+                Toast.makeText(ctx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            if (failed.isNotEmpty()) {
+                Toast.makeText(
+                    ctx,
+                    getString(
+                        R.string.review_import_partial,
+                        added, uris.size, failed.joinToString(", "),
+                    ),
+                    Toast.LENGTH_LONG,
+                ).show()
+            } else {
+                Toast.makeText(ctx, getString(R.string.review_import_added, added), Toast.LENGTH_SHORT).show()
+            }
+            reload()
+        }
+    }
+
+    /** Copy one gallery Uri into cache, keeping its display name for error
+     *  reports. Same pattern as HomeFragment / ConvertActivity / BatchActivity. */
+    private fun copyUriToCache(ctx: Context, uri: Uri): CopiedImport {
+        var displayName = "image"
+        var ext = ".jpg"
+        return try {
+            ctx.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (cursor.moveToFirst() && nameIdx >= 0) {
+                    val name = cursor.getString(nameIdx) ?: ""
+                    if (name.isNotEmpty()) displayName = name
+                    if (name.contains(".")) ext = "." + name.substringAfterLast(".").take(5)
+                }
+            }
+            val out = File(ctx.cacheDir, "import_${System.currentTimeMillis()}_${(0..9999).random()}$ext")
+            ctx.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(out).use { output -> input.copyTo(output) }
+            }
+            if (out.exists() && out.length() > 0) CopiedImport(displayName, out)
+            else CopiedImport(displayName, null)
+        } catch (e: Exception) {
+            CopiedImport(displayName, null)
+        }
+    }
+
     private var lastEditIndex = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,10 +223,11 @@ class ReviewActivity : AppCompatActivity() {
         lateinit var touchHelper: ItemTouchHelper
         adapter = PageAdapter(
             onEdit = { index ->
-                lastEditIndex = index
+                // Tap a thumbnail: full-screen preview first; Edit inside
+                // the preview returns here and opens the crop editor.
                 val page = doc?.pages?.getOrNull(index) ?: return@PageAdapter
                 val path = DocumentStore.pageFile(this@ReviewActivity, docId, page.fileName).absolutePath
-                cropLauncher.launch(CropActivity.intent(this@ReviewActivity, path, docId, index))
+                previewLauncher.launch(PreviewActivity.intent(this@ReviewActivity, docId, index, path))
             },
             onRetake = { index ->
                 scannerLauncher.launch(ScannerActivity.intent(this@ReviewActivity, docId, index))
@@ -116,7 +249,21 @@ class ReviewActivity : AppCompatActivity() {
         touchHelper.attachToRecyclerView(recycler)
 
         findViewById<MaterialButton>(R.id.btn_add_page).setOnClickListener {
-            scannerLauncher.launch(ScannerActivity.intent(this, docId, -1))
+            AlertDialog.Builder(this)
+                .setTitle(R.string.add_page)
+                .setItems(
+                    arrayOf(
+                        getString(R.string.scan_document),
+                        getString(R.string.import_image),
+                    ),
+                ) { _, which ->
+                    when (which) {
+                        // Camera keeps the exact previous flow.
+                        0 -> scannerLauncher.launch(ScannerActivity.intent(this, docId, -1))
+                        1 -> importLauncher.launch(arrayOf("image/*"))
+                    }
+                }
+                .show()
         }
         findViewById<MaterialButton>(R.id.btn_ocr).setOnClickListener { ocrAll() }
         findViewById<MaterialButton>(R.id.btn_done).setOnClickListener { finish() }
@@ -185,7 +332,7 @@ class ReviewActivity : AppCompatActivity() {
      * TalkBack-accessible one — a long-press drag has no keyboard /
      * screen-reader equivalent).
      *
-     * During a drag the adapter swaps items in its own in-drag copy
+     * During a drag the adapter swaps items in its single list
      * (PageAdapter.moveItem); nothing is persisted until the drop, when
      * [onDrop] runs one DocumentStore.movePage(from, to) — the same
      * removeAt + add + manifest write the arrows use. A sequence of
@@ -194,6 +341,16 @@ class ReviewActivity : AppCompatActivity() {
      * matches what the grid showed at drop time. The drop then reloads
      * from the manifest, so the grid, the in-memory document and every
      * later export all agree on the new order.
+     *
+     * Positions are resolved by page identity, not by
+     * bindingAdapterPosition: that value still holds the pre-move
+     * position until RecyclerView runs its next layout after a
+     * notifyItemMoved, so a move computed from it can swap the wrong
+     * pair (and a repeated onMove for one crossing can undo the drag).
+     * [dragItem] is the page picked up at drag start; each onMove finds
+     * its current index and the target holder's page's current index in
+     * the adapter's list, so the swap is always computed from the
+     * list's true state.
      */
     private class PageDragCallback(
         private val adapter: PageAdapter,
@@ -205,6 +362,13 @@ class ReviewActivity : AppCompatActivity() {
 
         /** Adapter position the dragged page currently sits at, or -1. */
         private var dragTo = -1
+
+        /** The page picked up when the drag started. onMove locates it
+         *  in the adapter's list by identity (see PageAdapter.indexOf)
+         *  instead of trusting bindingAdapterPosition, which still holds
+         *  the pre-move value until RecyclerView runs its next layout
+         *  after a notifyItemMoved. */
+        private var dragItem: PageItem? = null
 
         override fun getMovementFlags(
             recyclerView: RecyclerView,
@@ -236,9 +400,14 @@ class ReviewActivity : AppCompatActivity() {
             viewHolder: RecyclerView.ViewHolder,
             target: RecyclerView.ViewHolder,
         ): Boolean {
-            val from = viewHolder.bindingAdapterPosition
-            val to = target.bindingAdapterPosition
-            if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
+            // Positions from the list's true state, by page identity —
+            // never from bindingAdapterPosition, which lags the last
+            // notifyItemMoved until the next layout.
+            val dragged = dragItem ?: return false
+            val from = adapter.indexOf(dragged)
+            val targetItem = (target as? PageAdapter.Holder)?.boundItem ?: return false
+            val to = adapter.indexOf(targetItem)
+            if (from < 0 || to < 0 || from == to) return false
             if (!adapter.moveItem(from, to)) return false
             dragTo = to
             return true
@@ -249,6 +418,7 @@ class ReviewActivity : AppCompatActivity() {
             if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
                 dragFrom = viewHolder.bindingAdapterPosition
                 dragTo = dragFrom
+                dragItem = if (dragFrom in 0 until adapter.itemCount) adapter.getItem(dragFrom) else null
                 // Dim the dragged card slightly so it reads as "picked up".
                 viewHolder.itemView.alpha = DRAG_ALPHA
             }
@@ -261,6 +431,13 @@ class ReviewActivity : AppCompatActivity() {
             val to = dragTo
             dragFrom = -1
             dragTo = -1
+            dragItem = null
+            // Rebind now, synchronously: a move never rebinds the moved
+            // holder, so its "Page N" label still shows its old position.
+            // Rebinding at drop makes every label match its slot at once,
+            // instead of waiting for the drop's reload one IO round-trip
+            // later.
+            adapter.notifyDataSetChanged()
             if (from >= 0 && to >= 0 && from != to) onDrop(from, to)
         }
 
@@ -499,13 +676,36 @@ class ReviewActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Plain RecyclerView.Adapter (NOT a ListAdapter) backed by a single
+     * mutable list. That is deliberate: drag-and-drop reorder needs
+     * exactly one data source that getItem, getItemCount and the drag
+     * callbacks all read.
+     *
+     * The previous design was a ListAdapter whose differ held the old
+     * list while drag moves swapped a separate dragItems copy and called
+     * notifyItemMoved: getItem read the copy, getItemCount and
+     * RecyclerView's animation bookkeeping read the differ's list. The
+     * two lists agreed on size but disagreed on order, so during a move
+     * RecyclerView's pre/post-layout passes saw different items at the
+     * same position — it bound an extra ViewHolder for the same page
+     * (the ghost third card) and the position-based labels came from
+     * different orders (overlapping / jumbled labels). And submitList
+     * cleared the drag copy synchronously while the differ applied the
+     * new list asynchronously, so any rebind in that window read the
+     * OLD order and the grid visually snapped back — the order
+     * "reverted". With one list there is nothing to diverge: a drag
+     * swaps items here, the drop persists the same order through
+     * DocumentStore.movePage, and the reload re-reads it from the
+     * manifest.
+     */
     private class PageAdapter(
         private val onEdit: (Int) -> Unit,
         private val onRetake: (Int) -> Unit,
         private val onDelete: (Int) -> Unit,
         private val onMove: (Int, Int) -> Unit,
         private val onStartDrag: (Holder) -> Unit,
-    ) : ListAdapter<PageItem, PageAdapter.Holder>(DIFF) {
+    ) : RecyclerView.Adapter<PageAdapter.Holder>() {
 
         class Holder(view: View) : RecyclerView.ViewHolder(view) {
             val thumb: ImageView = view.findViewById(R.id.page_thumb)
@@ -515,26 +715,37 @@ class ReviewActivity : AppCompatActivity() {
             val btnDown: ImageButton = view.findViewById(R.id.btn_down)
             val btnRetake: ImageButton = view.findViewById(R.id.btn_retake)
             val btnDelete: ImageButton = view.findViewById(R.id.btn_delete)
+            /** The page this holder currently displays. The drag
+             *  callback uses it (not the holder's adapter position,
+             *  which lags a notifyItemMoved until the next layout) to
+             *  find the page's true index in [items]. */
+            var boundItem: PageItem? = null
         }
 
-        /**
-         * In-drag working copy of the list. ListAdapter's differ must
-         * not be touched mid-drag — a submitList + DiffUtil pass would
-         * fight ItemTouchHelper's own drag animation — so drag moves
-         * swap items here and are persisted once, on drop, through
-         * DocumentStore.movePage. The next submitList (any reload)
-         * clears it; until then it always mirrors the manifest order,
-         * so getItem stays consistent with the document.
-         */
-        private var dragItems: MutableList<PageItem>? = null
+        /** The single source of truth for the grid: getItem,
+         *  getItemCount and every drag callback read this list and
+         *  nothing else. */
+        private val items = mutableListOf<PageItem>()
 
-        override fun submitList(list: List<PageItem>?) {
-            dragItems = null
-            super.submitList(list)
+        /** Replace the grid contents (reload after any mutation).
+         *  Applied synchronously — there is no async differ, so a
+         *  rebind can never read a stale order. */
+        fun submitList(list: List<PageItem>?) {
+            items.clear()
+            if (list != null) items.addAll(list)
+            notifyDataSetChanged()
         }
 
-        override fun getItem(position: Int): PageItem =
-            dragItems?.getOrNull(position) ?: super.getItem(position)
+        override fun getItemCount(): Int = items.size
+
+        fun getItem(position: Int): PageItem = items[position]
+
+        /** Current index of [item] in the grid, by page file (the stable
+         *  identity), or -1. Used by the drag callback so a move is
+         *  always computed from the list's true state, never from a
+         *  possibly stale adapter position. */
+        fun indexOf(item: PageItem): Int =
+            items.indexOfFirst { it.page.fileName == item.page.fileName }
 
         /**
          * Move one page during a drag; called once per item the dragged
@@ -543,10 +754,9 @@ class ReviewActivity : AppCompatActivity() {
          * one movePage(dragFrom, dragTo) at drop time.
          */
         fun moveItem(from: Int, to: Int): Boolean {
-            val list = dragItems ?: currentList.toMutableList().also { dragItems = it }
-            if (from !in list.indices || to !in list.indices) return false
-            val item = list.removeAt(from)
-            list.add(to, item)
+            if (from !in items.indices || to !in items.indices) return false
+            val item = items.removeAt(from)
+            items.add(to, item)
             notifyItemMoved(from, to)
             return true
         }
@@ -559,6 +769,7 @@ class ReviewActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val item = getItem(position)
+            holder.boundItem = item
             val thumbFile = item.thumbFile
             if (thumbFile.exists()) {
                 holder.thumb.load(thumbFile) {
@@ -570,7 +781,14 @@ class ReviewActivity : AppCompatActivity() {
                 holder.thumb.setImageDrawable(null)
             }
             holder.label.text = holder.itemView.context.getString(R.string.page_number, position + 1)
-            holder.itemView.setOnClickListener { onEdit(position) }
+            // Click listeners read the holder's CURRENT adapter position
+            // at click time, never the bind-time position: a holder can
+            // be moved by a drag after it was bound, and the bind-time
+            // position would then point at the wrong page.
+            holder.itemView.setOnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onEdit(pos)
+            }
             // Long-press the thumbnail (or the drag handle sitting on
             // it) to pick the page up and drag it to a new position.
             // A tap still opens the crop editor; the handle is a small
@@ -581,25 +799,25 @@ class ReviewActivity : AppCompatActivity() {
             val startDrag = View.OnLongClickListener { onStartDrag(holder); true }
             holder.thumb.setOnLongClickListener(startDrag)
             holder.dragHandle.setOnLongClickListener(startDrag)
-            holder.btnUp.setOnClickListener { onMove(position, position - 1) }
-            holder.btnDown.setOnClickListener { onMove(position, position + 1) }
-            holder.btnRetake.setOnClickListener { onRetake(position) }
-            holder.btnDelete.setOnClickListener { onDelete(position) }
+            holder.btnUp.setOnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onMove(pos, pos - 1)
+            }
+            holder.btnDown.setOnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onMove(pos, pos + 1)
+            }
+            holder.btnRetake.setOnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onRetake(pos)
+            }
+            holder.btnDelete.setOnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onDelete(pos)
+            }
             holder.btnUp.isEnabled = position > 0
             holder.btnDown.isEnabled = position < itemCount - 1
         }
 
-        companion object {
-            private val DIFF = object : DiffUtil.ItemCallback<PageItem>() {
-                override fun areItemsTheSame(oldItem: PageItem, newItem: PageItem): Boolean =
-                    oldItem.page.fileName == newItem.page.fileName
-
-                override fun areContentsTheSame(oldItem: PageItem, newItem: PageItem): Boolean {
-                    if (oldItem.page != newItem.page) return false
-                    return oldItem.thumbFile.absolutePath == newItem.thumbFile.absolutePath &&
-                        oldItem.thumbFile.lastModified() == newItem.thumbFile.lastModified()
-                }
-            }
-        }
     }
 }

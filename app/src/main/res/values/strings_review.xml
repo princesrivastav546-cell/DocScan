@@ -8,4 +8,14 @@
     <!-- Drag handle on each Review page thumbnail: long-press the
          thumbnail to drag the page to a new position. -->
     <string name="drag_handle_desc">Drag to reorder</string>
+    <!-- Full-screen page preview (tap a thumbnail in Review): Edit returns
+         an "edit page N" result and ReviewActivity opens the crop editor
+         through its own cropLauncher. -->
+    <string name="preview_edit">Edit</string>
+    <string name="preview_image_desc">Page preview</string>
+    <!-- Gallery import into the open document (Review "Add page"):
+         Review-owned strings, defined here so this screen does not
+         depend on any other screen's string file. -->
+    <string name="review_import_added">Added %1$d pages</string>
+    <string name="review_import_partial">Added %1$d of %2$d images. Could not add: %3$s</string>
 </resources>

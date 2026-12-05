@@ -50,6 +50,9 @@
         <activity
             android:name=".CollageActivity"
             android:exported="false" />
+        <activity
+            android:name=".PreviewActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
