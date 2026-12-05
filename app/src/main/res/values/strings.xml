@@ -7,6 +7,8 @@
     <string name="import_image">Import from gallery</string>
     <string name="recent_documents">Recent documents</string>
     <string name="empty_docs_text">No documents yet.\nTap “Scan document” to scan your first page.</string>
+    <string name="empty_docs_title">No documents yet</string>
+    <string name="empty_docs_message">Tap “Scan document” to scan your first page.</string>
     <string name="doc_meta">%1$d pages · %2$s</string>
     <string name="doc_thumb_desc">Document thumbnail</string>
     <string name="rename">Rename</string>
@@ -41,6 +43,8 @@
     <!-- Review -->
     <string name="review_title">%1$s · %2$d pages</string>
     <string name="empty_pages_text">No pages yet. Tap “Add page” to scan one.</string>
+    <string name="empty_pages_title">No pages yet</string>
+    <string name="empty_pages_message">Tap “Add page” to scan one.</string>
     <string name="add_page">Add page</string>
     <string name="ocr_text">OCR text</string>
     <string name="done">Done</string>
@@ -114,6 +118,13 @@
     <string name="delete_permanent_title">Delete permanently?</string>
     <string name="delete_permanent_message">Delete “%1$s” forever? This cannot be undone.</string>
     <string name="empty_trash_text">Trash is empty.</string>
+    <string name="empty_trash_title">Trash is empty</string>
+    <string name="empty_trash_message">Deleted documents stay here until you restore them or delete them for good.</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="empty_trash_title_confirm">Empty trash?</string>
+    <string name="empty_trash_confirm_message">Permanently delete all %1$d document(s) in Trash? This cannot be undone.</string>
+    <string name="trash_emptied">Trash emptied.</string>
+    <string name="pdf_creating">Creating PDF…</string>
     <string name="no_results">No documents match.</string>
     <string name="share">Share</string>
     <string name="export_pdf">Export as PDF</string>
@@ -228,7 +239,7 @@
     <string name="settings_margin">Margin (pt)</string>
     <string name="settings_quality">JPEG quality</string>
     <string name="settings_storage">Storage</string>
-    <string name="settings_storage_used">Scans: %1$s · Exports: %2$s</string>
+    <string name="settings_storage_used">Scans: %1$s · Exports: %2$s · Trash: %3$s</string>
     <string name="settings_clear_cache">Clear cache</string>
     <string name="settings_cache_cleared">Cache cleared.</string>
     <string name="clear_cache_title">Clear cache?</string>

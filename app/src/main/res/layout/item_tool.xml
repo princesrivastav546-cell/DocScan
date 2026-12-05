@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="@dimen/spacing_large">
 
     <TextView
         android:id="@+id/tool_title"
@@ -16,7 +16,7 @@
         android:id="@+id/tool_desc"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/spacing_xs"
         android:textAppearance="?attr/textAppearanceBodyMedium" />
 
 </LinearLayout>

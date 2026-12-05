@@ -2,16 +2,11 @@ package com.docscan.app
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Bitmap
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -23,29 +18,38 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Documents tab: search, folders, favorites, trash, grid/list views.
  * Every action is real — rename, favorite, move to folder, export as PDF,
- * share, move to trash, restore, delete permanently.
+ * share, move to trash, restore, delete permanently, empty trash.
+ *
+ * Search is debounced (~300 ms) and the list uses DiffUtil + Coil thumbnails,
+ * so typing a query or returning to this tab no longer re-reads every
+ * manifest and re-decodes every thumbnail (U-17, P-01, P-02).
  */
 class DocumentsActivity : AppCompatActivity() {
 
     private enum class Filter { ALL, FAVORITES, TRASH, FOLDER }
 
     private lateinit var recycler: RecyclerView
-    private lateinit var emptyView: TextView
+    private lateinit var emptyState: View
     private lateinit var chipGroup: ChipGroup
+    private lateinit var btnEmptyTrash: MaterialButton
 
     private var filter = Filter.ALL
     private var folderName = ""
     private var query = ""
     private var grid = false
+
+    private lateinit var adapter: DocListAdapter
+    private var currentItems: List<DocItem> = emptyList()
+    private var searchJob: Job? = null
+    private var lastChips: Triple<List<String>, Filter, String>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,8 +59,9 @@ class DocumentsActivity : AppCompatActivity() {
         grid = Settings.gridView(this)
 
         recycler = findViewById(R.id.doc_list)
-        emptyView = findViewById(R.id.empty_docs)
+        emptyState = findViewById(R.id.empty_state)
         chipGroup = findViewById(R.id.folder_chips)
+        btnEmptyTrash = findViewById(R.id.btn_empty_trash)
 
         NavHelper.bind(this, findViewById(R.id.bottom_nav), R.id.nav_documents)
 
@@ -65,7 +70,12 @@ class DocumentsActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 query = s?.toString() ?: ""
-                reload()
+                // Debounce: only reload once the user stops typing.
+                searchJob?.cancel()
+                searchJob = lifecycleScope.launch {
+                    delay(300)
+                    reload()
+                }
             }
         })
 
@@ -75,11 +85,14 @@ class DocumentsActivity : AppCompatActivity() {
             (view as MaterialButton).text =
                 getString(if (grid) R.string.view_list else R.string.view_grid)
             applyLayoutManager()
-            reload()
+            setAdapter()
         }
         findViewById<MaterialButton>(R.id.btn_view_toggle).text =
             getString(if (grid) R.string.view_list else R.string.view_grid)
         applyLayoutManager()
+        setAdapter()
+
+        btnEmptyTrash.setOnClickListener { confirmEmptyTrash() }
     }
 
     override fun onResume() {
@@ -92,7 +105,22 @@ class DocumentsActivity : AppCompatActivity() {
             if (grid) GridLayoutManager(this, 2) else LinearLayoutManager(this)
     }
 
-    private data class DocItem(val doc: ScannedDocument, val thumb: Bitmap?)
+    /**
+     * (Re)creates the adapter for the current grid/list mode and submits the
+     * last loaded items. Thumbnails are not re-decoded on a toggle: Coil
+     * serves them from its memory cache (U-19).
+     */
+    private fun setAdapter() {
+        adapter = DocListAdapter(grid,
+            onOpen = { doc ->
+                if (filter == Filter.TRASH) showDocMenu(doc)
+                else startActivity(ReviewActivity.intent(this@DocumentsActivity, doc.id))
+            },
+            onLongPress = { doc -> showDocMenu(doc) },
+        )
+        recycler.adapter = adapter
+        adapter.submitList(currentItems)
+    }
 
     private fun reload() {
         lifecycleScope.launch {
@@ -108,27 +136,35 @@ class DocumentsActivity : AppCompatActivity() {
                 val filtered = if (q.isEmpty()) base else base.filter { it.name.lowercase().contains(q) }
                 val items = filtered.map { doc ->
                     val first = doc.pages.firstOrNull()
-                    val thumb = first?.let {
-                        Bitmaps.decodeThumbnail(DocumentStore.pageFile(this@DocumentsActivity, doc.id, it.fileName))
+                    val thumbFile = first?.let {
+                        DocumentStore.pageFile(this@DocumentsActivity, doc.id, it.fileName)
                     }
-                    DocItem(doc, thumb)
+                    DocItem(doc, thumbFile)
                 }
                 items to DocumentStore.listFolders(this@DocumentsActivity)
             }
-            buildChips(folders)
-            emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-            emptyView.text = when {
-                filter == Filter.TRASH -> getString(R.string.empty_trash_text)
-                query.isNotBlank() -> getString(R.string.no_results)
-                else -> getString(R.string.empty_docs_text)
+            currentItems = items
+            adapter.submitList(items)
+            // Chips only rebuild when the folder list or the selection changed.
+            val chipsState = Triple(folders, filter, folderName)
+            if (chipsState != lastChips) {
+                lastChips = chipsState
+                buildChips(folders)
             }
-            recycler.adapter = DocAdapter(items, grid,
-                onOpen = { doc ->
-                    if (filter == Filter.TRASH) showDocMenu(doc)
-                    else startActivity(ReviewActivity.intent(this@DocumentsActivity, doc.id))
-                },
-                onLongPress = { doc -> showDocMenu(doc) },
-            )
+            btnEmptyTrash.visibility =
+                if (filter == Filter.TRASH && items.isNotEmpty()) View.VISIBLE else View.GONE
+            if (items.isEmpty()) {
+                val (title, message) = when {
+                    filter == Filter.TRASH -> getString(R.string.empty_trash_title) to
+                        getString(R.string.empty_trash_message)
+                    query.isNotBlank() -> getString(R.string.no_results) to ""
+                    else -> getString(R.string.empty_docs_title) to
+                        getString(R.string.empty_docs_message)
+                }
+                EmptyState.show(emptyState, title, message)
+            } else {
+                EmptyState.hide(emptyState)
+            }
         }
     }
 
@@ -162,6 +198,25 @@ class DocumentsActivity : AppCompatActivity() {
             filter = Filter.TRASH
             reload()
         }
+    }
+
+    /** Empty trash (U-34): confirmed, permanent, and never automatic. */
+    private fun confirmEmptyTrash() {
+        val count = currentItems.size
+        AlertDialog.Builder(this)
+            .setTitle(R.string.empty_trash_title_confirm)
+            .setMessage(getString(R.string.empty_trash_confirm_message, count))
+            .setPositiveButton(R.string.delete_permanently) { _, _ ->
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        DocumentStore.deleteAllTrashed(this@DocumentsActivity)
+                    }
+                    Toast.makeText(this@DocumentsActivity, R.string.trash_emptied, Toast.LENGTH_SHORT).show()
+                    reload()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun showDocMenu(doc: ScannedDocument) {
@@ -312,6 +367,9 @@ class DocumentsActivity : AppCompatActivity() {
     }
 
     private fun shareAsPdf(doc: ScannedDocument) {
+        val progress = ProgressDialog.show(
+            this, getString(R.string.share), getString(R.string.pdf_creating),
+        )
         lifecycleScope.launch {
             try {
                 val file = withContext(Dispatchers.IO) {
@@ -328,51 +386,15 @@ class DocumentsActivity : AppCompatActivity() {
                     )
                     out
                 }
+                progress.dismiss()
                 ShareHelper.shareFile(this@DocumentsActivity, file, "application/pdf", doc.name)
             } catch (e: Exception) {
+                progress.dismiss()
                 Toast.makeText(
                     this@DocumentsActivity,
                     getString(R.string.error_pdf_failed, e.message ?: ""),
                     Toast.LENGTH_LONG,
                 ).show()
-            }
-        }
-    }
-
-    private class DocAdapter(
-        private val items: List<DocItem>,
-        private val grid: Boolean,
-        private val onOpen: (ScannedDocument) -> Unit,
-        private val onLongPress: (ScannedDocument) -> Unit,
-    ) : RecyclerView.Adapter<DocAdapter.Holder>() {
-
-        class Holder(view: View) : RecyclerView.ViewHolder(view) {
-            val thumb: ImageView = view.findViewById(R.id.doc_thumb)
-            val name: TextView = view.findViewById(R.id.doc_name)
-            val meta: TextView = view.findViewById(R.id.doc_meta)
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val layout = if (grid) R.layout.item_document_grid else R.layout.item_document
-            val view = LayoutInflater.from(parent.context).inflate(layout, parent, false)
-            return Holder(view)
-        }
-
-        override fun getItemCount(): Int = items.size
-
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            val item = items[position]
-            holder.thumb.setImageBitmap(item.thumb)
-            holder.name.text = item.doc.name
-            val date = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
-                .format(Date(item.doc.updatedAt))
-            holder.meta.text = holder.itemView.context.getString(
-                R.string.doc_meta, item.doc.pages.size, date,
-            )
-            holder.itemView.setOnClickListener { onOpen(item.doc) }
-            holder.itemView.setOnLongClickListener {
-                onLongPress(item.doc)
-                true
             }
         }
     }

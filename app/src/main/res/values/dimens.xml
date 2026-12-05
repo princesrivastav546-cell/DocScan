@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing scale — use these instead of hardcoded dp in layouts. -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_small">8dp</dimen>
+    <dimen name="spacing_medium">12dp</dimen>
+    <dimen name="spacing_large">16dp</dimen>
+    <dimen name="spacing_xlarge">24dp</dimen>
+    <dimen name="spacing_xxlarge">32dp</dimen>
+    <dimen name="spacing_huge">20dp</dimen>
+
+    <!-- Buttons -->
+    <dimen name="button_corner_radius">12dp</dimen>
+    <dimen name="button_height">52dp</dimen>
+    <dimen name="button_height_large">64dp</dimen>
+    <dimen name="capture_button_size">76dp</dimen>
+    <dimen name="capture_corner_radius">38dp</dimen>
+
+    <!-- Thumbnails -->
+    <dimen name="doc_thumb_width">64dp</dimen>
+    <dimen name="doc_thumb_height">84dp</dimen>
+    <dimen name="grid_thumb_height">120dp</dimen>
+    <dimen name="page_thumb_height">150dp</dimen>
+
+    <!-- Dividers and badges -->
+    <dimen name="divider_height">1dp</dimen>
+    <dimen name="star_icon_size">16dp</dimen>
+    <dimen name="badge_padding_horizontal">6dp</dimen>
+    <dimen name="badge_padding_vertical">2dp</dimen>
+
+    <!-- Text sizes that were hardcoded in layouts/code. -->
+    <dimen name="text_size_button_large">18sp</dimen>
+    <dimen name="text_size_button_small">13sp</dimen>
+    <dimen name="text_size_ocr_result">15sp</dimen>
+
+    <!-- Dialog padding (was raw px in code). -->
+    <dimen name="dialog_padding_large">48dp</dimen>
+    <dimen name="dialog_padding_medium">32dp</dimen>
+    <dimen name="dialog_padding_small">16dp</dimen>
+</resources>

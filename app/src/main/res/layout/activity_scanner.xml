@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF000000">
+    android:background="@color/screen_black">
 
     <androidx.camera.view.PreviewView
         android:id="@+id/preview_view"
@@ -19,19 +19,19 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="24dp"
-        android:background="#80000000"
-        android:padding="8dp"
+        android:layout_marginTop="@dimen/spacing_xlarge"
+        android:background="@color/hint_scrim"
+        android:padding="@dimen/spacing_small"
         android:text="@string/scanner_hint"
-        android:textColor="#FFFFFFFF" />
+        android:textColor="@android:color/white" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_close"
-        style="?attr/materialButtonOutlinedStyle"
+        style="@style/Widget.DocScan.Button.Outlined.OnDark"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
-        android:layout_margin="12dp"
+        android:layout_margin="@dimen/spacing_medium"
         android:text="@string/close" />
 
     <LinearLayout
@@ -40,11 +40,11 @@
         android:layout_gravity="bottom"
         android:gravity="center"
         android:orientation="horizontal"
-        android:padding="20dp">
+        android:padding="@dimen/spacing_huge">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_flash"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/flash"
@@ -52,17 +52,17 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_capture"
-            android:layout_width="76dp"
-            android:layout_height="76dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
+            android:layout_width="@dimen/capture_button_size"
+            android:layout_height="@dimen/capture_button_size"
+            android:layout_marginStart="@dimen/spacing_huge"
+            android:layout_marginEnd="@dimen/spacing_huge"
             android:text="@string/capture"
-            android:textSize="13sp"
-            app:cornerRadius="38dp" />
+            android:textSize="@dimen/text_size_button_small"
+            app:cornerRadius="@dimen/capture_corner_radius" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_autoscan"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/autoscan"

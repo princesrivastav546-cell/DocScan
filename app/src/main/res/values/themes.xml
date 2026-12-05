@@ -4,6 +4,15 @@
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_dark</item>
         <item name="colorSecondary">@color/secondary</item>
+        <item name="colorOnPrimary">@android:color/white</item>
         <item name="android:statusBarColor">@color/primary_dark</item>
+        <!-- The app's button hierarchy (styles.xml): every MaterialButton
+             defaults to the filled DocScan style; outlined/text variants are
+             picked per button. Screens keep their own toolbars (Phase 2):
+             light screens use a primary-coloured MaterialToolbar, the
+             scanner/crop screens stay immersive black. -->
+        <item name="materialButtonStyle">@style/Widget.DocScan.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.DocScan.Button.Outlined</item>
+        <item name="materialButtonTextStyle">@style/Widget.DocScan.Button.Text</item>
     </style>
 </resources>

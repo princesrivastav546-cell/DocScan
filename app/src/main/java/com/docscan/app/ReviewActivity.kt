@@ -5,8 +5,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -19,12 +19,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import coil.load
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Multi-page review: thumbnails of every page, add / retake / reorder /
@@ -42,8 +46,9 @@ class ReviewActivity : AppCompatActivity() {
     private lateinit var docId: String
     private var doc: ScannedDocument? = null
     private lateinit var recycler: RecyclerView
-    private lateinit var emptyView: TextView
+    private lateinit var emptyState: View
     private lateinit var titleView: TextView
+    private lateinit var adapter: PageAdapter
 
     private val scannerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -70,9 +75,23 @@ class ReviewActivity : AppCompatActivity() {
         docId = intent.getStringExtra(EXTRA_DOC_ID) ?: run { finish(); return }
 
         recycler = findViewById(R.id.page_grid)
-        emptyView = findViewById(R.id.empty_pages)
+        emptyState = findViewById(R.id.empty_state)
         titleView = findViewById(R.id.doc_title)
         recycler.layoutManager = GridLayoutManager(this, 3)
+        adapter = PageAdapter(
+            onEdit = { index ->
+                lastEditIndex = index
+                val page = doc?.pages?.getOrNull(index) ?: return@PageAdapter
+                val path = DocumentStore.pageFile(this@ReviewActivity, docId, page.fileName).absolutePath
+                cropLauncher.launch(CropActivity.intent(this@ReviewActivity, path, docId, index))
+            },
+            onRetake = { index ->
+                scannerLauncher.launch(ScannerActivity.intent(this@ReviewActivity, docId, index))
+            },
+            onDelete = { index -> confirmDelete(index) },
+            onMove = { from, to -> movePage(from, to) },
+        )
+        recycler.adapter = adapter
 
         findViewById<MaterialButton>(R.id.btn_add_page).setOnClickListener {
             scannerLauncher.launch(ScannerActivity.intent(this, docId, -1))
@@ -95,14 +114,14 @@ class ReviewActivity : AppCompatActivity() {
         reload()
     }
 
-    private data class PageItem(val page: Page, val thumb: Bitmap?)
+    private data class PageItem(val page: Page, val thumbFile: File)
 
     private fun reload() {
         lifecycleScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 val d = DocumentStore.loadDocument(this@ReviewActivity, docId) ?: return@withContext null
                 val items = d.pages.map { page ->
-                    PageItem(page, Bitmaps.decodeThumbnail(DocumentStore.pageFile(this@ReviewActivity, docId, page.fileName)))
+                    PageItem(page, DocumentStore.pageFile(this@ReviewActivity, docId, page.fileName))
                 }
                 d to items
             }
@@ -115,20 +134,16 @@ class ReviewActivity : AppCompatActivity() {
             val (d, items) = loaded
             title = d.name
             titleView.text = getString(R.string.review_title, d.name, d.pages.size)
-            emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-            recycler.adapter = PageAdapter(items,
-                onEdit = { index ->
-                    lastEditIndex = index
-                    val page = doc?.pages?.getOrNull(index) ?: return@PageAdapter
-                    val path = DocumentStore.pageFile(this@ReviewActivity, docId, page.fileName).absolutePath
-                    cropLauncher.launch(CropActivity.intent(this@ReviewActivity, path, docId, index))
-                },
-                onRetake = { index ->
-                    scannerLauncher.launch(ScannerActivity.intent(this@ReviewActivity, docId, index))
-                },
-                onDelete = { index -> confirmDelete(index) },
-                onMove = { from, to -> movePage(from, to) },
-            )
+            adapter.submitList(items)
+            if (items.isEmpty()) {
+                EmptyState.show(
+                    emptyState,
+                    getString(R.string.empty_pages_title),
+                    getString(R.string.empty_pages_message),
+                )
+            } else {
+                EmptyState.hide(emptyState)
+            }
         }
     }
 
@@ -162,6 +177,9 @@ class ReviewActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.ocr_no_pages, Toast.LENGTH_SHORT).show()
             return
         }
+        val progress = ProgressDialog.show(
+            this, getString(R.string.share), getString(R.string.pdf_creating),
+        )
         lifecycleScope.launch {
             try {
                 val file = withContext(Dispatchers.IO) {
@@ -178,8 +196,10 @@ class ReviewActivity : AppCompatActivity() {
                     )
                     out
                 }
+                progress.dismiss()
                 ShareHelper.shareFile(this@ReviewActivity, file, "application/pdf", d.name)
             } catch (e: Exception) {
+                progress.dismiss()
                 Toast.makeText(
                     this@ReviewActivity,
                     getString(R.string.error_pdf_failed, e.message ?: ""),
@@ -195,16 +215,19 @@ class ReviewActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.ocr_no_pages, Toast.LENGTH_SHORT).show()
             return
         }
+        val padLarge = resources.getDimensionPixelSize(R.dimen.dialog_padding_large)
+        val padMedium = resources.getDimensionPixelSize(R.dimen.dialog_padding_medium)
+        val padSmall = resources.getDimensionPixelSize(R.dimen.dialog_padding_small)
         val progressBar = ProgressBar(this).apply { isIndeterminate = true }
         val messageView = TextView(this).apply {
             text = getString(R.string.ocr_starting)
-            setPadding(48, 16, 48, 0)
+            setPadding(padLarge, padSmall, padLarge, 0)
         }
         val container = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             addView(progressBar)
             addView(messageView)
-            setPadding(48, 32, 48, 16)
+            setPadding(padLarge, padMedium, padLarge, padSmall)
         }
         val progressDialog = AlertDialog.Builder(this)
             .setTitle(R.string.ocr_title)
@@ -253,10 +276,12 @@ class ReviewActivity : AppCompatActivity() {
     }
 
     private fun showOcrResult(text: String) {
+        val padLarge = resources.getDimensionPixelSize(R.dimen.dialog_padding_large)
+        val padSmall = resources.getDimensionPixelSize(R.dimen.dialog_padding_small)
         val textView = TextView(this).apply {
             setText(if (text.isBlank()) getString(R.string.ocr_no_text) else text)
-            setPadding(48, 16, 48, 16)
-            textSize = 15f
+            setPadding(padLarge, padSmall, padLarge, padSmall)
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_size_ocr_result))
         }
         val scroll = android.widget.ScrollView(this).apply { addView(textView) }
         AlertDialog.Builder(this)
@@ -272,12 +297,11 @@ class ReviewActivity : AppCompatActivity() {
     }
 
     private class PageAdapter(
-        private val items: List<PageItem>,
         private val onEdit: (Int) -> Unit,
         private val onRetake: (Int) -> Unit,
         private val onDelete: (Int) -> Unit,
         private val onMove: (Int, Int) -> Unit,
-    ) : RecyclerView.Adapter<PageAdapter.Holder>() {
+    ) : ListAdapter<PageItem, PageAdapter.Holder>(DIFF) {
 
         class Holder(view: View) : RecyclerView.ViewHolder(view) {
             val thumb: ImageView = view.findViewById(R.id.page_thumb)
@@ -294,11 +318,18 @@ class ReviewActivity : AppCompatActivity() {
             return Holder(view)
         }
 
-        override fun getItemCount(): Int = items.size
-
         override fun onBindViewHolder(holder: Holder, position: Int) {
-            val item = items[position]
-            holder.thumb.setImageBitmap(item.thumb)
+            val item = getItem(position)
+            val thumbFile = item.thumbFile
+            if (thumbFile.exists()) {
+                holder.thumb.load(thumbFile) {
+                    // Same path, new content (e.g. a replaced page) must not
+                    // reuse the old cached bitmap.
+                    memoryCacheKey(thumbFile.absolutePath + "|" + thumbFile.lastModified())
+                }
+            } else {
+                holder.thumb.setImageDrawable(null)
+            }
             holder.label.text = holder.itemView.context.getString(R.string.page_number, position + 1)
             holder.itemView.setOnClickListener { onEdit(position) }
             holder.btnUp.setOnClickListener { onMove(position, position - 1) }
@@ -306,7 +337,20 @@ class ReviewActivity : AppCompatActivity() {
             holder.btnRetake.setOnClickListener { onRetake(position) }
             holder.btnDelete.setOnClickListener { onDelete(position) }
             holder.btnUp.isEnabled = position > 0
-            holder.btnDown.isEnabled = position < items.size - 1
+            holder.btnDown.isEnabled = position < itemCount - 1
+        }
+
+        companion object {
+            private val DIFF = object : DiffUtil.ItemCallback<PageItem>() {
+                override fun areItemsTheSame(oldItem: PageItem, newItem: PageItem): Boolean =
+                    oldItem.page.fileName == newItem.page.fileName
+
+                override fun areContentsTheSame(oldItem: PageItem, newItem: PageItem): Boolean {
+                    if (oldItem.page != newItem.page) return false
+                    return oldItem.thumbFile.absolutePath == newItem.thumbFile.absolutePath &&
+                        oldItem.thumbFile.lastModified() == newItem.thumbFile.lastModified()
+                }
+            }
         }
     }
 }

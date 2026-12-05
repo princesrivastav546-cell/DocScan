@@ -3,14 +3,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF000000"
+    android:background="@color/screen_black"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="#FF000000"
+        android:background="@color/screen_black"
         android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
 
     <com.docscan.app.CornerEditView
@@ -23,11 +23,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:padding="@dimen/spacing_small">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_enh_original"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -36,20 +36,20 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_enh_enhance"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
             android:checkable="true"
             android:text="@string/enhance_enhance" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_enh_document"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
             android:checkable="true"
             android:text="@string/enhance_document" />
@@ -60,11 +60,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:padding="@dimen/spacing_small">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_retake"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -72,10 +72,10 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_rotate"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
             android:text="@string/rotate" />
 
@@ -83,7 +83,7 @@
             android:id="@+id/btn_confirm"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
             android:text="@string/confirm" />
 

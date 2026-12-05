@@ -10,6 +10,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -57,9 +58,10 @@ class ToolsActivity : AppCompatActivity() {
         list.addView(view)
         val divider = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 1,
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                resources.getDimensionPixelSize(R.dimen.divider_height),
             )
-            setBackgroundColor(0x1F000000)
+            setBackgroundColor(ContextCompat.getColor(this@ToolsActivity, R.color.divider_color))
         }
         list.addView(divider)
     }

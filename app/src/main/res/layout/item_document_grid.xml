@@ -4,12 +4,13 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="@dimen/spacing_medium">
 
     <ImageView
         android:id="@+id/doc_thumb"
         android:layout_width="match_parent"
-        android:layout_height="120dp"
+        android:layout_height="@dimen/grid_thumb_height"
+        android:background="@color/thumb_placeholder"
         android:contentDescription="@string/doc_thumb_desc"
         android:scaleType="centerCrop" />
 
@@ -17,7 +18,7 @@
         android:id="@+id/doc_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/spacing_small"
         android:maxLines="2"
         android:textAppearance="?attr/textAppearanceBodyMedium" />
 
@@ -26,5 +27,48 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textAppearance="?attr/textAppearanceBodySmall" />
+
+    <!-- Favourite star, folder label and Trash badge (U-02, U-18).
+         All three are gone unless they apply to this document. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/doc_star"
+            android:layout_width="@dimen/star_icon_size"
+            android:layout_height="@dimen/star_icon_size"
+            android:contentDescription="@string/favorite"
+            android:src="@drawable/ic_star"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/doc_folder"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_xs"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorPrimary"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/doc_trash_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_xs"
+            android:background="?attr/colorErrorContainer"
+            android:paddingStart="@dimen/badge_padding_horizontal"
+            android:paddingTop="@dimen/badge_padding_vertical"
+            android:paddingEnd="@dimen/badge_padding_horizontal"
+            android:paddingBottom="@dimen/badge_padding_vertical"
+            android:text="@string/filter_trash"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="?attr/colorOnErrorContainer"
+            android:visibility="gone" />
+
+    </LinearLayout>
 
 </LinearLayout>

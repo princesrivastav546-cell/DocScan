@@ -248,6 +248,17 @@ object DocumentStore {
         docDir(context, docId).deleteRecursively()
     }
 
+    /** Total on-disk size of all trashed documents (shown in Settings). */
+    fun trashSizeBytes(context: Context): Long =
+        listTrashed(context).sumOf { docSizeBytes(context, it) }
+
+    /** Permanently delete every trashed document. Returns how many were deleted. */
+    fun deleteAllTrashed(context: Context): Int {
+        val trashed = listTrashed(context)
+        trashed.forEach { deleteDocument(context, it.id) }
+        return trashed.size
+    }
+
     /** Directory for exported files (PDFs, converted images). */
     fun exportsDir(context: Context): File = File(context.filesDir, "exports").also { it.mkdirs() }
 

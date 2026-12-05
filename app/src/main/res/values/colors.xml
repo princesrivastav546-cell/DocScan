@@ -3,4 +3,24 @@
     <color name="primary">#1565C0</color>
     <color name="primary_dark">#0D47A1</color>
     <color name="secondary">#00897B</color>
+
+    <!-- Light blue for text/controls on the always-black scanner and crop
+         screens. #1565C0 on black is 3.65:1 (below WCAG 4.5:1); #90CAF9 on
+         black is ~12:1. -->
+    <color name="on_dark_primary">#90CAF9</color>
+
+    <!-- Placeholder background behind thumbnails while Coil loads them. -->
+    <color name="thumb_placeholder">#FFE0E0E0</color>
+
+    <!-- Hairline divider between tool rows (Tools) and similar separators. -->
+    <color name="divider_color">#1F000000</color>
+
+    <!-- Favourite star on document rows. -->
+    <color name="favorite_star">#F9A825</color>
+
+    <!-- Always-black screens (scanner, crop). -->
+    <color name="screen_black">#FF000000</color>
+
+    <!-- Translucent scrim behind the scanner hint text. -->
+    <color name="hint_scrim">#80000000</color>
 </resources>

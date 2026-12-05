@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One button hierarchy for the whole app. The theme (themes.xml) makes
+         these the defaults, so a plain MaterialButton is filled and an
+         explicit ?attr/materialButtonOutlinedStyle is outlined. -->
+    <style name="Widget.DocScan.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">@dimen/button_corner_radius</item>
+    </style>
+
+    <style name="Widget.DocScan.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">@dimen/button_corner_radius</item>
+    </style>
+
+    <style name="Widget.DocScan.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="cornerRadius">@dimen/button_corner_radius</item>
+    </style>
+
+    <!-- Outlined buttons on the always-black scanner/crop screens: light
+         blue text and stroke so the contrast passes WCAG 4.5:1 (A-04). -->
+    <style name="Widget.DocScan.Button.Outlined.OnDark" parent="Widget.DocScan.Button.Outlined">
+        <item name="android:textColor">@color/on_dark_primary</item>
+        <item name="strokeColor">@color/on_dark_primary</item>
+        <item name="iconTint">@color/on_dark_primary</item>
+    </style>
+
+    <!-- One section-title appearance, used for every in-layout section
+         heading (Home, Tools, Settings, Review). -->
+    <style name="TextAppearance.DocScan.SectionTitle" parent="TextAppearance.Material3.TitleMedium" />
+</resources>

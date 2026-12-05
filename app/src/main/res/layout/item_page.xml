@@ -3,13 +3,13 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="4dp">
+    android:padding="@dimen/spacing_xs">
 
     <ImageView
         android:id="@+id/page_thumb"
         android:layout_width="match_parent"
-        android:layout_height="150dp"
-        android:background="#FFE0E0E0"
+        android:layout_height="@dimen/page_thumb_height"
+        android:background="@color/thumb_placeholder"
         android:contentDescription="@string/page_thumb_desc"
         android:scaleType="centerCrop" />
 

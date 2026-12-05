@@ -1,15 +1,9 @@
 package com.docscan.app
 
 import android.app.Activity
-import android.content.Intent
-import android.graphics.Bitmap
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -23,9 +17,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Home screen: big Scan button, Import from gallery, and the list of recent
@@ -35,7 +26,8 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     private lateinit var recycler: RecyclerView
-    private lateinit var emptyView: TextView
+    private lateinit var emptyState: View
+    private lateinit var adapter: DocListAdapter
 
     private val importLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent(),
@@ -77,8 +69,13 @@ class MainActivity : AppCompatActivity() {
         title = getString(R.string.app_name)
 
         recycler = findViewById(R.id.doc_list)
-        emptyView = findViewById(R.id.empty_docs)
+        emptyState = findViewById(R.id.empty_state)
         recycler.layoutManager = LinearLayoutManager(this)
+        adapter = DocListAdapter(false,
+            onOpen = { doc -> startActivity(ReviewActivity.intent(this@MainActivity, doc.id)) },
+            onLongPress = { doc -> showDocMenu(doc) },
+        )
+        recycler.adapter = adapter
 
         findViewById<MaterialButton>(R.id.btn_scan).setOnClickListener {
             startActivity(ScannerActivity.intent(this))
@@ -100,24 +97,27 @@ class MainActivity : AppCompatActivity() {
         reload()
     }
 
-    private data class DocItem(val doc: ScannedDocument, val thumb: Bitmap?)
-
     private fun reload() {
         lifecycleScope.launch {
             val items = withContext(Dispatchers.IO) {
                 DocumentStore.listDocuments(this@MainActivity).map { doc ->
                     val first = doc.pages.firstOrNull()
-                    val thumb = first?.let {
-                        Bitmaps.decodeThumbnail(DocumentStore.pageFile(this@MainActivity, doc.id, it.fileName))
+                    val thumbFile = first?.let {
+                        DocumentStore.pageFile(this@MainActivity, doc.id, it.fileName)
                     }
-                    DocItem(doc, thumb)
+                    DocItem(doc, thumbFile)
                 }
             }
-            emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-            recycler.adapter = DocAdapter(items,
-                onOpen = { doc -> startActivity(ReviewActivity.intent(this@MainActivity, doc.id)) },
-                onLongPress = { doc -> showDocMenu(doc) },
-            )
+            adapter.submitList(items)
+            if (items.isEmpty()) {
+                EmptyState.show(
+                    emptyState,
+                    getString(R.string.empty_docs_title),
+                    getString(R.string.empty_docs_message),
+                )
+            } else {
+                EmptyState.hide(emptyState)
+            }
         }
     }
 
@@ -192,6 +192,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun shareAsPdf(doc: ScannedDocument) {
+        val progress = ProgressDialog.show(
+            this, getString(R.string.share), getString(R.string.pdf_creating),
+        )
         lifecycleScope.launch {
             try {
                 val file = withContext(Dispatchers.IO) {
@@ -208,8 +211,10 @@ class MainActivity : AppCompatActivity() {
                     )
                     out
                 }
+                progress.dismiss()
                 ShareHelper.shareFile(this@MainActivity, file, "application/pdf", doc.name)
             } catch (e: Exception) {
+                progress.dismiss()
                 Toast.makeText(
                     this@MainActivity,
                     getString(R.string.error_pdf_failed, e.message ?: ""),
@@ -254,42 +259,5 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
-    }
-
-    private class DocAdapter(
-        private val items: List<DocItem>,
-        private val onOpen: (ScannedDocument) -> Unit,
-        private val onLongPress: (ScannedDocument) -> Unit,
-    ) : RecyclerView.Adapter<DocAdapter.Holder>() {
-
-        class Holder(view: View) : RecyclerView.ViewHolder(view) {
-            val thumb: ImageView = view.findViewById(R.id.doc_thumb)
-            val name: TextView = view.findViewById(R.id.doc_name)
-            val meta: TextView = view.findViewById(R.id.doc_meta)
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_document, parent, false)
-            return Holder(view)
-        }
-
-        override fun getItemCount(): Int = items.size
-
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            val item = items[position]
-            holder.thumb.setImageBitmap(item.thumb)
-            holder.name.text = item.doc.name
-            val date = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
-                .format(Date(item.doc.updatedAt))
-            holder.meta.text = holder.itemView.context.getString(
-                R.string.doc_meta, item.doc.pages.size, date,
-            )
-            holder.itemView.setOnClickListener { onOpen(item.doc) }
-            holder.itemView.setOnLongClickListener {
-                onLongPress(item.doc)
-                true
-            }
-        }
     }
 }

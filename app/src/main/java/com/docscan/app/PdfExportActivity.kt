@@ -87,6 +87,9 @@ class PdfExportActivity : AppCompatActivity() {
         val d = doc ?: return
         if (busy) return
         busy = true
+        val progress = ProgressDialog.show(
+            this, getString(R.string.pdf_export_title), getString(R.string.pdf_creating),
+        )
         lifecycleScope.launch {
             try {
                 val pageSize = PdfPageSize.values()[findViewById<Spinner>(R.id.spn_page_size).selectedItemPosition]
@@ -129,6 +132,7 @@ class PdfExportActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG,
                 ).show()
             } finally {
+                progress.dismiss()
                 busy = false
             }
         }

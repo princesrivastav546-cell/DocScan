@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark-mode variants: a visible placeholder and divider on dark surfaces. -->
+    <color name="thumb_placeholder">#FF424242</color>
+    <color name="divider_color">#33FFFFFF</color>
+</resources>

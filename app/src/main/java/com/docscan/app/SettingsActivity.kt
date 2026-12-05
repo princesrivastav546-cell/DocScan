@@ -106,14 +106,18 @@ class SettingsActivity : AppCompatActivity() {
 
         val tvStorage = findViewById<TextView>(R.id.tv_storage)
         lifecycleScope.launch {
-            val (scans, exports) = withContext(Dispatchers.IO) {
-                dirSize(DocumentStore.rootDir(this@SettingsActivity)) to
-                    dirSize(DocumentStore.exportsDir(this@SettingsActivity))
+            val (scans, exports, trash) = withContext(Dispatchers.IO) {
+                Triple(
+                    dirSize(DocumentStore.rootDir(this@SettingsActivity)),
+                    dirSize(DocumentStore.exportsDir(this@SettingsActivity)),
+                    DocumentStore.trashSizeBytes(this@SettingsActivity),
+                )
             }
             tvStorage.text = getString(
                 R.string.settings_storage_used,
                 FormatUtils.formatSize(scans),
                 FormatUtils.formatSize(exports),
+                FormatUtils.formatSize(trash),
             )
         }
 
