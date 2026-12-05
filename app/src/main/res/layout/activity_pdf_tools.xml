@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- PDF tools, redesigned (2026-12-05): Merge / Split / Rotate &amp;
+     reorder / Compress / Watermark as clean cards with a description
+     and disabled-while-busy buttons (setBusy in PdfToolsActivity.kt).
+     The split results themselves (SplitPartsAdapter, the per-part
+     dialog, per-part Save to Downloads) are untouched — only the
+     surrounding chrome is restyled. All ids are preserved. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="16dp">
+    android:paddingStart="@dimen/spacing_large"
+    android:paddingEnd="@dimen/spacing_large"
+    android:paddingBottom="@dimen/spacing_large">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
@@ -17,13 +23,14 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
         android:text="@string/pdf_tools_title"
-        android:textAppearance="?attr/textAppearanceTitleLarge" />
+        android:textAppearance="@style/TextAppearance.DocScan.ScreenTitle" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="12dp">
+        android:layout_marginTop="@dimen/spacing_medium">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -31,220 +38,358 @@
             android:orientation="vertical">
 
             <!-- Merge -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/merge_pdfs"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <TextView
-                android:id="@+id/tv_merge_info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" />
-
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
+                android:layout_height="wrap_content">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_pick_merge"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/merge_pick" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_large">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_merge_run"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="@string/merge_run" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/merge_pdfs"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/pdf_merge_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                    <TextView
+                        android:id="@+id/tv_merge_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_merge"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/merge_pick" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_merge_run"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_small"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/merge_run" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Split -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/split_pdf"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <TextView
-                android:id="@+id/tv_split_info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" />
-
-            <EditText
-                android:id="@+id/et_pages_per_file"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="@string/pages_per_file"
-                android:inputType="number"
-                android:padding="12dp" />
+                android:layout_marginTop="@dimen/spacing_large">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_pick_split"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/split_pick" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_large">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_split_run"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="@string/split_run" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/split_pdf"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/pdf_split_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                    <TextView
+                        android:id="@+id/tv_split_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <EditText
+                        android:id="@+id/et_pages_per_file"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:hint="@string/pages_per_file"
+                        android:inputType="number"
+                        android:minHeight="52dp"
+                        android:padding="@dimen/spacing_medium"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_split"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/split_pick" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_split_run"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_small"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/split_run" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Rotate & reorder -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/rotate_reorder"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <TextView
-                android:id="@+id/tv_reorder_info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_pick_reorder"
-                style="?attr/materialButtonOutlinedStyle"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/rotate_reorder_pick" />
+                android:layout_marginTop="@dimen/spacing_large">
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/reorder_list"
-                android:layout_width="match_parent"
-                android:layout_height="220dp"
-                android:layout_marginTop="8dp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_large">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_reorder_run"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/apply" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/rotate_reorder"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/pdf_reorder_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                    <TextView
+                        android:id="@+id/tv_reorder_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_pick_reorder"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:maxLines="1"
+                        android:text="@string/rotate_reorder_pick" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/reorder_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:layout_marginTop="@dimen/spacing_small" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_reorder_run"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:maxLines="1"
+                        android:text="@string/apply" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Compress -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/compress_pdf"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <TextView
-                android:id="@+id/tv_compress_info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" />
-
-            <TextView
-                android:id="@+id/tv_compress_quality"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/compress_quality" />
-
-            <SeekBar
-                android:id="@+id/seek_compress_quality"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:max="85"
-                android:progress="60" />
+                android:layout_marginTop="@dimen/spacing_large">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_pick_compress"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/compress_pick" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_large">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_compress_run"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="@string/compress_run" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/compress_pdf"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/pdf_compress_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                    <TextView
+                        android:id="@+id/tv_compress_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <TextView
+                        android:id="@+id/tv_compress_quality"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:fontFamily="sans-serif"
+                        android:labelFor="@+id/seek_compress_quality"
+                        android:text="@string/compress_quality"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <SeekBar
+                        android:id="@+id/seek_compress_quality"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:max="85"
+                        android:progress="60" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_compress"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/compress_pick" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_compress_run"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_small"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/compress_run" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Watermark -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/watermark_pdf"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <TextView
-                android:id="@+id/tv_watermark_info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" />
-
-            <EditText
-                android:id="@+id/et_watermark"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="@string/watermark_hint"
-                android:inputType="text"
-                android:padding="12dp" />
+                android:layout_marginTop="@dimen/spacing_large">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_pick_watermark"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/watermark_pick" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_large">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_watermark_run"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="@string/apply" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/watermark_pdf"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/pdf_watermark_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                    <TextView
+                        android:id="@+id/tv_watermark_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <EditText
+                        android:id="@+id/et_watermark"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:hint="@string/watermark_hint"
+                        android:inputType="text"
+                        android:minHeight="52dp"
+                        android:padding="@dimen/spacing_medium"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_watermark"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/watermark_pick" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_watermark_run"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_small"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/apply" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
     </ScrollView>

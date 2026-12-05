@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Batch + PDF tools redesign (2026-12-05). New strings only — all
+         pre-existing strings stay in strings.xml / strings_split.xml. -->
+
+    <!-- Batch -->
+    <string name="batch_selected_title">Selected files</string>
+    <string name="batch_no_files">No files selected yet — pick images or a document.</string>
+    <string name="batch_current_file">File: %1$s</string>
+    <string name="batch_results_heading">Results</string>
+    <string name="batch_remove_file">Remove this file</string>
+    <string name="batch_clear_files">Clear</string>
+
+    <!-- PDF tools: one-line description under each section title. -->
+    <string name="pdf_merge_desc">Combine two or more PDFs into one file.</string>
+    <string name="pdf_split_desc">Split one PDF into smaller files, a few pages each.</string>
+    <string name="pdf_reorder_desc">Move pages up or down, or rotate them 90° at a time.</string>
+    <string name="pdf_compress_desc">Shrink a PDF by lowering its image quality.</string>
+    <string name="pdf_watermark_desc">Stamp text on every page.</string>
+
+    <!-- Multi-format export -->
+    <string name="export_format_hint">PDF makes one combined file. JPEG, PNG and WebP make one file per page.</string>
+
+    <!-- PDF export sections -->
+    <string name="pdf_export_page_setup">Page setup</string>
+    <string name="pdf_export_security">Password &amp; watermark</string>
+</resources>

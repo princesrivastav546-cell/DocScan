@@ -1,23 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One page row in the PDF Rotate &amp; reorder list (PdfToolsActivity):
+     page label + rotation + up / down / rotate. Restyled to the dark
+     professional palette; ids and behaviour unchanged. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/spacing_small"
+    android:background="?attr/colorSurfaceVariant"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:padding="@dimen/spacing_medium">
 
     <TextView
         android:id="@+id/page_label"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textAppearance="?attr/textAppearanceBodyLarge" />
+        android:fontFamily="sans-serif"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:textColor="@color/text_primary" />
 
     <TextView
         android:id="@+id/page_rotation"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp" />
+        android:layout_marginEnd="@dimen/spacing_small"
+        android:fontFamily="sans-serif"
+        android:textColor="@color/secondary" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_up"

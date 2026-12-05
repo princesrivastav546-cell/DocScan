@@ -2,11 +2,16 @@ package com.docscan.app
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.RadioGroup
 import android.widget.SeekBar
@@ -35,6 +40,8 @@ class BatchActivity : AppCompatActivity() {
 
     private val sources = mutableListOf<File>()
     private var busy = false
+    /** Finished outputs of the last run, so the results card can share them. */
+    private var lastOutputs: List<File> = emptyList()
 
     private val pickImagesLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
@@ -97,6 +104,16 @@ class BatchActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btn_pick_document).setOnClickListener { pickDocument() }
         findViewById<MaterialButton>(R.id.btn_run).setOnClickListener { runBatch() }
+        findViewById<MaterialButton>(R.id.btn_clear_files).setOnClickListener {
+            sources.clear()
+            updateSourceInfo()
+        }
+        findViewById<MaterialButton>(R.id.btn_share_results).setOnClickListener {
+            if (lastOutputs.isNotEmpty()) {
+                ShareHelper.shareFiles(this, lastOutputs, "image/*", "DocScan")
+            }
+        }
+        updateSourceInfo()
 
         // U-32: make the form truthful per mode. The format radios stay
         // visible in both modes — the chosen format IS honoured by
@@ -149,7 +166,68 @@ class BatchActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val total = withContext(Dispatchers.IO) { sources.sumOf { it.length() } }
             findViewById<TextView>(R.id.tv_source_info).text =
-                getString(R.string.source_info, sources.size, FormatUtils.formatSize(total))
+                if (sources.isEmpty()) "" else getString(
+                    R.string.source_info, sources.size, FormatUtils.formatSize(total),
+                )
+            refreshSourceList()
+        }
+    }
+
+    /** Rebuild the Selected files thumbnail list (name + size + remove
+     *  per file). Thumbnails decode sampled, off the main thread, and a
+     *  row only receives the bitmap tagged with its own file. */
+    private fun refreshSourceList() {
+        val list = findViewById<LinearLayout>(R.id.sources_list)
+        list.removeAllViews()
+        val inflater = LayoutInflater.from(this)
+        for (file in sources.toList()) {
+            val row = inflater.inflate(R.layout.item_batch_source, list, false)
+            row.findViewById<TextView>(R.id.source_name).text = file.name
+            row.findViewById<TextView>(R.id.source_size).text =
+                FormatUtils.formatSize(file.length())
+            val thumbView = row.findViewById<ImageView>(R.id.source_thumb)
+            thumbView.tag = file.absolutePath
+            lifecycleScope.launch(Dispatchers.IO) {
+                val bitmap = decodeThumb(file, 144)
+                withContext(Dispatchers.Main) {
+                    if (bitmap != null && thumbView.tag == file.absolutePath) {
+                        thumbView.setImageBitmap(bitmap)
+                    }
+                }
+            }
+            row.findViewById<MaterialButton>(R.id.btn_remove_source).setOnClickListener {
+                sources.remove(file)
+                updateSourceInfo()
+            }
+            list.addView(row)
+        }
+        findViewById<View>(R.id.btn_clear_files).visibility =
+            if (sources.isEmpty()) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.tv_no_files).visibility =
+            if (sources.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    /** Sampled decode of [file] so the thumbnail stays small. Null when
+     *  the file is not a readable image. Plain function — no lambda
+     *  returns inside. */
+    private fun decodeThumb(file: File, targetPx: Int): Bitmap? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                null
+            } else {
+                var sample = 1
+                while (bounds.outWidth / sample > targetPx ||
+                    bounds.outHeight / sample > targetPx
+                ) {
+                    sample *= 2
+                }
+                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                BitmapFactory.decodeFile(file.absolutePath, opts)
+            }
+        } catch (e: Exception) {
+            null
         }
     }
 
@@ -175,9 +253,18 @@ class BatchActivity : AppCompatActivity() {
         busy = true
         val btnRun = findViewById<MaterialButton>(R.id.btn_run)
         btnRun.isEnabled = false
+        val btnPickImages = findViewById<MaterialButton>(R.id.btn_pick_images)
+        val btnPickDocument = findViewById<MaterialButton>(R.id.btn_pick_document)
+        val btnClear = findViewById<MaterialButton>(R.id.btn_clear_files)
+        btnPickImages.isEnabled = false
+        btnPickDocument.isEnabled = false
+        btnClear.isEnabled = false
+        findViewById<View>(R.id.results_card).visibility = View.GONE
+        val progressGroup = findViewById<View>(R.id.progress_group)
         val progress = findViewById<ProgressBar>(R.id.progress)
         val tvProgress = findViewById<TextView>(R.id.tv_progress)
-        progress.visibility = View.VISIBLE
+        val tvCurrentFile = findViewById<TextView>(R.id.tv_current_file)
+        progressGroup.visibility = View.VISIBLE
         progress.max = sources.size
         progress.progress = 0
 
@@ -194,6 +281,7 @@ class BatchActivity : AppCompatActivity() {
             try {
                 for ((index, src) in sources.withIndex()) {
                     tvProgress.text = getString(R.string.batch_progress, index + 1, sources.size)
+                    tvCurrentFile.text = getString(R.string.batch_current_file, src.name)
                     val result = try {
                         val out = withContext(Dispatchers.IO) {
                             if (isCompress) {
@@ -228,37 +316,47 @@ class BatchActivity : AppCompatActivity() {
             } finally {
                 busy = false
                 btnRun.isEnabled = true
-                progress.visibility = View.GONE
+                btnPickImages.isEnabled = true
+                btnPickDocument.isEnabled = true
+                btnClear.isEnabled = true
+                progressGroup.visibility = View.GONE
                 val done = results.count { it.outFile != null }
                 tvProgress.text = getString(R.string.batch_done, done, sources.size)
             }
         }
     }
 
-    /** U-31: per-file results — which files succeeded (with real size) and
-     *  which failed (with the reason). Finished outputs stay listed and
-     *  shareable even when other files failed. */
+    /** U-31, redesigned: per-file results on screen instead of a dialog —
+     *  one row per file (done with its real size, or failed with the
+     *  reason), a summary line, and Share for the finished outputs.
+     *  Finished outputs stay listed and shareable even when other
+     *  files failed. */
     private fun showBatchResults(results: List<BatchFileResult>) {
-        val outputs = results.mapNotNull { it.outFile }
-        val done = outputs.size
-        val lines = results.joinToString("\n") { result ->
+        lastOutputs = results.mapNotNull { it.outFile }
+        val done = lastOutputs.size
+        findViewById<TextView>(R.id.tv_results_summary).text =
+            getString(R.string.batch_done, done, results.size)
+        val list = findViewById<LinearLayout>(R.id.results_list)
+        list.removeAllViews()
+        val inflater = LayoutInflater.from(this)
+        for (result in results) {
+            val row = inflater.inflate(R.layout.item_batch_result, list, false)
             val out = result.outFile
+            val statusView = row.findViewById<TextView>(R.id.result_status)
             if (out != null) {
-                getString(R.string.batch_file_done, result.name, FormatUtils.formatSize(out.length()))
+                statusView.text = "✓"
             } else {
-                getString(R.string.batch_file_failed, result.name, result.error ?: "")
+                statusView.text = "✕"
+                statusView.setTextColor(getColor(R.color.text_secondary))
             }
+            row.findViewById<TextView>(R.id.result_name).text = result.name
+            row.findViewById<TextView>(R.id.result_detail).text =
+                if (out != null) FormatUtils.formatSize(out.length())
+                else result.error ?: ""
+            list.addView(row)
         }
-        val message = getString(R.string.batch_done, done, results.size) + "\n\n" + lines
-        val builder = AlertDialog.Builder(this)
-            .setTitle(R.string.batch_results_title)
-            .setMessage(message)
-            .setNegativeButton(R.string.close, null)
-        if (outputs.isNotEmpty()) {
-            builder.setPositiveButton(R.string.share) { _, _ ->
-                ShareHelper.shareFiles(this, outputs, "image/*", "DocScan")
-            }
-        }
-        builder.show()
+        findViewById<View>(R.id.btn_share_results).visibility =
+            if (lastOutputs.isEmpty()) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.results_card).visibility = View.VISIBLE
     }
 }

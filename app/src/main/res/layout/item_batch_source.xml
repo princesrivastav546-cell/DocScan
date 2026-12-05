@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One selected source file in Batch: thumbnail + name + size + remove.
+     Inflated into the Selected files card by BatchActivity. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/spacing_small"
+    android:background="?attr/colorSurfaceVariant"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="@dimen/spacing_small">
+
+    <ImageView
+        android:id="@+id/source_thumb"
+        android:layout_width="56dp"
+        android:layout_height="72dp"
+        android:background="?attr/colorSurface"
+        android:contentDescription="@string/batch_selected_title"
+        android:scaleType="centerCrop" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_medium"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/source_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:fontFamily="sans-serif"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="@color/text_primary" />
+
+        <TextView
+            android:id="@+id/source_size"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:fontFamily="sans-serif"
+            android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_remove_source"
+        style="@style/Widget.DocScan.Button.Text"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/batch_remove_file"
+        android:padding="0dp"
+        android:text="✕"
+        android:textSize="18sp" />
+
+</LinearLayout>
