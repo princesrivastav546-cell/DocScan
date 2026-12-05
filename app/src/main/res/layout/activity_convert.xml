@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Image converter — Dark Professional redesign (2026-12-05).
+     Source card on top (pick, preview, dimensions, before/after size),
+     then expandable sections: Format (cards), Resize, Quality &amp;
+     compression, Watermark. Preview / Save stay pinned at the bottom.
+     Every id the Kotlin code reads is kept; the format RadioGroup is
+     hidden and driven by the format cards. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background"
     android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="16dp">
+    android:paddingStart="@dimen/spacing_large"
+    android:paddingEnd="@dimen/spacing_large"
+    android:paddingBottom="@dimen/spacing_large">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
@@ -14,16 +22,10 @@
         android:background="?attr/colorPrimary"
         android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/convert_title"
-        android:textAppearance="?attr/textAppearanceTitleLarge" />
-
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="@dimen/spacing_medium"
         android:layout_weight="1">
 
         <LinearLayout
@@ -31,217 +33,666 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <LinearLayout
+            <!-- Source + preview -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_large">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_images"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/pick_images" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_document"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_small"
+                            android:layout_weight="1"
+                            android:text="@string/pick_document" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_source_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <TextView
+                        android:id="@+id/tv_source_dimensions"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        app:cardBackgroundColor="@color/card_variant">
+
+                        <ImageView
+                            android:id="@+id/img_preview"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/convert_preview_desc"
+                            android:scaleType="fitCenter" />
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <TextView
+                        android:id="@+id/tv_preview_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <TextView
+                        android:id="@+id/tv_size_compare"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+                        android:visibility="gone" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Format -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:layout_marginTop="@dimen/spacing_medium">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_pick_images"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/pick_images" />
+                    android:orientation="vertical">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_pick_document"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="@string/pick_document" />
+                    <LinearLayout
+                        android:id="@+id/header_format"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/spacing_large"
+                        android:paddingEnd="@dimen/spacing_large">
 
-            </LinearLayout>
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/format"
+                            android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-            <TextView
-                android:id="@+id/tv_source_info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                        <TextView
+                            android:id="@+id/tv_chevron_format"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif"
+                            android:text="▲"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp" />
 
-            <ImageView
-                android:id="@+id/img_preview"
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/section_format_body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="@dimen/spacing_large"
+                        android:paddingEnd="@dimen/spacing_large"
+                        android:paddingBottom="@dimen/spacing_large">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/card_format_jpg"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:minHeight="72dp"
+                                app:strokeColor="@color/divider_color"
+                                app:strokeWidth="1dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="vertical"
+                                    android:padding="@dimen/spacing_medium">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif"
+                                        android:text="JPG"
+                                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="@dimen/spacing_xs"
+                                        android:fontFamily="sans-serif"
+                                        android:text="@string/convert_format_jpg_sub"
+                                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/card_format_png"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/spacing_small"
+                                android:layout_weight="1"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:minHeight="72dp"
+                                app:strokeColor="@color/divider_color"
+                                app:strokeWidth="1dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="vertical"
+                                    android:padding="@dimen/spacing_medium">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif"
+                                        android:text="PNG"
+                                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="@dimen/spacing_xs"
+                                        android:fontFamily="sans-serif"
+                                        android:text="@string/convert_format_png_sub"
+                                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_small"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/card_format_webp"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:minHeight="72dp"
+                                app:strokeColor="@color/divider_color"
+                                app:strokeWidth="1dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="vertical"
+                                    android:padding="@dimen/spacing_medium">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif"
+                                        android:text="WEBP"
+                                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="@dimen/spacing_xs"
+                                        android:fontFamily="sans-serif"
+                                        android:text="@string/convert_format_webp_sub"
+                                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/card_format_pdf"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/spacing_small"
+                                android:layout_weight="1"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:minHeight="72dp"
+                                app:strokeColor="@color/divider_color"
+                                app:strokeWidth="1dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="vertical"
+                                    android:padding="@dimen/spacing_medium">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif"
+                                        android:text="PDF"
+                                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="@dimen/spacing_xs"
+                                        android:fontFamily="sans-serif"
+                                        android:text="@string/convert_format_pdf_sub"
+                                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                        </LinearLayout>
+
+                        <!-- Hidden: the form still reads the RadioGroup, so
+                             the cards only drive it (see ConvertActivity). -->
+                        <RadioGroup
+                            android:id="@+id/rg_format"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <RadioButton
+                                android:id="@+id/rb_jpg"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:text="JPG" />
+
+                            <RadioButton
+                                android:id="@+id/rb_png"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="PNG" />
+
+                            <RadioButton
+                                android:id="@+id/rb_webp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="WEBP" />
+
+                            <RadioButton
+                                android:id="@+id/rb_pdf"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="PDF" />
+
+                        </RadioGroup>
+
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Resize -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="180dp"
-                android:layout_marginTop="8dp"
-                android:contentDescription="@string/page_thumb_desc"
-                android:scaleType="fitCenter" />
-
-            <TextView
-                android:id="@+id/tv_preview_info"
-                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="@dimen/spacing_medium">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/format"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
 
-            <RadioGroup
-                android:id="@+id/rg_format"
+                    <LinearLayout
+                        android:id="@+id/header_resize"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/spacing_large"
+                        android:paddingEnd="@dimen/spacing_large">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/resize"
+                            android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                        <TextView
+                            android:id="@+id/tv_chevron_resize"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif"
+                            android:text="▲"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/section_resize_body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="@dimen/spacing_large"
+                        android:paddingEnd="@dimen/spacing_large"
+                        android:paddingBottom="@dimen/spacing_large">
+
+                        <CheckBox
+                            android:id="@+id/cb_resize"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:text="@string/resize" />
+
+                        <RadioGroup
+                            android:id="@+id/rg_resize_mode"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <RadioButton
+                                android:id="@+id/rb_percent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:minHeight="48dp"
+                                android:text="@string/resize_percent" />
+
+                            <RadioButton
+                                android:id="@+id/rb_pixels"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp"
+                                android:text="@string/resize_pixels" />
+
+                        </RadioGroup>
+
+                        <EditText
+                            android:id="@+id/et_percent"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:backgroundTint="@color/divider_color"
+                            android:hint="100"
+                            android:inputType="number"
+                            android:minHeight="48dp"
+                            android:padding="@dimen/spacing_medium"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_secondary" />
+
+                        <LinearLayout
+                            android:id="@+id/row_pixels"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <EditText
+                                android:id="@+id/et_width"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:backgroundTint="@color/divider_color"
+                                android:hint="@string/width"
+                                android:inputType="number"
+                                android:minHeight="48dp"
+                                android:padding="@dimen/spacing_medium"
+                                android:textColor="@color/text_primary"
+                                android:textColorHint="@color/text_secondary" />
+
+                            <EditText
+                                android:id="@+id/et_height"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/spacing_small"
+                                android:layout_weight="1"
+                                android:backgroundTint="@color/divider_color"
+                                android:hint="@string/height"
+                                android:inputType="number"
+                                android:minHeight="48dp"
+                                android:padding="@dimen/spacing_medium"
+                                android:textColor="@color/text_primary"
+                                android:textColorHint="@color/text_secondary" />
+
+                        </LinearLayout>
+
+                        <CheckBox
+                            android:id="@+id/cb_keep_aspect"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:minHeight="48dp"
+                            android:text="@string/keep_aspect" />
+
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Quality & compression -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:layout_marginTop="@dimen/spacing_medium">
 
-                <RadioButton
-                    android:id="@+id/rb_jpg"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="JPG" />
+                    android:orientation="vertical">
 
-                <RadioButton
-                    android:id="@+id/rb_png"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="PNG" />
+                    <LinearLayout
+                        android:id="@+id/header_quality"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/spacing_large"
+                        android:paddingEnd="@dimen/spacing_large">
 
-                <RadioButton
-                    android:id="@+id/rb_webp"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="WEBP" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/convert_section_quality"
+                            android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-                <RadioButton
-                    android:id="@+id/rb_pdf"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="PDF" />
+                        <TextView
+                            android:id="@+id/tv_chevron_quality"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif"
+                            android:text="▲"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp" />
 
-            </RadioGroup>
+                    </LinearLayout>
 
-            <TextView
-                android:id="@+id/tv_quality_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/quality" />
+                    <LinearLayout
+                        android:id="@+id/section_quality_body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="@dimen/spacing_large"
+                        android:paddingEnd="@dimen/spacing_large"
+                        android:paddingBottom="@dimen/spacing_large">
 
-            <SeekBar
-                android:id="@+id/seek_quality"
+                        <TextView
+                            android:id="@+id/tv_quality_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif"
+                            android:labelFor="@+id/seek_quality"
+                            android:text="@string/quality"
+                            android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                        <SeekBar
+                            android:id="@+id/seek_quality"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:max="99"
+                            android:minHeight="48dp"
+                            android:progress="91" />
+
+                        <TextView
+                            android:id="@+id/tv_dpi_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_medium"
+                            android:fontFamily="sans-serif"
+                            android:text="@string/dpi"
+                            android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                        <EditText
+                            android:id="@+id/et_dpi"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:backgroundTint="@color/divider_color"
+                            android:hint="@string/dpi_hint"
+                            android:inputType="number"
+                            android:minHeight="48dp"
+                            android:padding="@dimen/spacing_medium"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_secondary" />
+
+                        <TextView
+                            android:id="@+id/tv_target_size_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_medium"
+                            android:fontFamily="sans-serif"
+                            android:text="@string/target_size"
+                            android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                        <EditText
+                            android:id="@+id/et_target_size"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:backgroundTint="@color/divider_color"
+                            android:hint="@string/target_size_hint"
+                            android:inputType="text"
+                            android:minHeight="48dp"
+                            android:padding="@dimen/spacing_medium"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_secondary" />
+
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Watermark -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:max="99"
-                android:progress="91" />
+                android:layout_marginTop="@dimen/spacing_medium">
 
-            <CheckBox
-                android:id="@+id/cb_resize"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/resize" />
-
-            <RadioGroup
-                android:id="@+id/rg_resize_mode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <RadioButton
-                    android:id="@+id/rb_percent"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="@string/resize_percent" />
+                    android:orientation="vertical">
 
-                <RadioButton
-                    android:id="@+id/rb_pixels"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/resize_pixels" />
+                    <LinearLayout
+                        android:id="@+id/header_watermark"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/spacing_large"
+                        android:paddingEnd="@dimen/spacing_large">
 
-            </RadioGroup>
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/watermark"
+                            android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-            <EditText
-                android:id="@+id/et_percent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="100"
-                android:inputType="number"
-                android:padding="12dp" />
+                        <TextView
+                            android:id="@+id/tv_chevron_watermark"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif"
+                            android:text="▼"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp" />
 
-            <LinearLayout
-                android:id="@+id/row_pixels"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:visibility="gone">
+                    </LinearLayout>
 
-                <EditText
-                    android:id="@+id/et_width"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:hint="@string/width"
-                    android:inputType="number"
-                    android:padding="12dp" />
+                    <LinearLayout
+                        android:id="@+id/section_watermark_body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="@dimen/spacing_large"
+                        android:paddingEnd="@dimen/spacing_large"
+                        android:paddingBottom="@dimen/spacing_large"
+                        android:visibility="gone">
 
-                <EditText
-                    android:id="@+id/et_height"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:hint="@string/height"
-                    android:inputType="number"
-                    android:padding="12dp" />
+                        <EditText
+                            android:id="@+id/et_watermark"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:backgroundTint="@color/divider_color"
+                            android:hint="@string/watermark_hint"
+                            android:inputType="text"
+                            android:minHeight="48dp"
+                            android:padding="@dimen/spacing_medium"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_secondary" />
 
-            </LinearLayout>
-
-            <CheckBox
-                android:id="@+id/cb_keep_aspect"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="@string/keep_aspect" />
-
-            <TextView
-                android:id="@+id/tv_dpi_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/dpi" />
-
-            <EditText
-                android:id="@+id/et_dpi"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/dpi_hint"
-                android:inputType="number"
-                android:padding="12dp" />
-
-            <TextView
-                android:id="@+id/tv_target_size_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/target_size" />
-
-            <EditText
-                android:id="@+id/et_target_size"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/target_size_hint"
-                android:inputType="text"
-                android:padding="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/watermark" />
-
-            <EditText
-                android:id="@+id/et_watermark"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/watermark_hint"
-                android:inputType="text"
-                android:padding="12dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
     </ScrollView>
@@ -249,7 +700,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/spacing_small"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
@@ -264,7 +715,7 @@
             android:id="@+id/btn_save"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
             android:text="@string/save" />
 

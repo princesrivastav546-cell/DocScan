@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Converter redesign (2026-12-05): format-card subtitles, section
+         titles and the before/after size line. All other converter strings
+         stay in strings.xml. -->
+    <string name="convert_section_quality">Quality &amp; compression</string>
+    <string name="convert_format_jpg_sub">Small files · lossy</string>
+    <string name="convert_format_png_sub">Lossless · larger files</string>
+    <string name="convert_format_webp_sub">Small files · modern</string>
+    <string name="convert_format_pdf_sub">Multi-page document</string>
+    <string name="convert_dimensions">%1$d × %2$d px</string>
+    <string name="convert_size_compare">Original %1$s · Output %2$s</string>
+    <string name="convert_size_pending">not previewed yet</string>
+</resources>

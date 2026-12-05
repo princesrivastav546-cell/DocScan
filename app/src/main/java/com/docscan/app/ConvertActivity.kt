@@ -3,6 +3,7 @@ package com.docscan.app
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +21,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,6 +76,9 @@ class ConvertActivity : AppCompatActivity() {
      */
     private var sourceThumb: Bitmap? = null
     private var previewBitmap: Bitmap? = null
+    /** Total bytes of the current sources; the "Original" half of the
+     * before/after size line (updated by [updateSourceInfo]). */
+    private var lastOriginalBytes: Long = 0
 
     override fun onDestroy() {
         super.onDestroy()
@@ -166,7 +171,29 @@ class ConvertActivity : AppCompatActivity() {
         // cannot meaningfully tune PDF quality from it — so hide all three
         // rather than let the user set values that are silently ignored.
         // (readForm still reads the slider's current value for PDF mode.)
+        // Format cards drive the hidden RadioGroup: the form still reads
+        // rg_format (see readForm), the cards only set it — and reflect it.
         val rgFormat = findViewById<RadioGroup>(R.id.rg_format)
+        val formatCards = mapOf(
+            R.id.rb_jpg to findViewById<MaterialCardView>(R.id.card_format_jpg),
+            R.id.rb_png to findViewById<MaterialCardView>(R.id.card_format_png),
+            R.id.rb_webp to findViewById<MaterialCardView>(R.id.card_format_webp),
+            R.id.rb_pdf to findViewById<MaterialCardView>(R.id.card_format_pdf),
+        )
+        fun syncFormatCards() {
+            val checked = rgFormat.checkedRadioButtonId
+            val density = resources.displayMetrics.density
+            formatCards.forEach { (id, card) ->
+                val selected = id == checked
+                card.isChecked = selected
+                card.strokeColor = getColor(if (selected) R.color.primary else R.color.divider_color)
+                card.strokeWidth = ((if (selected) 2 else 1) * density).toInt()
+                card.setCardBackgroundColor(
+                    getColor(if (selected) R.color.card_variant else R.color.card),
+                )
+            }
+        }
+        formatCards.forEach { (id, card) -> card.setOnClickListener { rgFormat.check(id) } }
         fun syncFormatVisibility() {
             val isPdf = rgFormat.checkedRadioButtonId == R.id.rb_pdf
             val vis = if (isPdf) View.GONE else View.VISIBLE
@@ -176,9 +203,30 @@ class ConvertActivity : AppCompatActivity() {
             findViewById<View>(R.id.et_dpi).visibility = vis
             findViewById<View>(R.id.tv_target_size_label).visibility = vis
             findViewById<View>(R.id.et_target_size).visibility = vis
+            syncFormatCards()
         }
         rgFormat.setOnCheckedChangeListener { _, _ -> syncFormatVisibility() }
         syncFormatVisibility()
+
+        // Expandable sections: header taps toggle the body; the chevron
+        // shows the state. Format / Resize / Quality start open, Watermark
+        // starts closed (it is a single optional field).
+        fun setupSection(headerId: Int, bodyId: Int, chevronId: Int, expanded: Boolean) {
+            val header = findViewById<View>(headerId)
+            val body = findViewById<View>(bodyId)
+            val chevron = findViewById<TextView>(chevronId)
+            var isExpanded = expanded
+            fun apply() {
+                body.visibility = if (isExpanded) View.VISIBLE else View.GONE
+                chevron.text = if (isExpanded) "▲" else "▼"
+            }
+            apply()
+            header.setOnClickListener { isExpanded = !isExpanded; apply() }
+        }
+        setupSection(R.id.header_format, R.id.section_format_body, R.id.tv_chevron_format, true)
+        setupSection(R.id.header_resize, R.id.section_resize_body, R.id.tv_chevron_resize, true)
+        setupSection(R.id.header_quality, R.id.section_quality_body, R.id.tv_chevron_quality, true)
+        setupSection(R.id.header_watermark, R.id.section_watermark_body, R.id.tv_chevron_watermark, false)
 
         findViewById<MaterialButton>(R.id.btn_pick_images).setOnClickListener {
             pickImagesLauncher.launch(arrayOf("image/*"))
@@ -217,11 +265,37 @@ class ConvertActivity : AppCompatActivity() {
 
     private fun updateSourceInfo() {
         lifecycleScope.launch {
-            val (total, first) = withContext(Dispatchers.IO) {
-                sources.sumOf { it.length() } to sources.firstOrNull()
+            val (total, first, dims) = withContext(Dispatchers.IO) {
+                val t = sources.sumOf { it.length() }
+                val f = sources.firstOrNull()
+                // Bounds-only decode: no bitmap is allocated for this.
+                val d = f?.let { file ->
+                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(file.absolutePath, opts)
+                    if (opts.outWidth > 0 && opts.outHeight > 0) opts.outWidth to opts.outHeight else null
+                }
+                Triple(t, f, d)
             }
+            lastOriginalBytes = total
             findViewById<TextView>(R.id.tv_source_info).text =
                 getString(R.string.source_info, sources.size, FormatUtils.formatSize(total))
+            findViewById<TextView>(R.id.tv_source_dimensions).apply {
+                if (dims != null) {
+                    text = getString(R.string.convert_dimensions, dims.first, dims.second)
+                    visibility = View.VISIBLE
+                } else {
+                    visibility = View.GONE
+                }
+            }
+            // Before/after line: output is unknown until Preview runs.
+            findViewById<TextView>(R.id.tv_size_compare).apply {
+                text = getString(
+                    R.string.convert_size_compare,
+                    FormatUtils.formatSize(total),
+                    getString(R.string.convert_size_pending),
+                )
+                visibility = View.VISIBLE
+            }
             val thumb = first?.let {
                 withContext(Dispatchers.IO) { Bitmaps.decodeThumbnail(it, 600) }
             }
@@ -390,10 +464,15 @@ class ConvertActivity : AppCompatActivity() {
                         "${sources.size} pages",
                         Settings.pdfPageSize(this@ConvertActivity).label,
                     )
+                    findViewById<TextView>(R.id.tv_size_compare).text = getString(
+                        R.string.convert_size_compare,
+                        FormatUtils.formatSize(lastOriginalBytes),
+                        "PDF (${sources.size} pages)",
+                    )
                     return@launch
                 }
-                val (info, thumb) = withContext(Dispatchers.IO) {
-                    val bmp = prepareBitmap(first, settings) ?: return@withContext null to null
+                val (info, thumb, outBytes) = withContext(Dispatchers.IO) {
+                    val bmp = prepareBitmap(first, settings) ?: return@withContext Triple(null, null, null)
                     val (bytes, usedQ) = encodeBitmap(bmp, settings)
                     val info = getString(
                         R.string.preview_info,
@@ -416,13 +495,19 @@ class ConvertActivity : AppCompatActivity() {
                         true,
                     )
                     bmp.recycle()
-                    info to previewBmp
+                    Triple(info, previewBmp, bytes.size.toLong())
                 }
                 if (info == null) {
                     Toast.makeText(this@ConvertActivity, R.string.no_image_loaded, Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 findViewById<TextView>(R.id.tv_preview_info).text = info
+                // Before/after size line: measured output bytes, never guessed.
+                findViewById<TextView>(R.id.tv_size_compare).text = getString(
+                    R.string.convert_size_compare,
+                    FormatUtils.formatSize(lastOriginalBytes),
+                    FormatUtils.formatSize(outBytes ?: 0L),
+                )
                 // Free the previously shown bitmaps (source thumb is no
                 // longer displayed once a convert preview is shown).
                 sourceThumb?.recycle()
