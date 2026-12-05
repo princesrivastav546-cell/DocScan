@@ -108,7 +108,7 @@ object NativeScanner {
             bitmap, quadsJson, transforms, null, null, "jpg", 100
         ) as? Array<*>
             ?: throw IllegalStateException("Crop returned no image")
-        return result.firstOrNull() as? Bitmap
+        result.firstOrNull() as? Bitmap
             ?: throw IllegalStateException("Crop returned no image")
     }
 
