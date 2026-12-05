@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the Tools dashboard redesign (2026-12-05). Kept in a
+     separate file so strings.xml (which has unreviewed edits) is untouched.
+     Titles/descriptions that already existed are reused from strings.xml /
+     strings_collage.xml — only genuinely new copy lives here. -->
+<resources>
+    <!-- Search -->
+    <string name="tools_search_hint">Search tools</string>
+    <string name="tools_no_results">No tools match "%1$s"</string>
+
+    <!-- Category headers (shown in all caps by the section layout) -->
+    <string name="tools_section_image">Image tools</string>
+    <string name="tools_section_pdf">PDF tools</string>
+    <string name="tools_section_document">Document tools</string>
+
+    <!-- Image tools that have no existing strings -->
+    <string name="tools_compress_image">Compress image</string>
+    <string name="tools_compress_image_desc">Smaller file, same picture</string>
+    <string name="tools_image_to_pdf">Image to PDF</string>
+    <string name="tools_image_to_pdf_desc">Turn images into a PDF file</string>
+
+    <!-- PDF sub-tools that have no existing strings -->
+    <string name="tools_rotate_pdf">Rotate PDF</string>
+    <string name="tools_rotate_pdf_desc">Rotate pages left or right</string>
+    <string name="tools_reorder_pages">Reorder pages</string>
+    <string name="tools_reorder_pages_desc">Change the order of PDF pages</string>
+
+    <!-- Descriptions for PDF sub-tools whose titles already exist -->
+    <string name="tools_merge_pdf_desc">Combine several PDFs into one</string>
+    <string name="tools_split_pdf_desc">Split a PDF into separate files</string>
+    <string name="tools_compress_pdf_desc">Shrink a PDF to a smaller size</string>
+    <string name="tools_watermark_pdf_desc">Stamp text across PDF pages</string>
+</resources>
