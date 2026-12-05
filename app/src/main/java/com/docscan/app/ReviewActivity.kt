@@ -846,6 +846,21 @@ class ReviewActivity : AppCompatActivity() {
                 val pos = holder.bindingAdapterPosition
                 if (pos != RecyclerView.NO_POSITION) onEdit(pos)
             }
+            // A tap on the thumbnail (or the drag handle on it) opens
+            // the full-screen preview, exactly like a tap on the label:
+            // both views are long-clickable (drag), and a long-clickable
+            // view consumes the touch, so the tap never reaches the
+            // itemView click listener above — which is why only the
+            // label used to open the preview. The long-press still
+            // starts a drag and suppresses the click (a long-click
+            // returning true consumes the gesture), so the two gestures
+            // do not interfere.
+            val openPreview = View.OnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onEdit(pos)
+            }
+            holder.thumb.setOnClickListener(openPreview)
+            holder.dragHandle.setOnClickListener(openPreview)
             // Long-press the thumbnail (or the drag handle sitting on
             // it) to pick the page up and drag it to a new position.
             // A tap still opens the crop editor; the handle is a small
