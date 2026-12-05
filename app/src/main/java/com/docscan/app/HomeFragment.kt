@@ -107,6 +107,9 @@ class HomeFragment : Fragment() {
         view.findViewById<MaterialButton>(R.id.btn_pdf_tools).setOnClickListener {
             startActivity(PdfToolsActivity.intent(requireActivity()))
         }
+        view.findViewById<MaterialButton>(R.id.btn_collage).setOnClickListener {
+            startActivity(CollageActivity.intent(requireActivity()))
+        }
     }
 
     override fun onResume() {

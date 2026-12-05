@@ -51,6 +51,9 @@ class ToolsFragment : Fragment() {
         addTool(list, R.string.tools_ocr, R.string.tools_ocr_desc) {
             pickDocument { docId -> startActivity(ReviewActivity.intent(requireActivity(), docId)) }
         }
+        addTool(list, R.string.tool_collage, R.string.tools_collage_desc) {
+            startActivity(CollageActivity.intent(requireActivity()))
+        }
     }
 
     private fun addTool(list: LinearLayout, titleRes: Int, descRes: Int, onClick: () -> Unit) {

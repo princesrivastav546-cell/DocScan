@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Collage tool strings. All collage strings live here; shared strings
+     (Save, Share, Cancel, Quality, …) are reused from strings.xml. -->
+<resources>
+    <string name="collage_title">Collage</string>
+    <string name="tool_collage">Collage</string>
+    <string name="tools_collage_desc">Combine photos into one picture</string>
+
+    <string name="collage_empty_title">No photos yet</string>
+    <string name="collage_empty_message">Tap “Add photos” to pick pages from your documents or images from your gallery.</string>
+    <string name="collage_add_photos">Add photos</string>
+    <string name="collage_add_photo">Add</string>
+    <string name="collage_from_documents">From documents</string>
+    <string name="collage_from_gallery">From gallery</string>
+    <string name="collage_pick_pages_title">Pick pages — %1$s</string>
+    <string name="collage_add">Add (%1$d)</string>
+
+    <string name="collage_layout">Layout</string>
+    <string name="collage_layout_2x2">2×2</string>
+    <string name="collage_layout_3x3">3×3</string>
+    <string name="collage_layout_2x1">2×1</string>
+    <string name="collage_layout_1x2">1×2</string>
+    <string name="collage_layout_side">Side by side</string>
+    <string name="collage_layout_full">This layout is full — pick a bigger layout to add more photos</string>
+    <string name="collage_overflow">Moved %1$d photo(s) aside — switch back to a bigger layout to see them</string>
+
+    <string name="collage_cell_title">Photo %1$d</string>
+    <string name="collage_rotate">Rotate</string>
+    <string name="collage_filter">Filter: %1$s</string>
+    <string name="collage_filter_none">None</string>
+    <string name="collage_filter_grayscale">Grayscale</string>
+    <string name="collage_filter_bw">B&amp;W</string>
+    <string name="collage_filter_sepia">Sepia</string>
+    <string name="collage_replace">Replace</string>
+    <string name="collage_remove">Remove</string>
+    <string name="collage_remove_title">Remove photo?</string>
+    <string name="collage_remove_message">Remove photo %1$d from the collage?</string>
+
+    <string name="collage_zoom_crop">Zoom / crop</string>
+    <string name="collage_zoom_value">%1$.1f×</string>
+    <string name="collage_pan_hint">Tip: drag the photo in the preview to move it when zoomed in.</string>
+
+    <string name="collage_style">Style</string>
+    <string name="collage_spacing">Spacing</string>
+    <string name="collage_border">Border</string>
+    <string name="collage_border_colour">Border colour</string>
+    <string name="collage_background">Background</string>
+    <string name="collage_dp_value">%1$d dp</string>
+
+    <string name="collage_export">Export</string>
+    <string name="collage_filename">File name</string>
+    <string name="collage_save">Save collage</string>
+    <string name="collage_saved">Saved: %1$s · %2$s</string>
+    <string name="collage_no_photos">Add at least one photo first</string>
+    <string name="collage_exporting">Building your collage…</string>
+    <string name="collage_error_export">Could not export: %1$s</string>
+    <string name="collage_preview_desc">Collage preview. Tap a photo to select it.</string>
+</resources>

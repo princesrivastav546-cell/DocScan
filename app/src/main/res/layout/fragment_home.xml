@@ -52,6 +52,15 @@
             android:layout_weight="1"
             android:text="@string/tool_pdf" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_collage"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_small"
+            android:layout_weight="1"
+            android:text="@string/tool_collage" />
+
     </LinearLayout>
 
     <TextView

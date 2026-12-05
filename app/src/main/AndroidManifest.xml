@@ -47,6 +47,9 @@
         <activity
             android:name=".BatchActivity"
             android:exported="false" />
+        <activity
+            android:name=".CollageActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

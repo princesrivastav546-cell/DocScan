@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One slot of the collage cell strip: thumbnail + "Photo N" / "Add" label.
+     The selected tile gets a coloured ring, set in code. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="88dp"
+    android:layout_height="112dp"
+    android:orientation="vertical"
+    android:padding="@dimen/spacing_xs">
+
+    <ImageView
+        android:id="@+id/cell_thumb"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:background="@color/thumb_placeholder"
+        android:contentDescription="@string/page_thumb_desc"
+        android:scaleType="centerCrop" />
+
+    <TextView
+        android:id="@+id/cell_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textAppearance="?attr/textAppearanceBodySmall" />
+
+</LinearLayout>
