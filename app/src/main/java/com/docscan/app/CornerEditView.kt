@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Point
@@ -36,6 +37,39 @@ class CornerEditView @JvmOverloads constructor(
 
     private var dragIndex = -1
     private val touchSlopPx = 48f * resources.displayMetrics.density
+
+    /** Zoom for precise corner placement (U-12): 1x, or 2x centred on a point. */
+    private var zoomFactor = 1f
+    private var zoomCenter: Point? = null
+    private var panning = false
+    private var panLastX = 0f
+    private var panLastY = 0f
+
+    /**
+     * Toggle the 2x zoom. When on, the view is centred on the quad's centre
+     * (or the bitmap centre with no quad); drag empty space to pan, drag a
+     * corner handle to move that corner. When off, the whole page fits.
+     */
+    fun setZoomed(enabled: Boolean) {
+        zoomFactor = if (enabled) 2f else 1f
+        zoomCenter = if (enabled) {
+            val q = quad
+            if (q != null) {
+                val pts = q.toList()
+                Point(
+                    pts.sumOf { it.x } / 4,
+                    pts.sumOf { it.y } / 4,
+                )
+            } else {
+                val bmp = bitmap
+                if (bmp != null) Point(bmp.width / 2, bmp.height / 2) else null
+            }
+        } else {
+            null
+        }
+        recomputeTransform()
+        invalidate()
+    }
 
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -118,9 +152,20 @@ class CornerEditView @JvmOverloads constructor(
     private fun recomputeTransform() {
         val bmp = bitmap ?: return
         if (width == 0 || height == 0) return
-        scale = min(width.toFloat() / bmp.width, height.toFloat() / bmp.height)
-        offsetX = (width - bmp.width * scale) / 2f
-        offsetY = (height - bmp.height * scale) / 2f
+        val baseScale = min(width.toFloat() / bmp.width, height.toFloat() / bmp.height)
+        val center = zoomCenter
+        if (zoomFactor <= 1f || center == null) {
+            scale = baseScale
+            offsetX = (width - bmp.width * scale) / 2f
+            offsetY = (height - bmp.height * scale) / 2f
+        } else {
+            // 2x zoom: the zoom centre sits in the middle of the view.
+            scale = baseScale * zoomFactor
+            val cx = center.x.coerceIn(0, bmp.width)
+            val cy = center.y.coerceIn(0, bmp.height)
+            offsetX = width / 2f - cx * scale
+            offsetY = height / 2f - cy * scale
+        }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -141,7 +186,16 @@ class CornerEditView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val bmp = bitmap ?: return
-        canvas.drawBitmap(bmp, offsetX, offsetY, null)
+        // Draw the bitmap through the same scale/offset transform the quad
+        // overlay and touch mapping use (fit-centre, or 2x zoomed). The
+        // previous drawBitmap(bmp, offsetX, offsetY, null) drew the bitmap
+        // at native size, so a 3000px page overflowed the view while the
+        // quad was drawn scaled — image and corners did not line up.
+        val matrix = Matrix().apply {
+            postScale(scale, scale)
+            postTranslate(offsetX, offsetY)
+        }
+        canvas.drawBitmap(bmp, matrix, null)
         val q = quad ?: return
         val pts = q.toList().map { toView(it) }
         val path = Path().apply {
@@ -177,9 +231,31 @@ class CornerEditView @JvmOverloads constructor(
                     parent?.requestDisallowInterceptTouchEvent(true)
                     return true
                 }
+                // Zoomed in and no corner grabbed: drag empty space to pan.
+                if (zoomFactor > 1f) {
+                    panning = true
+                    panLastX = event.x
+                    panLastY = event.y
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    return true
+                }
                 return false
             }
             MotionEvent.ACTION_MOVE -> {
+                if (panning) {
+                    val bmp = bitmap ?: return false
+                    val center = zoomCenter ?: return false
+                    // Dragging the image right moves the view centre left.
+                    center.x = (center.x - ((event.x - panLastX) / scale).toInt())
+                        .coerceIn(0, bmp.width)
+                    center.y = (center.y - ((event.y - panLastY) / scale).toInt())
+                        .coerceIn(0, bmp.height)
+                    panLastX = event.x
+                    panLastY = event.y
+                    recomputeTransform()
+                    invalidate()
+                    return true
+                }
                 if (dragIndex < 0) return false
                 val p = toBitmap(event.x, event.y)
                 val pts = q.toList().toMutableList()
@@ -194,6 +270,7 @@ class CornerEditView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 dragIndex = -1
+                panning = false
                 parent?.requestDisallowInterceptTouchEvent(false)
                 return true
             }

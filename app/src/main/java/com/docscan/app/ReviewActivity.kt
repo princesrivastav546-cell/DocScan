@@ -25,7 +25,9 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -49,6 +51,8 @@ class ReviewActivity : AppCompatActivity() {
     private lateinit var emptyState: View
     private lateinit var titleView: TextView
     private lateinit var adapter: PageAdapter
+    /** The running OCR job, so the progress dialog's Cancel can stop it. */
+    private var ocrJob: Job? = null
 
     private val scannerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -174,7 +178,7 @@ class ReviewActivity : AppCompatActivity() {
     private fun shareAsPdf() {
         val d = doc ?: return
         if (d.pages.isEmpty()) {
-            Toast.makeText(this, R.string.ocr_no_pages, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.share_pdf_empty, Toast.LENGTH_SHORT).show()
             return
         }
         val progress = ProgressDialog.show(
@@ -232,11 +236,13 @@ class ReviewActivity : AppCompatActivity() {
         val progressDialog = AlertDialog.Builder(this)
             .setTitle(R.string.ocr_title)
             .setView(container)
-            .setCancelable(false)
+            .setCancelable(true)
+            .setOnCancelListener { ocrJob?.cancel() }
+            .setNegativeButton(R.string.cancel) { _, _ -> ocrJob?.cancel() }
             .create()
         progressDialog.show()
 
-        lifecycleScope.launch {
+        ocrJob = lifecycleScope.launch {
             val fullText = StringBuilder()
             try {
                 d.pages.forEachIndexed { index, page ->
@@ -264,6 +270,14 @@ class ReviewActivity : AppCompatActivity() {
                 }
                 progressDialog.dismiss()
                 showOcrResult(fullText.toString())
+            } catch (e: CancellationException) {
+                // User tapped Cancel: the first-use tessdata download can
+                // take a while on a slow connection, so this must stay
+                // silent — no error toast for a deliberate cancel. The
+                // native OCR call itself has no cancel hook; its result is
+                // simply discarded once the coroutine is cancelled.
+                if (progressDialog.isShowing) progressDialog.dismiss()
+                throw e
             } catch (e: Exception) {
                 progressDialog.dismiss()
                 Toast.makeText(
@@ -284,9 +298,48 @@ class ReviewActivity : AppCompatActivity() {
             setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_size_ocr_result))
         }
         val scroll = android.widget.ScrollView(this).apply { addView(textView) }
+        // Share + Save sit in their own row under the text (U-15): an
+        // AlertDialog only has three button slots, and Copy / Close already
+        // take two. They are only shown when there is text to share/save.
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            // The text area takes the remaining dialog height and scrolls;
+            // without the weight a long OCR result would push the dialog
+            // (and the Share/Save row) off the bottom of the screen.
+            addView(
+                scroll,
+                android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f,
+                ),
+            )
+            if (text.isNotBlank()) {
+                val row = android.widget.LinearLayout(this@ReviewActivity).apply {
+                    orientation = android.widget.LinearLayout.HORIZONTAL
+                    setPadding(padLarge, padSmall, padLarge, padSmall)
+                }
+                val shareButton = android.widget.Button(this@ReviewActivity).apply {
+                    setText(R.string.share)
+                    setOnClickListener { shareOcrText(text) }
+                }
+                val saveButton = android.widget.Button(this@ReviewActivity).apply {
+                    setText(R.string.ocr_save_file)
+                    setOnClickListener { saveOcrText(text) }
+                }
+                val rowParams = android.widget.LinearLayout.LayoutParams(
+                    0,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f,
+                )
+                row.addView(shareButton, rowParams)
+                row.addView(saveButton, rowParams)
+                addView(row)
+            }
+        }
         AlertDialog.Builder(this)
             .setTitle(R.string.ocr_title)
-            .setView(scroll)
+            .setView(content)
             .setPositiveButton(R.string.copy) { _, _ ->
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("DocScan OCR", text))
@@ -294,6 +347,47 @@ class ReviewActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.close, null)
             .show()
+    }
+
+    /** Share the recognised text as a .txt file via the system sheet. */
+    private fun shareOcrText(text: String) {
+        lifecycleScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                val tmp = File(cacheDir, "ocr_${System.currentTimeMillis()}.txt")
+                tmp.writeText(text)
+                tmp
+            }
+            ShareHelper.shareFile(this@ReviewActivity, file, "text/plain", doc?.name ?: "DocScan OCR")
+        }
+    }
+
+    /** Save the recognised text as a .txt file in exports (internal). */
+    private fun saveOcrText(text: String) {
+        lifecycleScope.launch {
+            val file = try {
+                withContext(Dispatchers.IO) {
+                    val out = DocumentStore.uniqueExportFile(
+                        this@ReviewActivity,
+                        "${doc?.name ?: "DocScan"}_ocr",
+                        "txt",
+                    )
+                    out.writeText(text)
+                    out
+                }
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@ReviewActivity,
+                    getString(R.string.error_save_failed, e.message ?: ""),
+                    Toast.LENGTH_LONG,
+                ).show()
+                return@launch
+            }
+            Toast.makeText(
+                this@ReviewActivity,
+                getString(R.string.ocr_saved, file.name),
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 
     private class PageAdapter(

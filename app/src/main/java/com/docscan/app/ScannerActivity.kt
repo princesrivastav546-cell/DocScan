@@ -4,9 +4,14 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -47,6 +52,8 @@ class ScannerActivity : AppCompatActivity() {
 
     private lateinit var previewView: PreviewView
     private lateinit var cropView: CropView
+    private lateinit var hintView: TextView
+    private lateinit var captureProgress: View
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
     private var analysisCallback: CustomImageAnalysisCallback? = null
@@ -54,21 +61,26 @@ class ScannerActivity : AppCompatActivity() {
     private var autoScanOn = true
     private var flashOn = false
     private var capturing = false
+    /** True once the camera is bound; guards against binding twice. */
+    private var cameraStarted = false
+    /** True while the user is in the system Settings screen we opened. */
+    private var awaitingSettingsReturn = false
+    /** Last quad/progress state from the CropView, for the hint text. */
+    private var lastQuadFound = false
+    private var lastProgress = 0
     private lateinit var analysisExecutor: ExecutorService
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) startCamera() else {
-            Toast.makeText(this, R.string.error_camera_permission, Toast.LENGTH_LONG).show()
-            finish()
-        }
+        if (granted) startCamera() else showPermissionDeniedDialog()
     }
 
     private val cropLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         capturing = false
+        setCaptureProgress(false)
         when (result.resultCode) {
             Activity.RESULT_OK -> {
                 setResult(Activity.RESULT_OK, result.data)
@@ -88,9 +100,17 @@ class ScannerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_scanner)
         previewView = findViewById(R.id.preview_view)
         cropView = findViewById(R.id.crop_view)
+        hintView = findViewById(R.id.tv_hint)
+        captureProgress = findViewById(R.id.capture_progress)
         previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
         cropView.scaleType = PreviewView.ScaleType.FIT_CENTER
         analysisExecutor = Executors.newSingleThreadExecutor()
+        // The hint follows the live detection state (U-07).
+        cropView.onScanStateChanged = { quadFound, progress ->
+            lastQuadFound = quadFound
+            lastProgress = progress
+            updateHint()
+        }
 
         findViewById<MaterialButton>(R.id.btn_capture).setOnClickListener { takePhoto() }
         findViewById<MaterialButton>(R.id.btn_close).setOnClickListener { finish() }
@@ -106,6 +126,7 @@ class ScannerActivity : AppCompatActivity() {
             autoScanOn = !autoScanOn
             btnAuto.isChecked = autoScanOn
             setAutoScan(autoScanOn)
+            updateHint()
         }
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
@@ -117,11 +138,80 @@ class ScannerActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Back from the system Settings screen we opened from the
+        // permission dialog: start the camera if it was granted, or show
+        // the dialog again so the user is never stuck on a black preview.
+        if (awaitingSettingsReturn) {
+            awaitingSettingsReturn = false
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                startCamera()
+            } else {
+                showPermissionDeniedDialog()
+            }
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         autoScanHandler?.destroy()
         autoScanHandler = null
         analysisExecutor.shutdown()
+    }
+
+    /**
+     * Camera permission was denied (U-06). A plain toast + finish left a
+     * user who tapped "Don't ask again" with no way forward, so explain
+     * and offer a path: re-ask while the system still allows it, or open
+     * the app's Settings page once it is permanently denied.
+     */
+    private fun showPermissionDeniedDialog() {
+        val permanentlyDenied = !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+        val builder = AlertDialog.Builder(this)
+            .setTitle(R.string.camera_permission_rationale_title)
+            .setCancelable(false)
+        if (permanentlyDenied) {
+            builder
+                .setMessage(R.string.camera_permission_settings_message)
+                .setPositiveButton(R.string.open_settings) { _, _ ->
+                    awaitingSettingsReturn = true
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", packageName, null),
+                        ),
+                    )
+                }
+        } else {
+            builder
+                .setMessage(R.string.camera_permission_rationale_message)
+                .setPositiveButton(R.string.camera_permission_try_again) { _, _ ->
+                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+        }
+        builder.setNegativeButton(R.string.close) { _, _ -> finish() }
+        builder.show()
+    }
+
+    /** Hint text that reflects the live auto-scan state (U-07). */
+    private fun updateHint() {
+        hintView.text = when {
+            capturing -> getString(R.string.scanner_hint_capturing)
+            autoScanOn && lastQuadFound && lastProgress > 0 ->
+                getString(R.string.scanner_hint_capturing_auto)
+            autoScanOn && lastQuadFound -> getString(R.string.scanner_hint_hold_steady)
+            autoScanOn -> getString(R.string.scanner_hint)
+            lastQuadFound -> getString(R.string.scanner_hint_quad_manual)
+            else -> getString(R.string.scanner_hint_manual)
+        }
+    }
+
+    private fun setCaptureProgress(show: Boolean) {
+        captureProgress.visibility = if (show) View.VISIBLE else View.GONE
+        updateHint()
     }
 
     private fun setAutoScan(enabled: Boolean) {
@@ -142,6 +232,8 @@ class ScannerActivity : AppCompatActivity() {
     }
 
     private fun startCamera() {
+        if (cameraStarted) return
+        cameraStarted = true
         val providerFuture = ProcessCameraProvider.getInstance(this)
         providerFuture.addListener({
             try {
@@ -191,6 +283,7 @@ class ScannerActivity : AppCompatActivity() {
         val capture = imageCapture ?: return
         if (capturing) return
         capturing = true
+        setCaptureProgress(true)
         capture.targetRotation = previewView.display.rotation
         val file = File(cacheDir, "capture_${System.currentTimeMillis()}.jpg")
         val options = ImageCapture.OutputFileOptions.Builder(file).build()
@@ -206,6 +299,7 @@ class ScannerActivity : AppCompatActivity() {
 
                 override fun onError(exception: ImageCaptureException) {
                     capturing = false
+                    setCaptureProgress(false)
                     Toast.makeText(
                         this@ScannerActivity,
                         getString(R.string.error_capture_failed, exception.message ?: ""),

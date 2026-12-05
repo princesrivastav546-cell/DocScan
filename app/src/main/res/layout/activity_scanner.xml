@@ -16,6 +16,7 @@
         android:layout_height="match_parent" />
 
     <TextView
+        android:id="@+id/tv_hint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|center_horizontal"
@@ -69,5 +70,22 @@
             android:checkable="true" />
 
     </LinearLayout>
+
+    <!-- Capture feedback (U-05): dims the preview with a spinner while the
+         full-res JPEG is written and Crop loads, so a slow phone never
+         looks frozen after tapping Capture / auto-scan firing. -->
+    <FrameLayout
+        android:id="@+id/capture_progress"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/hint_scrim"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
+
+    </FrameLayout>
 
 </FrameLayout>

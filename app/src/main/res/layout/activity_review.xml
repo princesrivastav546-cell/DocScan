@@ -74,6 +74,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_add_page"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -88,9 +89,10 @@
             android:layout_weight="1"
             android:text="@string/ocr_text" />
 
+        <!-- Done is the filled primary button (U-16): it is the way out of
+             this screen, visually distinct from the outlined actions. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_done"
-            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/spacing_small"

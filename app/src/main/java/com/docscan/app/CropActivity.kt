@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Point
 import android.os.Bundle
 import android.view.View
+import android.widget.ImageView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -46,8 +47,13 @@ class CropActivity : AppCompatActivity() {
     }
 
     private lateinit var cornerView: CornerEditView
+    private lateinit var previewImage: ImageView
+    private lateinit var btnPreviewClose: MaterialButton
     private var bitmap: Bitmap? = null
+    /** Transformed crop shown as the live enhancement preview (U-09). */
+    private var previewBitmap: Bitmap? = null
     private var transforms: String = ""
+    private var zoomOn = false
     private var busy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,20 +62,40 @@ class CropActivity : AppCompatActivity() {
         setSupportActionBar(findViewById(R.id.toolbar))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.crop_title)
-        supportActionBar?.subtitle = if (intent.getIntExtra(EXTRA_REPLACE_INDEX, -1) >= 0) {
-            getString(
-                R.string.crop_subtitle_replace,
-                intent.getIntExtra(EXTRA_REPLACE_INDEX, -1) + 1,
-            )
+        val replaceIndex = intent.getIntExtra(EXTRA_REPLACE_INDEX, -1)
+        supportActionBar?.subtitle = if (replaceIndex >= 0) {
+            getString(R.string.crop_subtitle_replace, replaceIndex + 1)
         } else {
             getString(R.string.crop_subtitle_new)
         }
+        // Show which document is being edited too (U-10): "Doc name · New
+        // page" / "Doc name · Replacing page N". Falls back to the plain
+        // subtitle above when the document cannot be loaded.
+        val docIdForTitle = intent.getStringExtra(EXTRA_DOC_ID)
+        if (docIdForTitle != null) {
+            lifecycleScope.launch {
+                val name = withContext(Dispatchers.IO) {
+                    DocumentStore.loadDocument(this@CropActivity, docIdForTitle)?.name
+                }
+                if (name != null) {
+                    supportActionBar?.subtitle = if (replaceIndex >= 0) {
+                        getString(R.string.crop_subtitle_replace_named, name, replaceIndex + 1)
+                    } else {
+                        getString(R.string.crop_subtitle_new_named, name)
+                    }
+                }
+            }
+        }
 
         cornerView = findViewById(R.id.corner_view)
+        previewImage = findViewById(R.id.preview_image)
+        btnPreviewClose = findViewById(R.id.btn_preview_close)
         val progress = findViewById<View>(R.id.crop_progress)
         val btnConfirm = findViewById<MaterialButton>(R.id.btn_confirm)
         val btnRetake = findViewById<MaterialButton>(R.id.btn_retake)
         val btnRotate = findViewById<MaterialButton>(R.id.btn_rotate)
+        val btnResetCorners = findViewById<MaterialButton>(R.id.btn_reset_corners)
+        val btnZoom = findViewById<MaterialButton>(R.id.btn_zoom)
         val btnOriginal = findViewById<MaterialButton>(R.id.btn_enh_original)
         val btnEnhance = findViewById<MaterialButton>(R.id.btn_enh_enhance)
         val btnDocument = findViewById<MaterialButton>(R.id.btn_enh_document)
@@ -82,11 +108,21 @@ class CropActivity : AppCompatActivity() {
             button.setOnClickListener {
                 transforms = transform
                 markEnhance(button)
+                updateEnhancePreview(progress)
             }
         }
         markEnhance(btnOriginal)
 
         btnRotate.setOnClickListener { rotateAndRedetect(progress) }
+        btnResetCorners.setOnClickListener { resetCorners(progress) }
+        btnZoom.setOnClickListener {
+            zoomOn = !zoomOn
+            btnZoom.isChecked = zoomOn
+            hidePreview()
+            cornerView.setZoomed(zoomOn)
+        }
+        btnPreviewClose.setOnClickListener { hidePreview() }
+        previewImage.setOnClickListener { hidePreview() }
         btnRetake.setOnClickListener {
             if (busy) return@setOnClickListener
             setResult(RESULT_RETAKE)
@@ -113,6 +149,8 @@ class CropActivity : AppCompatActivity() {
         // The source bitmap (up to ~36 MB) is ours to free; the view is gone.
         bitmap?.recycle()
         bitmap = null
+        previewBitmap?.recycle()
+        previewBitmap = null
     }
 
     private fun setBusy(b: Boolean, progress: View) {
@@ -151,9 +189,98 @@ class CropActivity : AppCompatActivity() {
         )
     }
 
+    /**
+     * Live preview of the selected enhancement (U-09): run the same native
+     * crop + transform the confirm path uses, on a downscaled (≤1000px)
+     * copy, and show the result over the corner editor — so the user sees
+     * what "Enhance" / "Document" will do before it is saved. Original
+     * hides the preview and returns to corner editing. The full-res
+     * confirm still crops from [bitmap], never from this preview.
+     */
+    private fun updateEnhancePreview(progress: View) {
+        val bmp = bitmap ?: return
+        val quad = cornerView.getQuad() ?: return
+        val transform = transforms
+        if (transform.isEmpty()) {
+            hidePreview()
+            return
+        }
+        if (busy) return
+        setBusy(true, progress)
+        lifecycleScope.launch {
+            val preview = withContext(Dispatchers.Default) {
+                runCatching {
+                    val scale = minOf(
+                        1f,
+                        1000f / maxOf(bmp.width, bmp.height).toFloat(),
+                    )
+                    val small = Bitmap.createScaledBitmap(
+                        bmp,
+                        (bmp.width * scale).toInt().coerceAtLeast(1),
+                        (bmp.height * scale).toInt().coerceAtLeast(1),
+                        true,
+                    )
+                    try {
+                        val scaledQuad = NativeScanner.Quad(
+                            Point((quad.topLeft.x * scale).toInt(), (quad.topLeft.y * scale).toInt()),
+                            Point((quad.topRight.x * scale).toInt(), (quad.topRight.y * scale).toInt()),
+                            Point((quad.bottomRight.x * scale).toInt(), (quad.bottomRight.y * scale).toInt()),
+                            Point((quad.bottomLeft.x * scale).toInt(), (quad.bottomLeft.y * scale).toInt()),
+                        )
+                        NativeScanner.crop(small, scaledQuad, transform)
+                    } finally {
+                        small.recycle()
+                    }
+                }.getOrNull()
+            }
+            previewBitmap?.recycle()
+            previewBitmap = preview
+            if (preview != null) {
+                previewImage.setImageBitmap(preview)
+                previewImage.visibility = View.VISIBLE
+                btnPreviewClose.visibility = View.VISIBLE
+                cornerView.visibility = View.INVISIBLE
+            } else {
+                // Transform failed on the preview copy: stay on the corner
+                // editor and let confirm (full-res) report the real error.
+                hidePreview()
+            }
+            setBusy(false, progress)
+            // The user may have picked another transform while this
+            // preview was generating (the tap was ignored while busy):
+            // re-render so the preview always matches the selection.
+            if (transforms != transform) updateEnhancePreview(progress)
+        }
+    }
+
+    /** Back to corner editing; frees the preview bitmap. */
+    private fun hidePreview() {
+        previewBitmap?.recycle()
+        previewBitmap = null
+        previewImage.setImageDrawable(null)
+        previewImage.visibility = View.GONE
+        btnPreviewClose.visibility = View.GONE
+        cornerView.visibility = View.VISIBLE
+    }
+
+    /** Re-run native detection and put the corners back where they were (U-12). */
+    private fun resetCorners(progress: View) {
+        val bmp = bitmap ?: return
+        if (busy) return
+        hidePreview()
+        setBusy(true, progress)
+        lifecycleScope.launch {
+            val quads = withContext(Dispatchers.Default) {
+                runCatching { NativeScanner.scanDocument(bmp) }.getOrDefault(emptyList())
+            }
+            cornerView.setQuad(quads.firstOrNull() ?: defaultQuad(bmp))
+            setBusy(false, progress)
+        }
+    }
     private fun rotateAndRedetect(progress: View) {
         val bmp = bitmap ?: return
         if (busy) return
+        hidePreview()
         setBusy(true, progress)
         lifecycleScope.launch {
             val rotated = withContext(Dispatchers.Default) { Bitmaps.rotate(bmp, 90f) }

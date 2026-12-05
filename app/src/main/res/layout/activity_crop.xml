@@ -13,11 +13,38 @@
         android:background="@color/screen_black"
         android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
 
-    <com.docscan.app.CornerEditView
-        android:id="@+id/corner_view"
+    <!-- Corner editor + live enhancement preview (U-09): the preview image
+         overlays the corner view while a non-Original transform is selected. -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1">
+
+        <com.docscan.app.CornerEditView
+            android:id="@+id/corner_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <ImageView
+            android:id="@+id/preview_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/screen_black"
+            android:contentDescription="@string/crop_preview_desc"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_preview_close"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="@dimen/spacing_medium"
+            android:text="@string/crop_preview_close"
+            android:visibility="gone" />
+
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -86,6 +113,33 @@
             android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
             android:text="@string/confirm" />
+
+    </LinearLayout>
+
+    <!-- Reset corners + zoom for precise placement (U-12). -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="@dimen/spacing_small">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_reset_corners"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/crop_reset_corners" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_zoom"
+            style="@style/Widget.DocScan.Button.Outlined.OnDark"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_small"
+            android:layout_weight="1"
+            android:checkable="true"
+            android:text="@string/crop_zoom" />
 
     </LinearLayout>
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 5 strings (scanner / crop / review). All new Phase 5 strings live
+     here — never edit strings.xml for Phase 5 work. -->
+<resources>
+    <!-- Scanner hint text that follows the auto-scan state (U-07). -->
+    <string name="scanner_hint_hold_steady">Hold steady — auto-scan on</string>
+    <string name="scanner_hint_capturing_auto">Quad found — capturing…</string>
+    <string name="scanner_hint_manual">Point the camera at a document — tap Capture when ready</string>
+    <string name="scanner_hint_quad_manual">Quad found — tap Capture</string>
+    <string name="scanner_hint_capturing">Capturing…</string>
+
+    <!-- Camera permission: rationale + Open Settings path (U-06). -->
+    <string name="camera_permission_rationale_title">Camera permission needed</string>
+    <string name="camera_permission_rationale_message">DocScan needs the camera to scan documents. Allow camera access to continue.</string>
+    <string name="camera_permission_settings_message">Camera permission is off. Open Settings and allow the camera to scan documents.</string>
+    <string name="camera_permission_try_again">Try again</string>
+    <string name="open_settings">Open settings</string>
+
+    <!-- Crop: which document/page is being edited (U-10), reset + zoom (U-12). -->
+    <string name="crop_subtitle_new_named">%1$s · New page</string>
+    <string name="crop_subtitle_replace_named">%1$s · Replacing page %2$d</string>
+    <string name="crop_reset_corners">Reset corners</string>
+    <string name="crop_zoom">Zoom</string>
+    <string name="crop_preview_close">Edit corners</string>
+    <string name="crop_preview_desc">Preview of the enhanced page</string>
+
+    <!-- Review: correct empty-document message for Share as PDF (U-13). -->
+    <string name="share_pdf_empty">Add a page before sharing as PDF.</string>
+
+    <!-- OCR result: save-to-file confirmation (U-15). -->
+    <string name="ocr_saved">OCR text saved to exports as %1$s</string>
+    <string name="ocr_save_file">Save to file</string>
+</resources>

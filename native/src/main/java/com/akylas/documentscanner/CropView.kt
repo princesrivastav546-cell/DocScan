@@ -56,6 +56,20 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     var linePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     var fillPaint: Paint? = null
     var progressFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /**
+     * Called on the main thread whenever the detected-quad / auto-scan
+     * progress state changes: [quadFound] is true while at least one quad
+     * is drawn, [progress] is the highest auto-scan progress (0..100, 0
+     * when no auto-scan is running). Lets the scanner hint text follow
+     * the live state (U-07) without polling the view.
+     */
+    var onScanStateChanged: ((quadFound: Boolean, progress: Int) -> Unit)? = null
+
+    private fun notifyScanState() {
+        val progress = autoScanProgress.values.maxOrNull() ?: 0
+        onScanStateChanged?.invoke(!mQuads.isNullOrEmpty(), progress)
+    }
     var colors = listOf(0xFF007AFF.toInt())
     var strokeWidth = 2
     var animationDuration = 200L
@@ -141,6 +155,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             this.animationQuads = null
             this.startAnimationQuads = null
             invalidate()
+            notifyScanState()
             return
         }
         startAnimationQuads = if (animationQuads != null)   animationQuads else  this.mQuads
@@ -172,6 +187,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 animationQuads = null
                 startAnimationQuads = null
                 invalidate()
+                notifyScanState()
             }
         })
 
@@ -240,6 +256,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             autoScanProgress[hash] = i
         }
         invalidate()
+        notifyScanState()
     }
     fun replaceProgressHash(oldValue: Long, newValue:Long) {
         if (oldValue == null || newValue == null) {
