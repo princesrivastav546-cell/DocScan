@@ -267,8 +267,8 @@ class ReviewActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btn_ocr).setOnClickListener { ocrAll() }
         findViewById<MaterialButton>(R.id.btn_done).setOnClickListener { finish() }
-        findViewById<MaterialButton>(R.id.btn_export_pdf).setOnClickListener {
-            startActivity(PdfExportActivity.intent(this, docId))
+        findViewById<MaterialButton>(R.id.btn_export).setOnClickListener {
+            startActivity(ExportActivity.intent(this, docId))
         }
         findViewById<MaterialButton>(R.id.btn_share_pdf).setOnClickListener { shareAsPdf() }
     }

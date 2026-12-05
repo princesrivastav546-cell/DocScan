@@ -42,6 +42,9 @@
             android:name=".PdfExportActivity"
             android:exported="false" />
         <activity
+            android:name=".ExportActivity"
+            android:exported="false" />
+        <activity
             android:name=".PdfToolsActivity"
             android:exported="false" />
         <activity

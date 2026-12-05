@@ -54,16 +54,16 @@
         android:layout_marginTop="@dimen/spacing_small"
         android:orientation="horizontal">
 
-        <!-- Export opens the PDF-only export screen. -->
+        <!-- Export opens the multi-format export screen (PDF / JPEG / PNG / WebP). -->
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_export_pdf"
+            android:id="@+id/btn_export"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="@string/export_pdf"
+            android:text="@string/export_button"
             android:textSize="@dimen/review_button_text_size" />
 
         <com.google.android.material.button.MaterialButton

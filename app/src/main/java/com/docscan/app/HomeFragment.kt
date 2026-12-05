@@ -1,7 +1,10 @@
 package com.docscan.app
 
 import android.app.Activity
+import android.content.Context
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -44,28 +47,117 @@ class HomeFragment : Fragment() {
     /** Monotonic load id; only the newest load may submit its results. */
     private var loadGen = 0
 
+    /** One gallery pick: the display name shown to the user + the cached
+     *  copy (null when the copy failed, so the failure can be reported by
+     *  name instead of failing the whole import silently). */
+    private data class CopiedImport(val displayName: String, val file: File?)
+
+    /**
+     * Gallery import, multi-select. One image keeps the current flow
+     * (CropActivity first, then Review); several images become the pages
+     * of ONE new document, opened in Review directly, where each page can
+     * still be previewed, rotated, resized, retaken or cropped. A file
+     * that fails to copy or decode is skipped and named to the user —
+     * never the whole import, and never claimed as imported.
+     */
     private val importLauncher = registerForActivityResult(
-        ActivityResultContracts.GetContent(),
-    ) { uri ->
-        if (uri == null) return@registerForActivityResult
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
         lifecycleScope.launch {
             val ctx = requireContext()
-            val file = withContext(Dispatchers.IO) {
-                try {
-                    val out = File(ctx.cacheDir, "import_${System.currentTimeMillis()}.jpg")
-                    ctx.contentResolver.openInputStream(uri)?.use { input ->
-                        FileOutputStream(out).use { output -> input.copyTo(output) }
-                    }
-                    out
-                } catch (e: Exception) {
-                    null
-                }
-            }
-            if (file == null || !file.exists()) {
+            val copied = withContext(Dispatchers.IO) { uris.map { copyUriToCache(ctx, it) } }
+            val ok = copied.filter { it.file != null }
+            if (ok.isEmpty()) {
                 Toast.makeText(ctx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
                 return@launch
             }
-            cropLauncher.launch(CropActivity.intent(requireActivity(), file.absolutePath))
+            if (uris.size == 1) {
+                val single = ok[0].file
+                if (single == null) {
+                    Toast.makeText(ctx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                cropLauncher.launch(CropActivity.intent(requireActivity(), single.absolutePath))
+                return@launch
+            }
+            val appCtx = ctx.applicationContext
+            val failed = copied.filter { it.file == null }.map { it.displayName }.toMutableList()
+            val doc = withContext(Dispatchers.IO) {
+                var created: ScannedDocument? = null
+                for (item in ok) {
+                    val file = item.file ?: continue
+                    // One page at a time, EXIF rotation honoured, longest
+                    // edge capped — the bitmap is recycled after each page
+                    // so a 10-photo import never holds 10 full bitmaps.
+                    val bmp = Bitmaps.loadForEdit(appCtx, file.absolutePath, 4000)
+                    if (bmp == null) {
+                        failed.add(item.displayName)
+                        continue
+                    }
+                    try {
+                        if (created == null) created = DocumentStore.createDocument(appCtx)
+                        DocumentStore.addPage(appCtx, created, bmp)
+                    } catch (e: Exception) {
+                        failed.add(item.displayName)
+                    } finally {
+                        bmp.recycle()
+                    }
+                }
+                // Every page failed: do not leave an empty document behind.
+                if (created != null && created.pages.isEmpty()) {
+                    DocumentStore.deleteDocument(appCtx, created.id)
+                    null
+                } else {
+                    created
+                }
+            }
+            if (doc == null) {
+                Toast.makeText(ctx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            if (failed.isNotEmpty()) {
+                Toast.makeText(
+                    ctx,
+                    getString(
+                        R.string.import_multi_partial,
+                        doc.pages.size, uris.size, failed.joinToString(", "),
+                    ),
+                    Toast.LENGTH_LONG,
+                ).show()
+            } else {
+                Toast.makeText(
+                    ctx,
+                    getString(R.string.import_multi_done, doc.pages.size),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            startActivity(ReviewActivity.intent(requireActivity(), doc.id))
+        }
+    }
+
+    /** Copy one gallery Uri into cache, keeping its display name for error
+     *  reports. Same pattern as ConvertActivity/BatchActivity. */
+    private fun copyUriToCache(ctx: Context, uri: Uri): CopiedImport {
+        var displayName = "image"
+        var ext = ".jpg"
+        return try {
+            ctx.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (cursor.moveToFirst() && nameIdx >= 0) {
+                    val name = cursor.getString(nameIdx) ?: ""
+                    if (name.isNotEmpty()) displayName = name
+                    if (name.contains(".")) ext = "." + name.substringAfterLast(".").take(5)
+                }
+            }
+            val out = File(ctx.cacheDir, "import_${System.currentTimeMillis()}_${(0..9999).random()}$ext")
+            ctx.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(out).use { output -> input.copyTo(output) }
+            }
+            if (out.exists() && out.length() > 0) CopiedImport(displayName, out)
+            else CopiedImport(displayName, null)
+        } catch (e: Exception) {
+            CopiedImport(displayName, null)
         }
     }
 
@@ -99,7 +191,7 @@ class HomeFragment : Fragment() {
             startActivity(ScannerActivity.intent(requireActivity()))
         }
         view.findViewById<MaterialButton>(R.id.btn_import).setOnClickListener {
-            importLauncher.launch("image/*")
+            importLauncher.launch(arrayOf("image/*"))
         }
         view.findViewById<MaterialButton>(R.id.btn_convert).setOnClickListener {
             startActivity(ConvertActivity.intent(requireActivity()))

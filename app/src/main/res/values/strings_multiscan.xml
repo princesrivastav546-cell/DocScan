@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Multi-scan export + gallery multi-select strings. All strings added
+     for the multi-scan work live here; shared strings (Save, Share, Close,
+     Quality, Save to Downloads, …) are reused from strings.xml. -->
+<resources>
+    <!-- Gallery multi-select import (Home). -->
+    <string name="import_multi_done">Imported %1$d pages</string>
+    <string name="import_multi_partial">Imported %1$d of %2$d images. Could not import: %3$s</string>
+
+    <!-- Multi-format document export. -->
+    <string name="export_title">Export</string>
+    <string name="export_button">Export</string>
+    <string name="export_format">Format</string>
+    <string name="export_format_pdf">PDF — one file, all pages</string>
+    <string name="export_format_jpeg">JPEG — one file per page</string>
+    <string name="export_format_png">PNG — one file per page</string>
+    <string name="export_format_webp">WebP — one file per page</string>
+    <string name="export_pdf_options">PDF options</string>
+    <string name="export_image_options">Image options</string>
+    <string name="export_exporting">Exporting…</string>
+    <string name="export_page_progress">Exporting page %1$d of %2$d…</string>
+    <string name="export_done">Exported %1$d file(s) · %2$s</string>
+    <string name="export_failed">Export failed: %1$s</string>
+    <string name="export_partial">Exported %1$d of %2$d pages.</string>
+    <string name="export_file_failed">Page %1$d: %2$s</string>
+    <string name="export_page_name">%1$s — Page %2$02d</string>
+    <string name="export_saved_some">Saved %1$d of %2$d files to Downloads</string>
+</resources>
