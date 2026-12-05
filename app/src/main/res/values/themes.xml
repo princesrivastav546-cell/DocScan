@@ -13,6 +13,5 @@
              scanner/crop screens stay immersive black. -->
         <item name="materialButtonStyle">@style/Widget.DocScan.Button</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.DocScan.Button.Outlined</item>
-        <item name="materialButtonTextStyle">@style/Widget.DocScan.Button.Text</item>
     </style>
 </resources>
