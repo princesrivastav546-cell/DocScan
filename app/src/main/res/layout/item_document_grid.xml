@@ -8,6 +8,7 @@
      long-press); the Documents tab leaves it hidden so it never appears
      as a dead button there. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.DocScan.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -54,7 +55,7 @@
                 android:contentDescription="@string/home_more_options"
                 android:scaleType="center"
                 android:src="@drawable/ic_more_vert"
-                android:tint="@color/text_secondary"
+                app:tint="@color/text_secondary"
                 android:visibility="gone" />
 
         </LinearLayout>
