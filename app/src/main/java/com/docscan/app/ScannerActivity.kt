@@ -2,10 +2,12 @@ package com.docscan.app
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.View
 import android.widget.TextView
@@ -22,11 +24,16 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.akylas.documentscanner.AutoScanHandler
 import com.akylas.documentscanner.CropView
 import com.akylas.documentscanner.CustomImageAnalysisCallback
 import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -95,6 +102,154 @@ class ScannerActivity : AppCompatActivity() {
         }
     }
 
+    /** One gallery pick: the display name shown to the user + the cached
+     *  copy (null when the copy failed, so the failure can be reported by
+     *  name instead of failing the whole import silently). */
+    private data class CopiedImport(val displayName: String, val file: File?)
+
+    /**
+     * Gallery import from the scanner (multi-select — the same pattern as
+     * HomeFragment / ReviewActivity). One image keeps the camera flow
+     * (CropActivity first, with this scan's doc / replace index); several
+     * images become pages of the target document (the one being added to,
+     * or a new one when scanning fresh) and the scanner finishes with
+     * RESULT_OK, so Review reloads and Home reloads on resume. A file
+     * that fails to copy or decode is skipped and named to the user —
+     * never the whole import, and never claimed as imported.
+     */
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        val docId = intent.getStringExtra(EXTRA_DOC_ID)
+        val replaceIndex = intent.getIntExtra(EXTRA_REPLACE_INDEX, -1)
+        lifecycleScope.launch {
+            val copied = withContext(Dispatchers.IO) {
+                uris.map { copyUriToCache(this@ScannerActivity, it) }
+            }
+            val ok = copied.filter { it.file != null }
+            if (ok.isEmpty()) {
+                Toast.makeText(
+                    this@ScannerActivity,
+                    R.string.error_import_failed,
+                    Toast.LENGTH_LONG,
+                ).show()
+                return@launch
+            }
+            if (uris.size == 1 || replaceIndex >= 0) {
+                val single = ok[0].file
+                if (single == null) {
+                    Toast.makeText(
+                        this@ScannerActivity,
+                        R.string.error_import_failed,
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    return@launch
+                }
+                if (replaceIndex >= 0 && uris.size > 1) {
+                    Toast.makeText(
+                        this@ScannerActivity,
+                        R.string.scanner_import_replace_first,
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+                cropLauncher.launch(
+                    CropActivity.intent(this@ScannerActivity, single.absolutePath, docId, replaceIndex),
+                )
+                return@launch
+            }
+            val failed = copied.filter { it.file == null }.map { it.displayName }.toMutableList()
+            val imported = withContext(Dispatchers.IO) {
+                val existing = docId?.let { DocumentStore.loadDocument(this@ScannerActivity, it) }
+                val target = existing ?: DocumentStore.createDocument(this@ScannerActivity)
+                var added = 0
+                for (item in ok) {
+                    val file = item.file ?: continue
+                    // One page at a time, EXIF rotation honoured, longest
+                    // edge capped — the bitmap is recycled after each page
+                    // so a 10-photo import never holds 10 full bitmaps.
+                    val bmp = Bitmaps.loadForEdit(this@ScannerActivity, file.absolutePath, 4000)
+                    if (bmp == null) {
+                        failed.add(item.displayName)
+                        continue
+                    }
+                    try {
+                        DocumentStore.addPage(this@ScannerActivity, target, bmp)
+                        added++
+                    } catch (e: Exception) {
+                        failed.add(item.displayName)
+                    } finally {
+                        bmp.recycle()
+                    }
+                }
+                if (added == 0) {
+                    // Nothing landed: don't leave an empty document behind.
+                    if (existing == null) {
+                        DocumentStore.deleteDocument(this@ScannerActivity, target.id)
+                    }
+                    null to 0
+                } else {
+                    target.id to added
+                }
+            }
+            val (targetId, added) = imported
+            if (targetId == null) {
+                Toast.makeText(
+                    this@ScannerActivity,
+                    R.string.error_import_failed,
+                    Toast.LENGTH_LONG,
+                ).show()
+                return@launch
+            }
+            if (failed.isNotEmpty()) {
+                Toast.makeText(
+                    this@ScannerActivity,
+                    getString(
+                        R.string.import_multi_partial,
+                        added, uris.size, failed.joinToString(", "),
+                    ),
+                    Toast.LENGTH_LONG,
+                ).show()
+            } else {
+                Toast.makeText(
+                    this@ScannerActivity,
+                    getString(R.string.import_multi_done, added),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            setResult(
+                Activity.RESULT_OK,
+                Intent().putExtra(EXTRA_RESULT_DOC_ID, targetId),
+            )
+            finish()
+        }
+    }
+
+    /** Copy one gallery Uri into cache, keeping its display name for error
+     *  reports. Same pattern as HomeFragment / ReviewActivity. */
+    private fun copyUriToCache(ctx: Context, uri: Uri): CopiedImport {
+        var displayName = "image"
+        var ext = ".jpg"
+        return try {
+            ctx.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (cursor.moveToFirst() && nameIdx >= 0) {
+                    val name = cursor.getString(nameIdx) ?: ""
+                    if (name.isNotEmpty()) displayName = name
+                    if (name.contains(".")) ext = "." + name.substringAfterLast(".").take(5)
+                }
+            }
+            val out = File(ctx.cacheDir, "import_${System.currentTimeMillis()}_${(0..9999).random()}$ext")
+            ctx.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(out).use { output -> input.copyTo(output) }
+            }
+            if (out.exists() && out.length() > 0) CopiedImport(displayName, out)
+            else CopiedImport(displayName, null)
+        } catch (e: Exception) {
+            CopiedImport(displayName, null)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_scanner)
@@ -104,6 +259,9 @@ class ScannerActivity : AppCompatActivity() {
         captureProgress = findViewById(R.id.capture_progress)
         previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
         cropView.scaleType = PreviewView.ScaleType.FIT_CENTER
+        // Detection quad in the design-system teal (CropView draws its
+        // quad — and the auto-scan progress fill — in this colour).
+        cropView.colors = listOf(0xFF20C9B0.toInt())
         analysisExecutor = Executors.newSingleThreadExecutor()
         // The hint follows the live detection state (U-07).
         cropView.onScanStateChanged = { quadFound, progress ->
@@ -113,6 +271,9 @@ class ScannerActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialButton>(R.id.btn_capture).setOnClickListener { takePhoto() }
+        findViewById<MaterialButton>(R.id.btn_gallery).setOnClickListener {
+            importLauncher.launch(arrayOf("image/*"))
+        }
         findViewById<MaterialButton>(R.id.btn_close).setOnClickListener { finish() }
         val btnFlash = findViewById<MaterialButton>(R.id.btn_flash)
         btnFlash.setOnClickListener {

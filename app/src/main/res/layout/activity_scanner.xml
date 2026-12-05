@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Camera scanner (Dark Professional redesign): full-screen black preview
+     with the native quad overlay; the chrome is a top control row, a live
+     guidance pill, and a bottom bar with a large centred Capture button. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -15,48 +18,90 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <TextView
-        android:id="@+id/tv_hint"
-        android:layout_width="wrap_content"
+    <!-- Top chrome: close (left), flash (right), live guidance below. -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="@dimen/spacing_xlarge"
-        android:background="@color/hint_scrim"
-        android:padding="@dimen/spacing_small"
-        android:text="@string/scanner_hint"
-        android:textColor="@android:color/white" />
+        android:layout_gravity="top"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_medium">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_close"
-        style="@style/Widget.DocScan.Button.Outlined.OnDark"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:layout_margin="@dimen/spacing_medium"
-        android:text="@string/close" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_close"
+                style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/close" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_flash"
+                style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/flash" />
+
+        </LinearLayout>
+
+        <!-- Live guidance: follows the detection / auto-scan state
+             (ScannerActivity.updateHint); centred, wraps to two lines
+             on a 360dp screen. -->
+        <TextView
+            android:id="@+id/tv_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:background="@color/hint_scrim"
+            android:fontFamily="sans-serif"
+            android:gravity="center"
+            android:padding="@dimen/spacing_small"
+            android:text="@string/scanner_hint"
+            android:textAppearance="@style/TextAppearance.DocScan.Body"
+            android:textColor="@android:color/white" />
+
+    </LinearLayout>
+
+    <!-- Bottom controls: gallery import, large centred Capture, auto-scan.
+         The side buttons share the remaining width (max 120dp each) so
+         the row fits a 360dp screen at any font scale. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:gravity="center"
         android:orientation="horizontal"
-        android:padding="@dimen/spacing_huge">
+        android:padding="@dimen/spacing_large">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_flash"
+            android:id="@+id/btn_gallery"
             style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/flash"
-            android:checkable="true" />
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="120dp"
+            android:text="@string/scanner_gallery"
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_capture"
             android:layout_width="@dimen/capture_button_size"
             android:layout_height="@dimen/capture_button_size"
-            android:layout_marginStart="@dimen/spacing_huge"
-            android:layout_marginEnd="@dimen/spacing_huge"
+            android:layout_marginStart="@dimen/spacing_small"
+            android:layout_marginEnd="@dimen/spacing_small"
             android:text="@string/capture"
             android:textSize="@dimen/text_size_button_small"
             app:cornerRadius="@dimen/capture_corner_radius" />
@@ -64,16 +109,22 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_autoscan"
             style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:checkable="true"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="120dp"
             android:text="@string/autoscan"
-            android:checkable="true" />
+            android:textSize="12sp" />
 
     </LinearLayout>
 
-    <!-- Capture feedback (U-05): dims the preview with a spinner while the
-         full-res JPEG is written and Crop loads, so a slow phone never
-         looks frozen after tapping Capture / auto-scan firing. -->
+    <!-- Capture feedback (U-05): dims the preview with a spinner and a
+         "Capturing…" label while the full-res JPEG is written and Crop
+         loads, so a slow phone never looks frozen after tapping
+         Capture / auto-scan firing. -->
     <FrameLayout
         android:id="@+id/capture_progress"
         android:layout_width="match_parent"
@@ -81,10 +132,27 @@
         android:background="@color/hint_scrim"
         android:visibility="gone">
 
-        <ProgressBar
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center" />
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ProgressBar
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_medium"
+                android:fontFamily="sans-serif"
+                android:text="@string/scanner_hint_capturing"
+                android:textAppearance="@style/TextAppearance.DocScan.Body"
+                android:textColor="@android:color/white" />
+
+        </LinearLayout>
 
     </FrameLayout>
 

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Crop / confirm (Dark Professional redesign): black editor area with
+     the corner editor + live enhancement preview, controls grouped in
+     one card panel below. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -8,6 +11,7 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/Widget.DocScan.Toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="@color/screen_black"
@@ -52,112 +56,143 @@
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
             android:layout_marginTop="@dimen/spacing_small"
-            android:alpha="0.75"
             android:text="@string/crop_zoom_hint"
-            android:textColor="@android:color/white"
-            android:textSize="12sp" />
+            android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
     </FrameLayout>
 
-    <LinearLayout
+    <!-- All controls in one card panel: enhancement filters, the
+         confirm / retake / rotate actions, and the corner tools. -->
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.DocScan.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="@dimen/spacing_small">
+        android:layout_marginStart="@dimen/spacing_medium"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:layout_marginEnd="@dimen/spacing_medium"
+        android:layout_marginBottom="@dimen/spacing_medium">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_enh_original"
-            style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:checkable="true"
-            android:text="@string/enhance_original" />
+            android:orientation="vertical"
+            android:padding="@dimen/spacing_small">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_enh_enhance"
-            style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/spacing_small"
-            android:layout_weight="1"
-            android:checkable="true"
-            android:text="@string/enhance_enhance" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/scanner_crop_enhancement"
+                android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_enh_document"
-            style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/spacing_small"
-            android:layout_weight="1"
-            android:checkable="true"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/enhance_document"
-            android:textSize="12sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:orientation="horizontal">
 
-    </LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_enh_original"
+                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:text="@string/enhance_original" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="@dimen/spacing_small">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_enh_enhance"
+                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:text="@string/enhance_enhance" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_retake"
-            style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/retake" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_enh_document"
+                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/enhance_document"
+                    android:textSize="12sp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_rotate"
-            style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/spacing_small"
-            android:layout_weight="1"
-            android:text="@string/rotate" />
+            </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_confirm"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/spacing_small"
-            android:layout_weight="1"
-            android:text="@string/confirm" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/divider_height"
+                android:layout_marginTop="@dimen/spacing_medium"
+                android:layout_marginBottom="@dimen/spacing_medium"
+                android:background="@color/divider_color" />
 
-    </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
-    <!-- Reset corners + zoom for precise placement (U-12). -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="@dimen/spacing_small">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_retake"
+                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/retake" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_reset_corners"
-            style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/crop_reset_corners" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_rotate"
+                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_weight="1"
+                    android:text="@string/rotate" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_zoom"
-            style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/spacing_small"
-            android:layout_weight="1"
-            android:checkable="true"
-            android:text="@string/crop_zoom" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_confirm"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_weight="1"
+                    android:text="@string/confirm" />
 
-    </LinearLayout>
+            </LinearLayout>
+
+            <!-- Reset corners + zoom for precise placement (U-12). -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_reset_corners"
+                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/crop_reset_corners" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_zoom"
+                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:text="@string/crop_zoom" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
 
     <ProgressBar
         android:id="@+id/crop_progress"

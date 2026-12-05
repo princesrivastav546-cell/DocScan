@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Camera scanner + crop redesign strings (2026-12-05). Kept in
+         their own file: strings.xml has unreviewed edits from another
+         worker and must not be touched. -->
+    <string name="scanner_gallery">Gallery</string>
+    <string name="scanner_import_replace_first">Replacing a page uses the first selected image only</string>
+    <string name="scanner_crop_enhancement">Enhancement</string>
+</resources>
