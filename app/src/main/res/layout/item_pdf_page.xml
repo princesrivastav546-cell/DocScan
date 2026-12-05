@@ -3,6 +3,7 @@
      page label + rotation + up / down / rotate. Restyled to the dark
      professional palette; ids and behaviour unchanged. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_small"
@@ -34,7 +35,13 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:contentDescription="@string/move_up"
-        android:text="↑" />
+        android:insetLeft="0dp"
+        android:insetRight="0dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:padding="0dp"
+        app:icon="@drawable/ic_arrow_up"
+        app:iconPadding="0dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_down"
@@ -43,7 +50,13 @@
         android:layout_height="48dp"
         android:layout_marginStart="4dp"
         android:contentDescription="@string/move_down"
-        android:text="↓" />
+        android:insetLeft="0dp"
+        android:insetRight="0dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:padding="0dp"
+        app:icon="@drawable/ic_arrow_down"
+        app:iconPadding="0dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_rotate"
@@ -52,6 +65,12 @@
         android:layout_height="48dp"
         android:layout_marginStart="4dp"
         android:contentDescription="@string/rotate"
-        android:text="↻" />
+        android:insetLeft="0dp"
+        android:insetRight="0dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:padding="0dp"
+        app:icon="@drawable/ic_tool_rotate"
+        app:iconPadding="0dp" />
 
 </LinearLayout>

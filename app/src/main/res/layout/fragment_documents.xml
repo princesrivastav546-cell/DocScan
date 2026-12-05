@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Documents tab content (was activity_documents.xml). The toolbar and
-     bottom nav now live in the MainActivity host layout.
-     Dark Professional redesign: screen title, search in a card, filter
-     chips + sort + grid/list toggle in one row, trash bar with item
-     count + size, list/grid area with a centred empty state. -->
+     bottom nav now live in the MainActivity host layout, and the toolbar
+     owns the "Documents" title — there is no in-fragment title (round-2
+     feedback: the title was showing twice).
+     Dark Professional redesign: search in a card, filter chips on their
+     own full-width row with sort + grid/list toggle on a second row,
+     trash bar with item count + size, list/grid area with a centred
+     empty state. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -13,13 +16,6 @@
     android:paddingStart="@dimen/spacing_large"
     android:paddingEnd="@dimen/spacing_large"
     android:paddingBottom="@dimen/spacing_large">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_medium"
-        android:text="@string/documents_title"
-        android:textAppearance="@style/TextAppearance.DocScan.ScreenTitle" />
 
     <!-- Search: card container so the field reads as one dark panel
          instead of a bare underline on the background. -->
@@ -44,35 +40,39 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Filter chips (scrollable) + sort + grid/list toggle. The chips
-         take whatever width is left; both buttons stay visible. -->
-    <LinearLayout
+    <!-- Filter chips: their own full-width scrollable row, so every chip
+         label is fully visible when scrolled to it. They used to share
+         one row with the Sort + Grid buttons, which squeezed the scroll
+         area and cut "Favorites" to "Fav..." at the scroll boundary
+         (round-2 feedback). -->
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_medium"
-        android:orientation="horizontal">
+        android:scrollbars="none">
 
-        <HorizontalScrollView
-            android:layout_width="0dp"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/folder_chips"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:layout_weight="1"
-            android:scrollbars="none">
+            app:singleSelection="true" />
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/folder_chips"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:singleSelection="true" />
+    </HorizontalScrollView>
 
-        </HorizontalScrollView>
+    <!-- Sort + grid/list toggle on a second row, right-aligned where
+         they were, so they can never squeeze the chips row again. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:gravity="end"
+        android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_sort"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/spacing_small"
             android:text="@string/sort_newest" />
 
         <com.google.android.material.button.MaterialButton

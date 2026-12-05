@@ -16,6 +16,9 @@ object Settings {
     private const val KEY_JPEG_QUALITY = "jpeg_quality"
     private const val KEY_GRID_VIEW = "grid_view"
     private const val KEY_OCR_LANG = "ocr_lang"
+    private const val KEY_AUTO_SCAN_DEFAULT = "auto_scan_default"
+    private const val KEY_FLASH_DEFAULT = "flash_default"
+    private const val KEY_PDF_COMPRESS_QUALITY = "pdf_compress_quality"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -66,5 +69,32 @@ object Settings {
     fun setOcrLanguage(context: Context, lang: String) {
         val valid = if (lang in TessDataManager.SUPPORTED_LANGUAGES) lang else "eng"
         prefs(context).edit().putString(KEY_OCR_LANG, valid).apply()
+    }
+
+    /** Scanner starts with auto-scan on unless the user turned it off. */
+    fun autoScanDefault(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTO_SCAN_DEFAULT, true)
+
+    fun setAutoScanDefault(context: Context, autoScan: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO_SCAN_DEFAULT, autoScan).apply()
+    }
+
+    /** Scanner starts with the flash off unless the user turned it on. */
+    fun flashDefault(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_FLASH_DEFAULT, false)
+
+    fun setFlashDefault(context: Context, flash: Boolean) {
+        prefs(context).edit().putBoolean(KEY_FLASH_DEFAULT, flash).apply()
+    }
+
+    /**
+     * Default image quality for PDF compression (PDF Tools). Default 70
+     * matches the compress SeekBar's shipped position (progress 60 + 10).
+     */
+    fun pdfCompressQuality(context: Context): Int =
+        prefs(context).getInt(KEY_PDF_COMPRESS_QUALITY, 70)
+
+    fun setPdfCompressQuality(context: Context, quality: Int) {
+        prefs(context).edit().putInt(KEY_PDF_COMPRESS_QUALITY, quality.coerceIn(10, 100)).apply()
     }
 }

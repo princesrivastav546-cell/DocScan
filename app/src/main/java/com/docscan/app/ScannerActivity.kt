@@ -8,7 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.provider.Settings
+import android.provider.Settings as SystemSettings
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
@@ -275,7 +275,12 @@ class ScannerActivity : AppCompatActivity() {
             importLauncher.launch(arrayOf("image/*"))
         }
         findViewById<MaterialButton>(R.id.btn_close).setOnClickListener { finish() }
+        // Start in the user's preferred state from Settings; the toggles
+        // below still change auto-scan / flash for this session only.
+        autoScanOn = Settings.autoScanDefault(this)
+        flashOn = Settings.flashDefault(this)
         val btnFlash = findViewById<MaterialButton>(R.id.btn_flash)
+        btnFlash.isChecked = flashOn
         btnFlash.setOnClickListener {
             flashOn = !flashOn
             camera?.cameraControl?.enableTorch(flashOn)
@@ -341,7 +346,7 @@ class ScannerActivity : AppCompatActivity() {
                     awaitingSettingsReturn = true
                     startActivity(
                         Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            SystemSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.fromParts("package", packageName, null),
                         ),
                     )
@@ -429,6 +434,7 @@ class ScannerActivity : AppCompatActivity() {
                     analysis,
                 )
                 setAutoScan(autoScanOn)
+                if (flashOn) camera?.cameraControl?.enableTorch(true)
             } catch (e: Exception) {
                 Toast.makeText(this, getString(R.string.error_camera_start, e.message ?: ""), Toast.LENGTH_LONG).show()
                 finish()

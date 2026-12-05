@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round-2 user feedback (2026-12-05): Settings that actually work.
+         New strings only; existing strings stay where they are. -->
+
+    <!-- Scanning defaults: real switches wired to Settings prefs. -->
+    <string name="settings_autoscan_default">Auto-scan by default</string>
+    <string name="settings_autoscan_default_desc">The scanner starts with auto-scan on.</string>
+    <string name="settings_flash_default">Flash by default</string>
+    <string name="settings_flash_default_desc">The scanner starts with the flash on.</string>
+
+    <!-- PDF compression quality: wired to Settings.pdfCompressQuality,
+         read by PDF Tools to initialise the compress SeekBar. -->
+    <string name="settings_pdf_compress_quality">PDF compression quality</string>
+    <string name="settings_pdf_compress_quality_desc">Used when shrinking a PDF in PDF Tools. Lower quality makes a smaller file.</string>
+</resources>

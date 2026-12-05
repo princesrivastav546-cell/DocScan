@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round-2 feedback (2026-12-05): PDF compress result strings using plain
+     words only. The old strings compressed_saved / compressed_saved_skipped
+     in strings.xml use an arrow glyph which does not exist in the user's
+     device font and renders as "'n". These replacements avoid it.
+     New names on purpose: strings.xml is a dirty file that must not be
+     edited (it holds convert_preview_desc, which already lives in
+     strings_convert_redesign.xml). -->
+<resources>
+    <string name="compressed_saved_words">Compressed from %1$s to %2$s</string>
+    <string name="compressed_saved_skipped_words">Compressed from %1$s to %2$s, %3$d image(s) left unchanged</string>
+</resources>

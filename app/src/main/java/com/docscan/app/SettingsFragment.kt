@@ -48,6 +48,20 @@ class SettingsFragment : Fragment() {
             Settings.setGridView(requireContext(), checked)
         }
 
+        // Scanning defaults: the scanner starts in this state; its
+        // in-scanner toggles still change them for the session only.
+        val swAutoScan = view.findViewById<SwitchMaterial>(R.id.sw_autoscan_default)
+        swAutoScan.isChecked = Settings.autoScanDefault(ctx)
+        swAutoScan.setOnCheckedChangeListener { _, checked ->
+            Settings.setAutoScanDefault(requireContext(), checked)
+        }
+
+        val swFlash = view.findViewById<SwitchMaterial>(R.id.sw_flash_default)
+        swFlash.isChecked = Settings.flashDefault(ctx)
+        swFlash.setOnCheckedChangeListener { _, checked ->
+            Settings.setFlashDefault(requireContext(), checked)
+        }
+
         // PDF page size
         val sizeNames = PdfPageSize.values().map { it.label }
         val sizeAdapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_item, sizeNames)
@@ -112,6 +126,27 @@ class SettingsFragment : Fragment() {
                 val q = progress + 10
                 showQuality(q)
                 Settings.setJpegQuality(requireContext(), q)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        // PDF compression quality: default for the compress SeekBar in
+        // PDF Tools (worker 3 reads Settings.pdfCompressQuality there).
+        val tvCompressQuality = view.findViewById<TextView>(R.id.tv_compress_quality_label)
+        val seekCompressQuality = view.findViewById<SeekBar>(R.id.seek_compress_quality)
+        fun showCompressQuality(q: Int) {
+            tvCompressQuality.text = getString(R.string.settings_pdf_compress_quality) + ": $q"
+        }
+        val startCompressQuality = Settings.pdfCompressQuality(ctx)
+        seekCompressQuality.progress = (startCompressQuality - 10).coerceIn(0, 90)
+        showCompressQuality(startCompressQuality)
+        seekCompressQuality.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val q = progress + 10
+                showCompressQuality(q)
+                Settings.setPdfCompressQuality(requireContext(), q)
             }
 
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}

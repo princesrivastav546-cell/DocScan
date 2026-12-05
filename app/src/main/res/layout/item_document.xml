@@ -29,10 +29,16 @@
             android:contentDescription="@string/doc_thumb_desc"
             android:scaleType="centerCrop" />
 
+        <!-- Text column: 16dp clear of the thumbnail (was 12dp). The
+             12dp gap left the meta line's first glyph visually tucked
+             against the thumbnail's right edge, reading as clipped
+             behind it (round-2 feedback). Name + meta are single-line
+             ellipsized and the column takes all remaining width, so
+             they can never run under the thumbnail. -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/spacing_medium"
+            android:layout_marginStart="@dimen/spacing_large"
             android:layout_weight="1"
             android:orientation="vertical">
 

@@ -14,13 +14,8 @@
     android:paddingEnd="@dimen/spacing_large"
     android:paddingBottom="@dimen/spacing_large">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_medium"
-        android:text="@string/settings_title"
-        android:textAppearance="@style/TextAppearance.DocScan.ScreenTitle" />
-
+    <!-- The toolbar in MainActivity already shows "Settings"; no
+         in-fragment title here (duplicate header). -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -58,7 +53,7 @@
                         android:text="@string/settings_grid_view" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
                         android:text="@string/settings_grid_view_desc"
@@ -69,7 +64,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Theme: no theme preference exists — the app is dark-only.
-                 Static text, not a switch. -->
+                 Info card, not a control: static text, never a switch. -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -95,7 +90,7 @@
                         android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
                         android:text="@string/settings_theme_desc"
@@ -105,9 +100,8 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Scanning Preferences: no persisted scanning preferences
-                 exist; auto-scan and flash are per-session toggles inside
-                 the scanner. Static text, not a switch. -->
+            <!-- Scanning Preferences: real switches, wired to Settings
+                 prefs and read by ScannerActivity when it starts. -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -126,17 +120,33 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/sw_autoscan_default"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/autoscan"
-                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+                        android:minHeight="48dp"
+                        android:text="@string/settings_autoscan_default" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:text="@string/settings_scanning_desc"
+                        android:text="@string/settings_autoscan_default_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/sw_flash_default"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:minHeight="48dp"
+                        android:text="@string/settings_flash_default" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:text="@string/settings_flash_default_desc"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
                 </LinearLayout>
@@ -179,7 +189,7 @@
                         android:progress="82" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
                         android:text="@string/settings_quality_desc"
@@ -244,6 +254,30 @@
                         android:padding="@dimen/spacing_medium"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_secondary" />
+
+                    <TextView
+                        android:id="@+id/tv_compress_quality_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:labelFor="@+id/seek_compress_quality"
+                        android:text="@string/settings_pdf_compress_quality" />
+
+                    <SeekBar
+                        android:id="@+id/seek_compress_quality"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:max="90"
+                        android:minHeight="48dp"
+                        android:progress="60" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:text="@string/settings_pdf_compress_quality_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
                 </LinearLayout>
 
@@ -345,7 +379,7 @@
                         android:layout_height="wrap_content" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
                         android:text="@string/settings_attribution"

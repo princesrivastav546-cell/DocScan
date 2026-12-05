@@ -30,9 +30,9 @@ import java.util.Locale
  * Presentation only: every launch path is identical to the old plain list
  * (same activities, same intents, same document picker). The PDF sub-tools
  * (merge, split, rotate, compress, reorder, watermark) all open
- * PdfToolsActivity, the one screen that contains them — that activity
- * exposes no per-section intent extra, so the cards cannot deep-link
- * today; see the redesign report.
+ * PdfToolsActivity, the one screen that contains them — each card passes
+ * its tool key via PdfToolsActivity.intent(activity, tool), so the
+ * activity shows only that tool's section.
  *
  * Hosted by [MainActivity]; the fragment instance is added once and
  * shown/hidden, never recreated on tab switches.
@@ -159,42 +159,42 @@ class ToolsFragment : Fragment() {
                     R.string.tools_merge_pdf_desc,
                     R.drawable.ic_tool_merge,
                 ) {
-                    startActivity(PdfToolsActivity.intent(requireActivity()))
+                    startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_MERGE))
                 },
                 ToolDef(
                     R.string.split_pdf,
                     R.string.tools_split_pdf_desc,
                     R.drawable.ic_tool_split,
                 ) {
-                    startActivity(PdfToolsActivity.intent(requireActivity()))
+                    startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_SPLIT))
                 },
                 ToolDef(
                     R.string.tools_rotate_pdf,
                     R.string.tools_rotate_pdf_desc,
                     R.drawable.ic_tool_rotate,
                 ) {
-                    startActivity(PdfToolsActivity.intent(requireActivity()))
+                    startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_REORDER))
                 },
                 ToolDef(
                     R.string.compress_pdf,
                     R.string.tools_compress_pdf_desc,
                     R.drawable.ic_tool_compress_pdf,
                 ) {
-                    startActivity(PdfToolsActivity.intent(requireActivity()))
+                    startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_COMPRESS))
                 },
                 ToolDef(
                     R.string.tools_reorder_pages,
                     R.string.tools_reorder_pages_desc,
                     R.drawable.ic_tool_reorder,
                 ) {
-                    startActivity(PdfToolsActivity.intent(requireActivity()))
+                    startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_REORDER))
                 },
                 ToolDef(
                     R.string.watermark_pdf,
                     R.string.tools_watermark_pdf_desc,
                     R.drawable.ic_tool_watermark,
                 ) {
-                    startActivity(PdfToolsActivity.intent(requireActivity()))
+                    startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_WATERMARK))
                 },
                 ToolDef(
                     R.string.tools_pdf_export,

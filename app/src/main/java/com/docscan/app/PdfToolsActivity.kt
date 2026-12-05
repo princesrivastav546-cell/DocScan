@@ -19,6 +19,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -39,7 +40,18 @@ import java.io.FileOutputStream
 class PdfToolsActivity : AppCompatActivity() {
 
     companion object {
-        fun intent(activity: Activity): Intent = Intent(activity, PdfToolsActivity::class.java)
+        /** Intent extra selecting one tool section; absent = show all sections. */
+        const val EXTRA_TOOL = "tool"
+        const val TOOL_MERGE = "merge"
+        const val TOOL_SPLIT = "split"
+        const val TOOL_REORDER = "reorder"
+        const val TOOL_COMPRESS = "compress"
+        const val TOOL_WATERMARK = "watermark"
+
+        fun intent(activity: Activity, tool: String? = null): Intent =
+            Intent(activity, PdfToolsActivity::class.java).apply {
+                if (tool != null) putExtra(EXTRA_TOOL, tool)
+            }
     }
 
     private val mergeFiles = mutableListOf<File>()
@@ -156,10 +168,25 @@ class PdfToolsActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.pdf_tools_title)
 
+        // Deep-link from a Tools dashboard card: show only the requested
+        // tool section. No extra (e.g. the Home launch) shows all sections.
+        when (intent.getStringExtra(EXTRA_TOOL)) {
+            TOOL_MERGE -> showOnlyTool(R.id.card_merge, R.string.merge_pdfs)
+            TOOL_SPLIT -> showOnlyTool(R.id.card_split, R.string.split_pdf)
+            TOOL_REORDER -> showOnlyTool(R.id.card_reorder, R.string.rotate_reorder)
+            TOOL_COMPRESS -> showOnlyTool(R.id.card_compress, R.string.compress_pdf)
+            TOOL_WATERMARK -> showOnlyTool(R.id.card_watermark, R.string.watermark_pdf)
+            else -> { /* null or unknown key: show all sections as before */ }
+        }
+
         findViewById<RecyclerView>(R.id.reorder_list).layoutManager = LinearLayoutManager(this)
 
         val tvCompressQuality = findViewById<TextView>(R.id.tv_compress_quality)
         val seekQuality = findViewById<SeekBar>(R.id.seek_compress_quality)
+        // Start from the saved compress quality (default 70, matching the
+        // previous hard-coded progress 60 + 10). Quality = progress + 10.
+        seekQuality.progress = (Settings.pdfCompressQuality(this) - 10)
+            .coerceIn(0, seekQuality.max)
         fun showCompressQuality() {
             tvCompressQuality.text =
                 getString(R.string.compress_quality) + ": ${seekQuality.progress + 10}"
@@ -198,6 +225,25 @@ class PdfToolsActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true
+    }
+
+    /**
+     * Focused-section view: hide every tool card except [cardId] and retitle
+     * the screen to that tool. The hidden cards keep their state; only
+     * visibility changes, so no feature is removed.
+     */
+    private fun showOnlyTool(cardId: Int, @StringRes titleRes: Int) {
+        listOf(
+            R.id.card_merge,
+            R.id.card_split,
+            R.id.card_reorder,
+            R.id.card_compress,
+            R.id.card_watermark,
+        ).forEach { id ->
+            findViewById<View>(id).visibility =
+                if (id == cardId) View.VISIBLE else View.GONE
+        }
+        title = getString(titleRes)
     }
 
     /**
@@ -502,14 +548,14 @@ class PdfToolsActivity : AppCompatActivity() {
                 val (compressResult, out) = result
                 val message = if (compressResult.skippedImages > 0) {
                     getString(
-                        R.string.compressed_saved_skipped,
+                        R.string.compressed_saved_skipped_words,
                         FormatUtils.formatSize(before),
                         FormatUtils.formatSize(out.length()),
                         compressResult.skippedImages,
                     )
                 } else {
                     getString(
-                        R.string.compressed_saved,
+                        R.string.compressed_saved_words,
                         FormatUtils.formatSize(before),
                         FormatUtils.formatSize(out.length()),
                     )

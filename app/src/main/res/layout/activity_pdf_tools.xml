@@ -39,6 +39,7 @@
 
             <!-- Merge -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_merge"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -101,6 +102,7 @@
 
             <!-- Split -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_split"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_large">
@@ -177,6 +179,7 @@
 
             <!-- Rotate & reorder -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_reorder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_large">
@@ -237,6 +240,7 @@
 
             <!-- Compress -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_compress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_large">
@@ -317,6 +321,7 @@
 
             <!-- Watermark -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_watermark"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_large">
