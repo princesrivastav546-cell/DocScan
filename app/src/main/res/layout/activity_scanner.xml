@@ -37,6 +37,7 @@
                 style="@style/Widget.DocScan.Button.Outlined.OnDark"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
                 android:text="@string/close" />
 
             <View
@@ -50,6 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checkable="true"
+                android:maxLines="1"
                 android:text="@string/flash" />
 
         </LinearLayout>
@@ -74,34 +76,47 @@
     </LinearLayout>
 
     <!-- Bottom controls: gallery import, large centred Capture, auto-scan.
-         The side buttons share the remaining width (max 120dp each) so
-         the row fits a 360dp screen at any font scale. -->
+         The bar sits on a translucent scrim so the row reads over any
+         preview, with extra bottom padding for gesture navigation. The
+         side buttons share the remaining width (max 120dp each, fixed
+         52dp height) and Capture is a wide pill sized by its label —
+         never a fixed square — so "Capture" fits on one line. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:gravity="center"
+        android:background="@color/hint_scrim"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="@dimen/spacing_large">
+        android:paddingStart="@dimen/spacing_large"
+        android:paddingEnd="@dimen/spacing_large"
+        android:paddingTop="@dimen/spacing_medium"
+        android:paddingBottom="@dimen/spacing_xlarge">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_gallery"
             style="@style/Widget.DocScan.Button.Outlined.OnDark"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/button_height"
+            android:layout_gravity="center_vertical"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
             android:maxWidth="120dp"
+            android:minWidth="0dp"
             android:text="@string/scanner_gallery"
             android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_capture"
-            android:layout_width="@dimen/capture_button_size"
+            android:layout_width="wrap_content"
             android:layout_height="@dimen/capture_button_size"
+            android:layout_gravity="center_vertical"
             android:layout_marginStart="@dimen/spacing_small"
             android:layout_marginEnd="@dimen/spacing_small"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:minWidth="104dp"
             android:text="@string/capture"
             android:textSize="@dimen/text_size_button_small"
             app:cornerRadius="@dimen/capture_corner_radius" />
@@ -110,12 +125,14 @@
             android:id="@+id/btn_autoscan"
             style="@style/Widget.DocScan.Button.Outlined.OnDark"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/button_height"
+            android:layout_gravity="center_vertical"
             android:layout_weight="1"
             android:checkable="true"
             android:ellipsize="end"
             android:maxLines="1"
             android:maxWidth="120dp"
+            android:minWidth="0dp"
             android:text="@string/autoscan"
             android:textSize="12sp" />
 

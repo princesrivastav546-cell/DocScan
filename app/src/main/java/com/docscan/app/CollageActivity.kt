@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
@@ -58,9 +59,10 @@ import kotlin.math.roundToInt
  *
  * Layouts (2x2, 3x3, 2x1, 1x2, side-by-side) re-lay the same cells live.
  * Tap a cell in the preview or the strip to select it: rotate (90° steps),
- * cycle a colour filter, replace or remove it, and zoom / crop it (the
- * zoom slider sets the visible window; dragging the photo in the preview
- * pans that window — the same cover-window math the renderer uses).
+ * cycle a colour filter, replace or remove it, and zoom / crop it (pinch
+ * the preview or use the zoom slider to set the visible window; dragging
+ * the photo in the preview pans that window — the same cover-window math
+ * the renderer uses).
  * Drag strip tiles to reorder.
  *
  * Preview and export share one renderer ([CollageRenderer]): the preview
@@ -177,6 +179,15 @@ class CollageActivity : AppCompatActivity() {
     private var panCellAspect = 1f
     private var panCellRect: RectF? = null
     private var panWindow: RectF? = null
+
+    /** Pinch-to-zoom state for the preview (see [onPreviewTouch]). */
+    private lateinit var pinchDetector: ScaleGestureDetector
+    private var pinchCellIndex = -1
+    private var pinchLastFocusX = 0f
+    private var pinchLastFocusY = 0f
+    private var pinchActive = false
+    /** True once a pinch has happened in the current gesture (suppresses the tap). */
+    private var pinchUsed = false
 
     private val galleryLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
@@ -366,6 +377,63 @@ class CollageActivity : AppCompatActivity() {
         }
         btnDownloads.setOnClickListener { saveToDownloads() }
 
+        // Pinch-to-zoom on the preview (ZoomableImageView pattern:
+        // ScaleGestureDetector, 1x–3x to match the zoom slider and the
+        // renderer). The pinch zooms the photo under the focal point and
+        // pans it as the focal point moves; the strip's long-press drag
+        // reorder is untouched — it lives on the RecyclerView, not here.
+        pinchDetector = ScaleGestureDetector(
+            this,
+            object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                    val index = cellIndexAtPoint(detector.focusX, detector.focusY)
+                    if (cells.getOrNull(index) == null) return false
+                    if (index != selectedIndex) selectCell(index)
+                    if (!beginCellPan(index)) return false
+                    pinchCellIndex = index
+                    pinchLastFocusX = detector.focusX
+                    pinchLastFocusY = detector.focusY
+                    pinchActive = true
+                    pinchUsed = true
+                    // Keep the ScrollView from stealing the gesture.
+                    previewView.requestDisallowInterceptTouchEvent(true)
+                    return true
+                }
+
+                override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    val cell = cells.getOrNull(pinchCellIndex) ?: return false
+                    val newZoom = (cell.zoom * detector.scaleFactor).coerceIn(1f, 3f)
+                    cells[pinchCellIndex] = cell.copy(zoom = newZoom)
+                    // Rebuild the pan window at the new zoom before
+                    // panning, so the focal-point shift is measured
+                    // against the current window.
+                    panWindow = CollageRenderer.coverWindow(
+                        panImgW, panImgH, panCellAspect, newZoom, cell.panX, cell.panY,
+                    )
+                    val fdx = detector.focusX - pinchLastFocusX
+                    val fdy = detector.focusY - pinchLastFocusY
+                    pinchLastFocusX = detector.focusX
+                    pinchLastFocusY = detector.focusY
+                    if (pinchCellIndex == selectedIndex && (fdx != 0f || fdy != 0f)) {
+                        applyPanDelta(fdx, fdy)
+                    }
+                    val updated = cells.getOrNull(pinchCellIndex) ?: return true
+                    if (pinchCellIndex == selectedIndex) syncZoomUi(updated.zoom)
+                    requestPreviewRender()
+                    return true
+                }
+
+                override fun onScaleEnd(detector: ScaleGestureDetector) {
+                    pinchActive = false
+                    pinchCellIndex = -1
+                    panActive = false
+                    panWindow = null
+                    previewView.requestDisallowInterceptTouchEvent(false)
+                    requestPreviewRender()
+                }
+            },
+        )
+
         previewView.setOnTouchListener { _, event -> onPreviewTouch(event) }
 
         if (savedInstanceState != null) restoreState(savedInstanceState)
@@ -530,8 +598,13 @@ class CollageActivity : AppCompatActivity() {
         cellControls.visibility = View.VISIBLE
         tvCellTitle.text = getString(R.string.collage_cell_title, selectedIndex + 1)
         btnFilter.text = getString(R.string.collage_filter, filterLabel(cell.filter))
-        seekZoom.progress = ((cell.zoom - 1f) * 100f).roundToInt().coerceIn(0, 200)
-        tvZoomValue.text = getString(R.string.collage_zoom_value, cell.zoom)
+        syncZoomUi(cell.zoom)
+    }
+
+    /** Keep the zoom slider + value label in step with [zoom] (slider or pinch). */
+    private fun syncZoomUi(zoom: Float) {
+        seekZoom.progress = ((zoom - 1f) * 100f).roundToInt().coerceIn(0, 200)
+        tvZoomValue.text = getString(R.string.collage_zoom_value, zoom)
     }
 
     private fun filterLabel(filter: CollageFilter): String = when (filter) {
@@ -829,46 +902,26 @@ class CollageActivity : AppCompatActivity() {
         }
     }
 
-    // ---- Preview touch: tap to select, drag to pan a zoomed cell --------
+    // ---- Preview touch: tap to select, pinch to zoom, drag to pan ------
 
     private fun onPreviewTouch(event: MotionEvent): Boolean {
+        pinchDetector.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                pinchUsed = false
                 panMovedDist = 0f
                 panActive = false
                 panLastX = event.x
                 panLastY = event.y
                 val cell = selectedCell()
                 if (cell != null && cell.zoom > 1.05f) {
-                    // Small decode for exact image dims (same pipeline as
-                    // the renderer, so the pan math matches the render).
-                    val small = Bitmaps.loadForEdit(this, cell.source.absolutePath, 800)
-                    if (small != null) {
-                        var w = small.width
-                        var h = small.height
-                        small.recycle()
-                        if (cell.rotation % 180 != 0) {
-                            val tmp = w
-                            w = h
-                            h = tmp
-                        }
-                        val rect = layout.cellRects().getOrNull(selectedIndex)
-                        if (rect != null) {
-                            panImgW = w
-                            panImgH = h
-                            // Fraction aspect times canvas aspect = real cell aspect.
-                            panCellAspect = (rect.width() / rect.height()) * layout.aspect
-                            panCellRect = rect
-                            panWindow = CollageRenderer.coverWindow(
-                                w, h, panCellAspect, cell.zoom, cell.panX, cell.panY,
-                            )
-                            panActive = true
-                        }
-                    }
+                    beginCellPan(selectedIndex)
                 }
             }
             MotionEvent.ACTION_MOVE -> {
-                if (panActive) {
+                // While a pinch is in progress the scale listener owns
+                // the gesture — the single-finger pan must not also run.
+                if (panActive && !pinchActive) {
                     val dx = event.x - panLastX
                     val dy = event.y - panLastY
                     panLastX = event.x
@@ -876,43 +929,8 @@ class CollageActivity : AppCompatActivity() {
                     panMovedDist += hypot(dx, dy)
                     val slop = ViewConfiguration.get(this).scaledTouchSlop
                     if (panMovedDist > slop) {
-                        val bmp = previewBitmap
-                        val window = panWindow
-                        val rect = panCellRect
-                        val cell = selectedCell()
-                        if (bmp != null && window != null && rect != null && cell != null) {
-                            val s = min(
-                                previewView.width.toFloat() / bmp.width,
-                                previewView.height.toFloat() / bmp.height,
-                            )
-                            val cellWBitmapPx = rect.width() * bmp.width
-                            val cellHBitmapPx = rect.height() * bmp.height
-                            // View px -> bitmap px -> image px. Dragging the
-                            // photo right moves the visible window left.
-                            val dxImg = (dx / s) * (window.width() / cellWBitmapPx)
-                            val dyImg = (dy / s) * (window.height() / cellHBitmapPx)
-                            val newCx = (window.centerX() - dxImg)
-                                .coerceIn(window.width() / 2f, panImgW - window.width() / 2f)
-                            val newCy = (window.centerY() - dyImg)
-                                .coerceIn(window.height() / 2f, panImgH - window.height() / 2f)
-                            val denomX = panImgW - window.width()
-                            val denomY = panImgH - window.height()
-                            val newPanX = if (denomX > 0f) {
-                                ((newCx - panImgW / 2f) * 2f / denomX).coerceIn(-1f, 1f)
-                            } else {
-                                0f
-                            }
-                            val newPanY = if (denomY > 0f) {
-                                ((newCy - panImgH / 2f) * 2f / denomY).coerceIn(-1f, 1f)
-                            } else {
-                                0f
-                            }
-                            cells[selectedIndex] = cell.copy(panX = newPanX, panY = newPanY)
-                            panWindow = CollageRenderer.coverWindow(
-                                panImgW, panImgH, panCellAspect, cell.zoom, newPanX, newPanY,
-                            )
-                            requestPreviewRender()
-                        }
+                        applyPanDelta(dx, dy)
+                        requestPreviewRender()
                     }
                 }
             }
@@ -920,7 +938,9 @@ class CollageActivity : AppCompatActivity() {
                 val wasPan = panActive && panMovedDist > ViewConfiguration.get(this).scaledTouchSlop
                 panActive = false
                 panWindow = null
-                if (!wasPan && event.actionMasked == MotionEvent.ACTION_UP) {
+                // A pinch is not a tap: never open the add menu or
+                // reselect after pinching.
+                if (!wasPan && !pinchUsed && event.actionMasked == MotionEvent.ACTION_UP) {
                     handlePreviewTap(event.x, event.y)
                 } else {
                     requestPreviewRender()
@@ -930,21 +950,101 @@ class CollageActivity : AppCompatActivity() {
         return true
     }
 
-    /** Tap a preview cell to select it (or to add a photo to an empty slot). */
-    private fun handlePreviewTap(x: Float, y: Float) {
+    /**
+     * Set up the pan window for [index]'s cell: decode a small copy for
+     * exact image dims (same pipeline as the renderer, so the pan math
+     * matches the render), honouring rotation. Returns false when the
+     * cell can't be panned (empty slot or undecodable). Does not check
+     * zoom — the caller decides whether panning applies (a pinch can
+     * start at 1x and zoom in).
+     */
+    private fun beginCellPan(index: Int): Boolean {
+        val cell = cells.getOrNull(index) ?: return false
+        val small = Bitmaps.loadForEdit(this, cell.source.absolutePath, 800) ?: return false
+        var w = small.width
+        var h = small.height
+        small.recycle()
+        if (cell.rotation % 180 != 0) {
+            val tmp = w
+            w = h
+            h = tmp
+        }
+        val rect = layout.cellRects().getOrNull(index) ?: return false
+        panImgW = w
+        panImgH = h
+        // Fraction aspect times canvas aspect = real cell aspect.
+        panCellAspect = (rect.width() / rect.height()) * layout.aspect
+        panCellRect = rect
+        panWindow = CollageRenderer.coverWindow(
+            w, h, panCellAspect, cell.zoom, cell.panX, cell.panY,
+        )
+        panActive = true
+        return true
+    }
+
+    /**
+     * A view-space drag (dx, dy in preview-view px) as a pan of the
+     * selected cell's zoom window. Shared by the single-finger drag and
+     * by the pinch focal-point movement. No-op when nothing is set up.
+     */
+    private fun applyPanDelta(dx: Float, dy: Float) {
         val bmp = previewBitmap ?: return
+        val window = panWindow ?: return
+        val rect = panCellRect ?: return
+        val cell = selectedCell() ?: return
+        val s = min(
+            previewView.width.toFloat() / bmp.width,
+            previewView.height.toFloat() / bmp.height,
+        )
+        val cellWBitmapPx = rect.width() * bmp.width
+        val cellHBitmapPx = rect.height() * bmp.height
+        // View px -> bitmap px -> image px. Dragging the photo right
+        // moves the visible window left.
+        val dxImg = (dx / s) * (window.width() / cellWBitmapPx)
+        val dyImg = (dy / s) * (window.height() / cellHBitmapPx)
+        val newCx = (window.centerX() - dxImg)
+            .coerceIn(window.width() / 2f, panImgW - window.width() / 2f)
+        val newCy = (window.centerY() - dyImg)
+            .coerceIn(window.height() / 2f, panImgH - window.height() / 2f)
+        val denomX = panImgW - window.width()
+        val denomY = panImgH - window.height()
+        val newPanX = if (denomX > 0f) {
+            ((newCx - panImgW / 2f) * 2f / denomX).coerceIn(-1f, 1f)
+        } else {
+            0f
+        }
+        val newPanY = if (denomY > 0f) {
+            ((newCy - panImgH / 2f) * 2f / denomY).coerceIn(-1f, 1f)
+        } else {
+            0f
+        }
+        cells[selectedIndex] = cell.copy(panX = newPanX, panY = newPanY)
+        panWindow = CollageRenderer.coverWindow(
+            panImgW, panImgH, panCellAspect, cell.zoom, newPanX, newPanY,
+        )
+    }
+
+    /** Cell index under a preview-view point, or -1 when outside any cell. */
+    private fun cellIndexAtPoint(x: Float, y: Float): Int {
+        val bmp = previewBitmap ?: return -1
         val vw = previewView.width.toFloat()
         val vh = previewView.height.toFloat()
-        if (vw <= 0f || vh <= 0f) return
+        if (vw <= 0f || vh <= 0f) return -1
         val s = min(vw / bmp.width, vh / bmp.height)
         val dx = (vw - bmp.width * s) / 2f
         val dy = (vh - bmp.height * s) / 2f
         val bx = (x - dx) / s
         val by = (y - dy) / s
-        if (bx < 0f || by < 0f || bx > bmp.width || by > bmp.height) return
+        if (bx < 0f || by < 0f || bx > bmp.width || by > bmp.height) return -1
         val fx = bx / bmp.width
         val fy = by / bmp.height
         val index = layout.cellRects().indexOfFirst { it.contains(fx, fy) }
+        return if (index in cells.indices) index else -1
+    }
+
+    /** Tap a preview cell to select it (or to add a photo to an empty slot). */
+    private fun handlePreviewTap(x: Float, y: Float) {
+        val index = cellIndexAtPoint(x, y)
         if (index < 0 || index >= cells.size) return
         if (cells[index] == null) showAddMenu(index) else selectCell(index)
     }

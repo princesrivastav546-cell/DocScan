@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Collage user-feedback fixes (2026-12-05). New strings only — all other
+     collage strings stay in strings_collage.xml / strings_collage_redesign.xml,
+     shared strings in strings.xml. Never add strings here that already
+     exist in head. -->
+<resources>
+    <!-- Replaces the old drag-only pan hint: pinch is now the way to zoom. -->
+    <string name="collage_pinch_hint">Tip: pinch the preview to zoom a photo, then drag it to move it.</string>
+</resources>

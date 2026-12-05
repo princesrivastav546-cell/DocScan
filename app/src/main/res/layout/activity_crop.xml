@@ -90,6 +90,13 @@
                 android:layout_marginTop="@dimen/spacing_small"
                 android:orientation="horizontal">
 
+                <!-- Feedback fix #5b: all three labels stay on one line.
+                     Each button is ~1/3 of a ~320dp row, and MaterialButton
+                     adds its own horizontal padding, so "Enhance" wrapped
+                     and "Document" truncated at the default 14sp. 12sp +
+                     auto-size down to 10sp + single-line + ellipsize +
+                     zero minWidth and tight padding keep every label whole
+                     even at a larger system font scale. -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_enh_original"
                     style="@style/Widget.DocScan.Button.Outlined.OnDark"
@@ -97,7 +104,17 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:checkable="true"
-                    android:text="@string/enhance_original" />
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/enhance_original"
+                    android:textSize="12sp"
+                    app:autoSizeMaxTextSize="12sp"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_enh_enhance"
@@ -107,7 +124,17 @@
                     android:layout_marginStart="@dimen/spacing_small"
                     android:layout_weight="1"
                     android:checkable="true"
-                    android:text="@string/enhance_enhance" />
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/enhance_enhance"
+                    android:textSize="12sp"
+                    app:autoSizeMaxTextSize="12sp"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_enh_document"
@@ -119,8 +146,15 @@
                     android:checkable="true"
                     android:ellipsize="end"
                     android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
                     android:text="@string/enhance_document"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    app:autoSizeMaxTextSize="12sp"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
 
             </LinearLayout>
 
@@ -189,6 +223,19 @@
                     android:text="@string/crop_zoom" />
 
             </LinearLayout>
+
+            <!-- On-demand edge detection (feedback fix #5a): detection never
+                 runs by itself when editing an already-saved page — the user
+                 taps here to run it. Full width so the label never wraps. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_detect_edges"
+                style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/crop_detect_edges" />
 
         </LinearLayout>
 

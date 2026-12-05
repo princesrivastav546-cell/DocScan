@@ -7,15 +7,18 @@ import org.json.JSONObject
 
 /**
  * Runs the native Tesseract OCR on a page bitmap and returns the plain text.
- * Downloads the language data on first use (see [TessDataManager]) in the
- * language the user picked in Settings (English, Hindi, or English+Hindi).
+ * The language data is bundled inside the APK and copied to local storage
+ * on first use (see [TessDataManager]) in the language the user picked in
+ * Settings (English, Hindi, or English+Hindi). OCR works fully offline —
+ * no download and no network access of any kind.
  * Returns "" when no text is recognised — never throws for "no text".
  */
 object OcrHelper {
 
     /**
-     * OCR [bitmap]. [onDownloadProgress] gets 0..100 while the language data
-     * downloads (only on first use), or -1 when the size is unknown.
+     * OCR [bitmap]. [onDownloadProgress] gets -1 while the bundled
+     * language data is being prepared on first use (there is no download
+     * any more, so no percentage is reported).
      */
     suspend fun ocrBitmap(
         context: Context,

@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.TypedValue
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
@@ -43,6 +45,9 @@ class ReviewActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_DOC_ID = "doc_id"
 
+        /** Overflow-menu id for "Annotate" (no menu XML: built in code). */
+        private const val MENU_ANNOTATE_ID = 1001
+
         fun intent(activity: Activity, docId: String): Intent =
             Intent(activity, ReviewActivity::class.java).putExtra(EXTRA_DOC_ID, docId)
     }
@@ -55,6 +60,15 @@ class ReviewActivity : AppCompatActivity() {
     private lateinit var adapter: PageAdapter
     /** The running OCR job, so the progress dialog's Cancel can stop it. */
     private var ocrJob: Job? = null
+
+    /**
+     * Annotation editor result: AnnotateActivity already replaced the
+     * page image in the store (DocumentStore.replacePage), so a plain
+     * reload re-reads the annotated thumbnail from the manifest.
+     */
+    private val annotateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result -> if (result.resultCode == Activity.RESULT_OK) reload() }
 
     private val scannerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -276,6 +290,47 @@ class ReviewActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true
+    }
+
+    /**
+     * Toolbar overflow menu: a single "Annotate" item. It is built in
+     * code (no menu XML) because this is the only menu item on this
+     * screen; it opens a page picker, since Annotate works on one page
+     * at a time.
+     */
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(Menu.NONE, MENU_ANNOTATE_ID, Menu.NONE, R.string.annotate)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == MENU_ANNOTATE_ID) {
+            showAnnotatePicker()
+            return true
+        }
+        return super.onOptionsItemSelected(item)
+    }
+
+    /** Pick which page to annotate, then open the annotation editor. */
+    private fun showAnnotatePicker() {
+        val d = doc ?: return
+        if (d.pages.isEmpty()) {
+            Toast.makeText(this, R.string.annotate_no_pages, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = d.pages.indices.map { getString(R.string.page_number, it + 1) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.annotate_pick_page)
+            .setItems(labels) { _, which -> openAnnotate(which) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun openAnnotate(index: Int) {
+        val page = doc?.pages?.getOrNull(index) ?: return
+        val path = DocumentStore.pageFile(this@ReviewActivity, docId, page.fileName).absolutePath
+        annotateLauncher.launch(AnnotateActivity.intent(this@ReviewActivity, path, docId, index))
     }
 
     override fun onResume() {
@@ -557,9 +612,9 @@ class ReviewActivity : AppCompatActivity() {
                 progressDialog.dismiss()
                 showOcrResult(fullText.toString())
             } catch (e: CancellationException) {
-                // User tapped Cancel: the first-use tessdata download can
-                // take a while on a slow connection, so this must stay
-                // silent — no error toast for a deliberate cancel. The
+                // User tapped Cancel: the language data is bundled in
+                // the app, so there is no download to wait on — this must
+                // stay silent, with no error toast for a deliberate cancel. The
                 // native OCR call itself has no cancel hook; its result is
                 // simply discarded once the coroutine is cancelled.
                 if (progressDialog.isShowing) progressDialog.dismiss()

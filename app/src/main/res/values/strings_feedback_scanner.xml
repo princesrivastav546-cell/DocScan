@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the scanner user-feedback fixes (fix #4): bottom-bar
+     look, Capture label fit, and coloured-background detection. New
+     strings live here — strings.xml is never edited by feedback fixes. -->
+<resources>
+    <!-- Shown while auto-scan is on and no document quad has been found
+         yet: coloured paper scans best against a plain surface that
+         contrasts with it. -->
+    <string name="scanner_hint_contrast">Point the camera at a document — a plain background that contrasts with the paper works best</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the crop-screen user-feedback fixes (fix #5): on-demand
+     edge detection. New strings live here — strings.xml is never edited
+     by feedback fixes. -->
+<resources>
+    <string name="crop_detect_edges">Detect edges</string>
+</resources>

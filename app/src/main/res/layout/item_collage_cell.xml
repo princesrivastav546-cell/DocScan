@@ -55,6 +55,7 @@
         android:fontFamily="sans-serif"
         android:gravity="center"
         android:maxLines="1"
+        android:ellipsize="end"
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="@color/text_secondary" />
 

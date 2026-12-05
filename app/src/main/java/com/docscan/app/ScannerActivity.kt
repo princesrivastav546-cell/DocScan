@@ -364,7 +364,7 @@ class ScannerActivity : AppCompatActivity() {
             autoScanOn && lastQuadFound && lastProgress > 0 ->
                 getString(R.string.scanner_hint_capturing_auto)
             autoScanOn && lastQuadFound -> getString(R.string.scanner_hint_hold_steady)
-            autoScanOn -> getString(R.string.scanner_hint)
+            autoScanOn -> getString(R.string.scanner_hint_contrast)
             lastQuadFound -> getString(R.string.scanner_hint_quad_manual)
             else -> getString(R.string.scanner_hint_manual)
         }

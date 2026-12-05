@@ -12,6 +12,7 @@ import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.TextView
@@ -76,8 +77,13 @@ class ConvertActivity : AppCompatActivity() {
      */
     private var sourceThumb: Bitmap? = null
     private var previewBitmap: Bitmap? = null
-    /** Total bytes of the current sources; the "Original" half of the
-     * before/after size line (updated by [updateSourceInfo]). */
+    /** Index of the source currently shown in the preview (0 when empty). */
+    private var selectedIndex = 0
+    /** Decoded thumbnails for the switcher strip; recycled on rebuild and
+     * on destroy. Entries may be null when a file failed to decode. */
+    private val thumbBitmaps = mutableListOf<Bitmap?>()
+    /** Bytes of the selected source; the "Original" half of the
+     * before/after size line (updated by [showSelectedSource]). */
     private var lastOriginalBytes: Long = 0
 
     override fun onDestroy() {
@@ -86,6 +92,8 @@ class ConvertActivity : AppCompatActivity() {
         sourceThumb = null
         previewBitmap?.recycle()
         previewBitmap = null
+        thumbBitmaps.forEach { it?.recycle() }
+        thumbBitmaps.clear()
     }
 
     private val pickImagesLauncher = registerForActivityResult(
@@ -100,6 +108,7 @@ class ConvertActivity : AppCompatActivity() {
             }
             sources.clear()
             sources.addAll(files)
+            selectedIndex = 0
             updateSourceInfo()
         }
     }
@@ -234,6 +243,17 @@ class ConvertActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btn_pick_document).setOnClickListener { pickDocument() }
         findViewById<MaterialButton>(R.id.btn_preview).setOnClickListener { preview() }
         findViewById<MaterialButton>(R.id.btn_save).setOnClickListener { saveAll() }
+        // Image switcher: wrap around at the ends; no-op with no sources.
+        findViewById<View>(R.id.btn_prev_image).setOnClickListener {
+            if (sources.isNotEmpty()) {
+                selectSource((selectedIndex - 1 + sources.size) % sources.size)
+            }
+        }
+        findViewById<View>(R.id.btn_next_image).setOnClickListener {
+            if (sources.isNotEmpty()) {
+                selectSource((selectedIndex + 1) % sources.size)
+            }
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -257,6 +277,7 @@ class ConvertActivity : AppCompatActivity() {
                     sources.addAll(
                         doc.pages.map { DocumentStore.pageFile(this@ConvertActivity, doc.id, it.fileName) },
                     )
+                    selectedIndex = 0
                     updateSourceInfo()
                 }
                 .show()
@@ -264,21 +285,45 @@ class ConvertActivity : AppCompatActivity() {
     }
 
     private fun updateSourceInfo() {
+        selectedIndex = selectedIndex.coerceIn(0, (sources.size - 1).coerceAtLeast(0))
         lifecycleScope.launch {
-            val (total, first, dims) = withContext(Dispatchers.IO) {
-                val t = sources.sumOf { it.length() }
-                val f = sources.firstOrNull()
-                // Bounds-only decode: no bitmap is allocated for this.
-                val d = f?.let { file ->
-                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(file.absolutePath, opts)
-                    if (opts.outWidth > 0 && opts.outHeight > 0) opts.outWidth to opts.outHeight else null
-                }
-                Triple(t, f, d)
-            }
-            lastOriginalBytes = total
+            val total = withContext(Dispatchers.IO) { sources.sumOf { it.length() } }
             findViewById<TextView>(R.id.tv_source_info).text =
                 getString(R.string.source_info, sources.size, FormatUtils.formatSize(total))
+            showSelectedSource()
+            refreshThumbStrip()
+        }
+    }
+
+    /** Switch the preview to [index]; no-op when already shown or out of range. */
+    private fun selectSource(index: Int) {
+        if (index !in sources.indices || index == selectedIndex) return
+        selectedIndex = index
+        showSelectedSource()
+    }
+
+    /**
+     * Show [selectedIndex] in the preview: its dimensions, its own size as
+     * the "Original" half of the before/after line, and its thumbnail.
+     * The total in tv_source_info is left alone — it still covers all
+     * sources. A stale convert preview is cleared: its info described the
+     * previously shown image.
+     */
+    private fun showSelectedSource() {
+        val index = selectedIndex
+        val file = sources.getOrNull(index) ?: return
+        lifecycleScope.launch {
+            val dims = withContext(Dispatchers.IO) {
+                // Bounds-only decode: no bitmap is allocated for this.
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.absolutePath, opts)
+                if (opts.outWidth > 0 && opts.outHeight > 0) opts.outWidth to opts.outHeight else null
+            }
+            // A faster tap may have moved on already; never show stale data.
+            if (index != selectedIndex) return@launch
+            // "Original" is this image's own size, so Preview's compare line
+            // measures the image actually shown.
+            lastOriginalBytes = file.length()
             findViewById<TextView>(R.id.tv_source_dimensions).apply {
                 if (dims != null) {
                     text = getString(R.string.convert_dimensions, dims.first, dims.second)
@@ -291,13 +336,16 @@ class ConvertActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.tv_size_compare).apply {
                 text = getString(
                     R.string.convert_size_compare,
-                    FormatUtils.formatSize(total),
+                    FormatUtils.formatSize(lastOriginalBytes),
                     getString(R.string.convert_size_pending),
                 )
                 visibility = View.VISIBLE
             }
-            val thumb = first?.let {
-                withContext(Dispatchers.IO) { Bitmaps.decodeThumbnail(it, 600) }
+            findViewById<TextView>(R.id.tv_preview_info).text = ""
+            val thumb = withContext(Dispatchers.IO) { Bitmaps.decodeThumbnail(file, 600) }
+            if (index != selectedIndex) {
+                thumb?.recycle()
+                return@launch
             }
             // The preview ImageView is shared with preview(): free both
             // previously shown bitmaps before showing the new thumbnail.
@@ -306,6 +354,73 @@ class ConvertActivity : AppCompatActivity() {
             sourceThumb?.recycle()
             sourceThumb = thumb
             findViewById<ImageView>(R.id.img_preview).setImageBitmap(thumb)
+            updateSwitcherRow()
+        }
+    }
+
+    /** Prev/next row + counter; visible only when more than one source. */
+    private fun updateSwitcherRow() {
+        val multi = sources.size > 1
+        findViewById<View>(R.id.row_image_switcher).visibility =
+            if (multi) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.scroll_thumbs).visibility =
+            if (multi) View.VISIBLE else View.GONE
+        if (multi) {
+            findViewById<TextView>(R.id.tv_image_counter).text =
+                getString(R.string.convert_image_counter, selectedIndex + 1, sources.size)
+            highlightSelectedThumb()
+        }
+    }
+
+    /** Rebuild the thumbnail strip; called when the source list changes. */
+    private fun refreshThumbStrip() {
+        val strip = findViewById<LinearLayout>(R.id.strip_thumbs)
+        thumbBitmaps.forEach { it?.recycle() }
+        thumbBitmaps.clear()
+        strip.removeAllViews()
+        if (sources.size <= 1) return
+        val files = sources.toList()
+        lifecycleScope.launch {
+            val thumbs = withContext(Dispatchers.IO) {
+                files.map { Bitmaps.decodeThumbnail(it, 128) }
+            }
+            // Sources changed while decoding; drop this stale batch.
+            if (sources != files) {
+                thumbs.forEach { it?.recycle() }
+                return@launch
+            }
+            val density = resources.displayMetrics.density
+            val size = (64 * density).toInt()
+            val margin = (4 * density).toInt()
+            thumbs.forEachIndexed { index, bmp ->
+                thumbBitmaps.add(bmp)
+                val view = ImageView(this@ConvertActivity).apply {
+                    layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                        marginEnd = margin
+                    }
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setImageBitmap(bmp)
+                    contentDescription = getString(R.string.convert_thumb_desc, index + 1)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { selectSource(index) }
+                }
+                strip.addView(view)
+            }
+            highlightSelectedThumb()
+        }
+    }
+
+    /** Primary border on the selected thumbnail, divider on the rest. */
+    private fun highlightSelectedThumb() {
+        val strip = findViewById<LinearLayout>(R.id.strip_thumbs)
+        val density = resources.displayMetrics.density
+        val border = (2 * density).toInt()
+        for (i in 0 until strip.childCount) {
+            val child = strip.getChildAt(i)
+            val selected = i == selectedIndex
+            child.setBackgroundColor(getColor(if (selected) R.color.primary else R.color.divider_color))
+            child.setPadding(border, border, border, border)
         }
     }
 
@@ -456,7 +571,7 @@ class ConvertActivity : AppCompatActivity() {
         }
         lifecycleScope.launch {
             try {
-                val first = sources.first()
+                val first = sources[selectedIndex]
                 if (settings.isPdf) {
                     findViewById<TextView>(R.id.tv_preview_info).text = getString(
                         R.string.preview_info,
@@ -464,9 +579,11 @@ class ConvertActivity : AppCompatActivity() {
                         "${sources.size} pages",
                         Settings.pdfPageSize(this@ConvertActivity).label,
                     )
+                    // PDF mode covers every source, so "Original" is the
+                    // total here, not the selected image's size.
                     findViewById<TextView>(R.id.tv_size_compare).text = getString(
                         R.string.convert_size_compare,
-                        FormatUtils.formatSize(lastOriginalBytes),
+                        FormatUtils.formatSize(sources.sumOf { it.length() }),
                         "PDF (${sources.size} pages)",
                     )
                     return@launch

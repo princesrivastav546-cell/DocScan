@@ -8,33 +8,37 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
 
 /**
  * Provisions Tesseract language data for [NativeScanner.ocr].
  *
- * No .traineddata ships with the app: on first OCR use, the needed
- * traineddata file(s) are downloaded from tesseract-ocr/tessdata_fast
- * (the "fast" models are ~4 MB and accurate enough for printed documents
- * on a low-end phone) into <files>/tesseract/, the folder the native side
- * expects as `dataPath`. Downloads are validated (size check against the
- * server's content length, plus a sane minimum size) and written to a temp
- * name and renamed, so a failed or truncated download never leaves a
- * corrupt traineddata behind — and a corrupt file is re-downloaded.
+ * The .traineddata files ship INSIDE the APK, under
+ * app/src/main/assets/tessdata/ (eng.traineddata + hin.traineddata, the
+ * "fast" models from tesseract-ocr/tessdata_fast), and are copied into
+ * <files>/tesseract/ — the folder the native side expects as `dataPath` —
+ * on first OCR use. OCR therefore works fully offline: no download, no
+ * network access, and no INTERNET permission is needed at all.
+ *
+ * Previously the files were downloaded from GitHub on first OCR use.
+ * That download was the root cause of the "internet permission not
+ * guaranteed" OCR failure: the app declares no INTERNET permission in
+ * the manifest, so the download could never succeed, and offline the
+ * request failed outright — the network exception surfaced to the user
+ * as the OCR error. Nothing here touches the network any more.
  */
 object TessDataManager {
 
     /** Languages the app can OCR, as Tesseract language codes. */
     val SUPPORTED_LANGUAGES = listOf("eng", "hin", "eng+hin")
 
-    private const val TESSDATA_BASE_URL =
-        "https://github.com/tesseract-ocr/tessdata_fast/raw/main/"
+    /** Folder inside the APK assets holding the bundled traineddata. */
+    private const val ASSET_DIR = "tessdata"
 
     /** A real traineddata file is megabytes; anything smaller is truncated. */
     private const val MIN_TRAINEDDATA_BYTES = 100_000L
 
-    /** Serialises concurrent downloads so two callers never race on one .tmp file. */
-    private val downloadMutex = Mutex()
+    /** Serialises concurrent copies so two callers never race on one .tmp file. */
+    private val copyMutex = Mutex()
 
     fun tessdataDir(context: Context): File = NativeScanner.tessdataDir(context)
 
@@ -47,9 +51,11 @@ object TessDataManager {
     }
 
     /**
-     * Download eng.traineddata if missing. [onProgress] gets 0..100, or -1
-     * when the total size is unknown. Returns the traineddata file.
-     * Throws on network / I/O failure — callers show the error, never fake it.
+     * Copy eng.traineddata from the APK assets if missing. [onProgress]
+     * gets -1 while the local copy runs (there is no download any more,
+     * so no percentage is reported). Returns the traineddata file.
+     * Throws when the bundled language data is missing or corrupt —
+     * callers show the error, never fake it.
      */
     suspend fun ensureEnglish(
         context: Context,
@@ -57,28 +63,29 @@ object TessDataManager {
     ): File = ensureLanguage(context, "eng", onProgress)
 
     /**
-     * Download [lang]'s traineddata if missing or corrupt. [lang] is a
-     * single Tesseract code ("eng" or "hin"). Returns the traineddata file.
+     * Copy [lang]'s traineddata from the APK assets if missing or corrupt.
+     * [lang] is a single Tesseract code ("eng" or "hin"). Returns the
+     * traineddata file.
      */
     suspend fun ensureLanguage(
         context: Context,
         lang: String,
         onProgress: (Int) -> Unit = {},
-    ): File = downloadMutex.withLock {
+    ): File = copyMutex.withLock {
         withContext(Dispatchers.IO) {
             val target = traineddataFile(context, lang)
-            // A too-small file is a truncated download from an earlier run:
-            // drop it and fetch a fresh copy instead of trusting it.
+            // A too-small file is a truncated copy from an earlier run:
+            // drop it and copy a fresh one instead of trusting it.
             if (target.exists() && target.length() < MIN_TRAINEDDATA_BYTES) target.delete()
             if (target.exists()) return@withContext target
-            download(context, lang, target, onProgress)
+            copyFromAssets(context, lang, target, onProgress)
         }
     }
 
     /**
-     * Ensure every language in [langs] is downloaded (used for combined
-     * codes such as "eng+hin"). Returns the tessdata folder (the native
-     * dataPath). Progress restarts per file.
+     * Ensure every language in [langs] is available locally (used for
+     * combined codes such as "eng+hin"). Returns the tessdata folder
+     * (the native dataPath).
      */
     suspend fun ensureLanguages(
         context: Context,
@@ -89,61 +96,47 @@ object TessDataManager {
         return tessdataDir(context)
     }
 
-    private fun download(
+    /**
+     * Copy one bundled traineddata file from the APK assets into the
+     * tessdata folder. Written to a temp name and renamed, so a failed
+     * or truncated copy never leaves a corrupt traineddata behind — and
+     * a corrupt file is re-copied on the next attempt.
+     */
+    private fun copyFromAssets(
         context: Context,
         lang: String,
         target: File,
         onProgress: (Int) -> Unit,
     ): File {
         val dir = tessdataDir(context)
+        if (!dir.exists()) dir.mkdirs()
         val tmp = File(dir, "$lang.traineddata.tmp")
-        var connection: HttpURLConnection? = null
+        // No download happens: -1 means "preparing local data", which
+        // the caller shows as indeterminate progress.
+        onProgress(-1)
         try {
-            connection =
-                java.net.URL(TESSDATA_BASE_URL + "$lang.traineddata").openConnection() as HttpURLConnection
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 60_000
-            connection.connect()
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("tessdata download failed: HTTP ${connection.responseCode}")
+            context.assets.open("$ASSET_DIR/$lang.traineddata").use { input ->
+                FileOutputStream(tmp).use { out -> input.copyTo(out) }
             }
-            val total = connection.contentLengthLong
-            var downloaded = 0L
-            connection.inputStream.use { input ->
-                FileOutputStream(tmp).use { out ->
-                    val buffer = ByteArray(32 * 1024)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        out.write(buffer, 0, n)
-                        downloaded += n
-                        if (total > 0) onProgress(((downloaded * 100) / total).toInt().coerceIn(0, 100))
-                        else onProgress(-1)
-                    }
-                }
-            }
-            // Validate before trusting the file: the byte count must match
-            // the server's content length (when known) and the file must be
-            // a sane size — a short read that ends cleanly is still corrupt.
-            if (total > 0 && downloaded != total) {
-                throw IllegalStateException(
-                    "tessdata download was incomplete ($downloaded of $total bytes), please try again",
-                )
-            }
-            if (tmp.length() < MIN_TRAINEDDATA_BYTES) {
-                throw IllegalStateException(
-                    "tessdata download was incomplete (${tmp.length()} bytes), please try again",
-                )
-            }
-            if (!tmp.renameTo(target)) {
-                tmp.copyTo(target, overwrite = true)
-                tmp.delete()
-            }
-            onProgress(100)
-            return target
-        } finally {
-            connection?.disconnect()
-            if (tmp.exists() && !target.exists()) tmp.delete()
+        } catch (e: Exception) {
+            tmp.delete()
+            throw IllegalStateException(
+                context.getString(R.string.ocr_language_data_missing, lang),
+                e,
+            )
         }
+        // Validate before trusting the file: it must be a sane size — a
+        // short copy that ends cleanly is still corrupt.
+        if (tmp.length() < MIN_TRAINEDDATA_BYTES) {
+            tmp.delete()
+            throw IllegalStateException(
+                context.getString(R.string.ocr_language_data_missing, lang),
+            )
+        }
+        if (!tmp.renameTo(target)) {
+            tmp.copyTo(target, overwrite = true)
+            tmp.delete()
+        }
+        return target
     }
 }

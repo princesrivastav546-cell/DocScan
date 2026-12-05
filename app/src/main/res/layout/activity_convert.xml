@@ -99,6 +99,72 @@
 
                     </com.google.android.material.card.MaterialCardView>
 
+                    <!-- Image switcher (feedback fix 2026-12-05): prev/next
+                         arrows + counter and a thumbnail strip, shown only
+                         when more than one source image is picked. Tapping
+                         a thumbnail switches the preview above. -->
+                    <LinearLayout
+                        android:id="@+id/row_image_switcher"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/btn_prev_image"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:contentDescription="@string/convert_prev_image"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="‹"
+                            android:textColor="@color/text_primary"
+                            android:textSize="28sp" />
+
+                        <TextView
+                            android:id="@+id/tv_image_counter"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif"
+                            android:gravity="center"
+                            android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                        <TextView
+                            android:id="@+id/btn_next_image"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:contentDescription="@string/convert_next_image"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="›"
+                            android:textColor="@color/text_primary"
+                            android:textSize="28sp" />
+
+                    </LinearLayout>
+
+                    <HorizontalScrollView
+                        android:id="@+id/scroll_thumbs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:scrollbars="none"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:id="@+id/strip_thumbs"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+
+                    </HorizontalScrollView>
+
                     <TextView
                         android:id="@+id/tv_preview_info"
                         android:layout_width="wrap_content"

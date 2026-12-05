@@ -345,7 +345,7 @@ class PdfToolsActivity : AppCompatActivity() {
             ShareHelper.shareFile(this, file, "application/pdf", file.name)
         }
         dialog.findViewById<MaterialButton>(R.id.btn_save_downloads).setOnClickListener {
-            saveOnePartToDownloads(file)
+            saveFileToDownloads(file)
         }
         dialog.findViewById<MaterialButton>(R.id.btn_close).setOnClickListener {
             dialog.dismiss()
@@ -391,8 +391,13 @@ class PdfToolsActivity : AppCompatActivity() {
         return bitmap
     }
 
-    /** Save one split part to Downloads/DocScan, mirroring save-all. */
-    private fun saveOnePartToDownloads(file: File) {
+    /**
+     * Save one PDF [file] to Downloads/DocScan via MediaStore (Android 10+).
+     * Shared by the split per-part dialog and the merge/reorder/compress/
+     * watermark result dialog. The copy runs off the main thread and the
+     * dialog stays open, so the user can then Open / Share / Close.
+     */
+    private fun saveFileToDownloads(file: File) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Toast.makeText(this, R.string.downloads_unsupported, Toast.LENGTH_LONG).show()
             return
@@ -554,18 +559,36 @@ class PdfToolsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Result dialog for merge / reorder / compress / watermark. The output
+     * lives in the app-private exports dir (DocumentStore.uniqueExportFile),
+     * so the dialog now offers Save to Downloads alongside Open / Share /
+     * Close. AlertDialog only supports three buttons, so this reuses the
+     * shipped four-stacked-button layout from the split per-part dialog
+     * (dialog_split_part.xml) with its preview hidden — the same stacked
+     * layout already proven to fit a 360dp screen, with the same
+     * Save-to-Downloads label and the same save helper as the split flow.
+     * Saving leaves the dialog open; only Close dismisses it.
+     */
     private fun showResult(message: String, file: File) {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.done)
-            .setMessage(message)
-            .setPositiveButton(R.string.share) { _, _ ->
-                ShareHelper.shareFile(this, file, "application/pdf", file.name)
-            }
-            .setNeutralButton(R.string.open) { _, _ ->
-                ShareHelper.openFile(this, file, "application/pdf")
-            }
-            .setNegativeButton(R.string.close, null)
-            .show()
+        val dialog = Dialog(this)
+        dialog.setContentView(R.layout.dialog_split_part)
+        dialog.setCancelable(true)
+        dialog.findViewById<ImageView>(R.id.split_preview).visibility = View.GONE
+        dialog.findViewById<TextView>(R.id.split_title).text = message
+        dialog.findViewById<MaterialButton>(R.id.btn_open).setOnClickListener {
+            ShareHelper.openFile(this, file, "application/pdf")
+        }
+        dialog.findViewById<MaterialButton>(R.id.btn_share).setOnClickListener {
+            ShareHelper.shareFile(this, file, "application/pdf", file.name)
+        }
+        dialog.findViewById<MaterialButton>(R.id.btn_save_downloads).setOnClickListener {
+            saveFileToDownloads(file)
+        }
+        dialog.findViewById<MaterialButton>(R.id.btn_close).setOnClickListener {
+            dialog.dismiss()
+        }
+        dialog.show()
     }
 
     private fun showError(e: Exception) {

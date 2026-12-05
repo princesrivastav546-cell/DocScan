@@ -562,6 +562,31 @@ vector<vector<cv::Point>> DocumentDetector::scanPoint(Mat &edged, Mat &image, bo
             iterration++;
             t -= 10;
         }
+        // Coloured-paper fallback (user feedback 2026-12-05): the fixed
+        // threshold above only fires on an absolute brightness step, so a
+        // coloured sheet close in brightness to its background (pale blue
+        // on white, dark blue on dark wood) yields no contour, and the
+        // lowest Canny levels drown in noise. Adaptive threshold reacts
+        // to *local* contrast, so the sheet edge still draws a clean
+        // outline. Runs only when no quad was found on any pass so far,
+        // so white-document detection is untouched (it breaks out above).
+        if (foundSquares.empty())
+        {
+            cv::adaptiveThreshold(temp2, edged, 255, cv::ADAPTIVE_THRESH_GAUSSIAN_C, cv::THRESH_BINARY, 31, 7);
+            cv::morphologyEx(edged, edged, cv::MORPH_CLOSE, morphologyStruct);
+            cv::dilate(edged, edged, dilateStruct);
+            findSquares(edged, width, height, foundSquares, image, drawContours, (weight--));
+            if (foundSquares.size() > 0)
+            {
+                std::sort(foundSquares.begin(), foundSquares.end(), sortByArea);
+                auto firstContour = foundSquares[0];
+                if (std::get<2>(firstContour) < options.expectedOptimalMaxCosine && std::get<1>(firstContour) > (width * height * options.expectedAreaFactor))
+                {
+                    break;
+                }
+            }
+            iterration++;
+        }
     }
     if (foundSquares.size() > 0)
     {

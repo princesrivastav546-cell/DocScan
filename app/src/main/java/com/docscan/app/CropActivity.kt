@@ -15,14 +15,20 @@ import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Manual corner adjustment + perspective-correct crop.
  *
- * Loads the captured/imported image, auto-detects the document quad with the
- * native engine, lets the user drag the corners, pick an enhancement
- * (Original / Enhance / Document) and rotate, then crops with the native
- * engine and saves the page into a document (creating one if needed).
+ * Loads the captured/imported image, lets the user drag the corners, pick an
+ * enhancement (Original / Enhance / Document) and rotate, then crops with the
+ * native engine and saves the page into a document (creating one if needed).
+ *
+ * Edge detection on load runs only for a fresh capture / import. Opening an
+ * already-saved page for editing ("Replacing page N") starts with a
+ * full-page quad as-is — detection never runs by itself there; the user
+ * runs it on demand with "Detect edges" (or "Reset corners"). Rotate still
+ * re-detects, because rotating changes the image and the tap is explicit.
  *
  * Zoom: pinch in/out (1x–6x) with pan and double-tap reset on the corner
  * editor, and the same gestures on the enhancement preview ([ZoomableImageView]).
@@ -98,6 +104,7 @@ class CropActivity : AppCompatActivity() {
         val btnRetake = findViewById<MaterialButton>(R.id.btn_retake)
         val btnRotate = findViewById<MaterialButton>(R.id.btn_rotate)
         val btnResetCorners = findViewById<MaterialButton>(R.id.btn_reset_corners)
+        val btnDetectEdges = findViewById<MaterialButton>(R.id.btn_detect_edges)
         val btnZoom = findViewById<MaterialButton>(R.id.btn_zoom)
         val btnOriginal = findViewById<MaterialButton>(R.id.btn_enh_original)
         val btnEnhance = findViewById<MaterialButton>(R.id.btn_enh_enhance)
@@ -118,6 +125,9 @@ class CropActivity : AppCompatActivity() {
 
         btnRotate.setOnClickListener { rotateAndRedetect(progress) }
         btnResetCorners.setOnClickListener { resetCorners(progress) }
+        // Feedback fix #5a: detection on demand only — the user taps this
+        // to run edge detection; nothing auto-runs it for a saved page.
+        btnDetectEdges.setOnClickListener { detectEdges(progress) }
         btnZoom.setOnClickListener {
             zoomOn = !zoomOn
             btnZoom.isChecked = zoomOn
@@ -178,12 +188,48 @@ class CropActivity : AppCompatActivity() {
             }
             bitmap = bmp
             cornerView.setBitmap(bmp)
-            val quads = withContext(Dispatchers.Default) {
-                runCatching { NativeScanner.scanDocument(bmp) }.getOrDefault(emptyList())
+            // Feedback fix #5a: an already-saved page opened for editing
+            // ("Replacing page N") must NOT auto-run edge detection — it
+            // starts with the full-page quad as-is, and detection runs
+            // only when the user taps "Detect edges" (or "Reset corners").
+            // A fresh capture / import still auto-detects on load.
+            val isEdit = withContext(Dispatchers.IO) { isSavedPageEdit(imagePath) }
+            val quad = if (isEdit) {
+                defaultQuad(bmp)
+            } else {
+                val quads = withContext(Dispatchers.Default) {
+                    runCatching { NativeScanner.scanDocument(bmp) }.getOrDefault(emptyList())
+                }
+                quads.firstOrNull() ?: defaultQuad(bmp)
             }
-            val quad = quads.firstOrNull() ?: defaultQuad(bmp)
             cornerView.setQuad(quad)
             setBusy(false, progress)
+        }
+    }
+
+    /**
+     * True when [imagePath] is a page already saved in a document and now
+     * being edited (Review → preview → CropActivity with that page's file
+     * and its index). Call from Dispatchers.IO: it reads the manifest.
+     *
+     * `replaceIndex >= 0` alone is NOT enough: a fresh retake from the
+     * scanner and a gallery import replacing a page carry the same
+     * replace index, but their images are fresh cache files
+     * (capture_*.jpg / import_*.jpg) that SHOULD auto-detect. Only a
+     * path that is literally one of the document's stored page files
+     * counts as editing an already-captured image.
+     */
+    private fun isSavedPageEdit(imagePath: String): Boolean {
+        val docId = intent.getStringExtra(EXTRA_DOC_ID) ?: return false
+        val replaceIndex = intent.getIntExtra(EXTRA_REPLACE_INDEX, -1)
+        if (replaceIndex < 0) return false
+        val doc = DocumentStore.loadDocument(this, docId) ?: return false
+        val page = doc.pages.getOrNull(replaceIndex) ?: return false
+        return try {
+            File(imagePath).canonicalPath ==
+                DocumentStore.pageFile(this, docId, page.fileName).canonicalPath
+        } catch (e: Exception) {
+            false
         }
     }
 
@@ -272,8 +318,15 @@ class CropActivity : AppCompatActivity() {
         cornerView.visibility = View.VISIBLE
     }
 
-    /** Re-run native detection and put the corners back where they were (U-12). */
-    private fun resetCorners(progress: View) {
+    /**
+     * On-demand edge detection (feedback fix #5a): runs the native
+     * detector on the current bitmap and moves the corners to the
+     * detected quad (full-page quad when nothing is found). This is the
+     * only way detection runs for an already-saved page being edited;
+     * the "Detect edges" button and [resetCorners] both use it, and
+     * [rotateAndRedetect] re-detects after a user-initiated rotate.
+     */
+    private fun detectEdges(progress: View) {
         val bmp = bitmap ?: return
         if (busy) return
         hidePreview()
@@ -285,6 +338,11 @@ class CropActivity : AppCompatActivity() {
             cornerView.setQuad(quads.firstOrNull() ?: defaultQuad(bmp))
             setBusy(false, progress)
         }
+    }
+
+    /** Re-run native detection and put the corners back where they were (U-12). */
+    private fun resetCorners(progress: View) {
+        detectEdges(progress)
     }
     private fun rotateAndRedetect(progress: View) {
         val bmp = bitmap ?: return

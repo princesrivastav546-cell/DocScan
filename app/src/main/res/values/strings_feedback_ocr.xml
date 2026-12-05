@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings for the user-feedback OCR fix (feedback point 7, 2026-12-05):
+  OCR now works fully offline from language data bundled in the APK.
+  Shown when the bundled data cannot be found or copied.
+-->
+<resources>
+    <string name="ocr_language_data_missing">Language data for “%1$s” is missing from the app. Please reinstall DocScan.</string>
+</resources>

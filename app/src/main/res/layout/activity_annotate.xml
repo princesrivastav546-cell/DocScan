@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Annotation editor (user feedback fix #6): doodle + text on a page.
+     Annotations are drawn onto a mutable copy of the page bitmap on Save,
+     so they are baked into the saved page image, not just a preview. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/spacing_large"
+    android:paddingEnd="@dimen/spacing_large"
+    android:paddingBottom="@dimen/spacing_large">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/colorPrimary"
+        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:text="@string/annotate_text_help"
+        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+    <!-- The page, fit to the available space; strokes and text notes are
+         stored in bitmap coordinates so Save can bake them in exactly. -->
+    <com.docscan.app.AnnotateView
+        android:id="@+id/annotate_view"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:layout_weight="1"
+        android:background="@color/card" />
+
+    <!-- Tool row: Pen / Arrow / Rectangle / Text, then Undo and Clear. -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_tool_pen"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_tool_pen"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_tool_arrow"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_tool_arrow"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_tool_rect"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_tool_rect"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_tool_text"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_tool_text"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_undo"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_undo"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_clear"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_clear"
+                android:textSize="@dimen/text_size_button_small" />
+
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Colour swatches are built in code (btn_undo/clear pattern would
+         need a drawable per colour); the row holds them plus the label. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/annotate_color"
+            android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+        <LinearLayout
+            android:id="@+id/color_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_small"
+            android:orientation="horizontal" />
+
+    </LinearLayout>
+
+    <!-- Line width (pen/arrow/rectangle) and text size share one row. -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/annotate_stroke_width"
+                android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_width_thin"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_width_thin"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_width_medium"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_width_medium"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_width_thick"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_width_thick"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_medium"
+                android:text="@string/annotate_text_size"
+                android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_text_small"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_text_small"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_text_medium"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_text_medium"
+                android:textSize="@dimen/text_size_button_small" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_text_large"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/annotate_text_large"
+                android:textSize="@dimen/text_size_button_small" />
+
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Cancel discards (after a confirm when there are annotations);
+         Save bakes the annotations into the page image. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cancel"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/cancel"
+            android:textSize="@dimen/text_size_button_small" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_save"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_small"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/save"
+            android:textSize="@dimen/text_size_button_small" />
+
+    </LinearLayout>
+
+</LinearLayout>

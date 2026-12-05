@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Converter feedback fix (2026-12-05): image switcher strings.
+         Shown when more than one source image is picked — thumbnail strip
+         + prev/next arrows under the preview. -->
+    <string name="convert_image_counter">Image %1$d of %2$d</string>
+    <string name="convert_prev_image">Previous image</string>
+    <string name="convert_next_image">Next image</string>
+    <string name="convert_thumb_desc">Image %1$d</string>
+</resources>

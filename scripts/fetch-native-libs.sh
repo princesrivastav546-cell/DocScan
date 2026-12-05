@@ -29,6 +29,34 @@ CPP_DIR="$ROOT/native/src/main/cpp"
 MARKER="$CPP_DIR/.native-libs-version"
 WANT="$OPENCV_VERSION/$TESS_VERSION"
 
+# --- tessdata (offline OCR) -------------------------------------------------
+# Tesseract language data for offline OCR. The app reads it from APK assets
+# (TessDataManager copies assets/tessdata/*.traineddata into <files>/tesseract
+# on first use). The .traineddata files are binary and cannot go through the
+# text-only push path, so they are fetched here at build time — same pattern
+# as the native libs above (fetched, never committed). Runs before the marker
+# early-exit below so it also runs when the native libs are already cached.
+TESSDATA_DIR="$ROOT/app/src/main/assets/tessdata"
+TESSDATA_URL="https://github.com/tesseract-ocr/tessdata_fast/raw/main"
+fetch_tessdata() { # fetch_tessdata <lang> <sha256>
+    local lang="$1" want_sha="$2"
+    local dest="$TESSDATA_DIR/$lang.traineddata"
+    if [[ -f "$dest" ]] && [[ "$(sha256sum "$dest" | cut -d' ' -f1)" == "$want_sha" ]]; then
+        echo "tessdata $lang already present ($dest)"
+        return 0
+    fi
+    mkdir -p "$TESSDATA_DIR"
+    echo "downloading tessdata $lang ..."
+    curl -fL --retry 3 -sS -o "$dest.part" "$TESSDATA_URL/$lang.traineddata" \
+        || { echo "cannot download $TESSDATA_URL/$lang.traineddata" >&2; return 1; }
+    [[ "$(sha256sum "$dest.part" | cut -d' ' -f1)" == "$want_sha" ]] \
+        || { rm -f "$dest.part"; echo "checksum mismatch for $lang.traineddata" >&2; return 1; }
+    mv "$dest.part" "$dest"
+    echo "installed tessdata $lang into $dest"
+}
+fetch_tessdata eng 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
+fetch_tessdata hin 4c73ffc59d497c186b19d1e90f5d721d678ea6b2e277b719bee4e2af12271825
+
 if [[ -f "$MARKER" && "$(cat "$MARKER")" == "$WANT" && -d "$CPP_DIR/opencv/include" && -d "$CPP_DIR/tesseract/include" ]]; then
     echo "native libs $WANT already installed in $CPP_DIR"
     exit 0

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Annotation tools (user feedback fix #6): doodle + text baked into the page image. -->
+    <string name="annotate">Annotate</string>
+    <string name="annotate_title">Annotate page %1$d</string>
+    <string name="annotate_tool_pen">Pen</string>
+    <string name="annotate_tool_arrow">Arrow</string>
+    <string name="annotate_tool_rect">Rectangle</string>
+    <string name="annotate_tool_text">Text</string>
+    <string name="annotate_undo">Undo</string>
+    <string name="annotate_clear">Clear</string>
+    <string name="annotate_color">Colour</string>
+    <string name="annotate_color_black">Black</string>
+    <string name="annotate_color_white">White</string>
+    <string name="annotate_color_red">Red</string>
+    <string name="annotate_color_blue">Blue</string>
+    <string name="annotate_color_green">Green</string>
+    <string name="annotate_color_yellow">Yellow</string>
+    <string name="annotate_stroke_width">Line width</string>
+    <string name="annotate_width_thin">Thin</string>
+    <string name="annotate_width_medium">Medium</string>
+    <string name="annotate_width_thick">Thick</string>
+    <string name="annotate_text_size">Text size</string>
+    <string name="annotate_text_small">Small</string>
+    <string name="annotate_text_medium">Medium</string>
+    <string name="annotate_text_large">Large</string>
+    <string name="annotate_text_title">Add text</string>
+    <string name="annotate_text_hint">Type your note here</string>
+    <string name="annotate_text_empty">Type some text first</string>
+    <string name="annotate_text_help">Tap the page to place the text. Drag a placed note to move it.</string>
+    <string name="annotate_pick_page">Annotate which page?</string>
+    <string name="annotate_no_pages">This document has no pages to annotate.</string>
+    <string name="annotate_nothing">Nothing to save yet — draw or add text first.</string>
+    <string name="annotate_saving">Saving annotations…</string>
+    <string name="annotate_saved">Annotations saved to page %1$d</string>
+    <string name="annotate_save_failed">Could not save annotations: %1$s</string>
+    <string name="annotate_load_failed">Could not open this page for annotation.</string>
+    <string name="annotate_discard_title">Discard annotations?</string>
+    <string name="annotate_discard_message">Your doodles and notes on this page will be lost.</string>
+    <string name="annotate_discard">Discard</string>
+    <string name="annotate_clear_title">Clear all annotations?</string>
+    <string name="annotate_clear_message">All doodles and notes on this page will be removed.</string>
+</resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Collage editor (Dark Professional redesign): live preview on top,
-     then Photos / Layout / per-cell / Style / Export cards in a
+     then Photos / Layout / Style / per-cell / Export cards in a
      scrollable column, with a fixed Save/Export bar pinned to the
      bottom. The preview ImageView shows the exact bitmap the export
      writes (same renderer, smaller size) — never a mock-up. Every view
@@ -211,117 +211,6 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Per-cell controls: only visible while a filled cell is selected. -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cell_controls"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_medium">
-
-                    <TextView
-                        android:id="@+id/tv_cell_title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_small"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_rotate"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/collage_rotate"
-                            android:textSize="@dimen/text_size_button_small" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_filter"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_small"
-                            android:layout_weight="1"
-                            android:textSize="@dimen/text_size_button_small" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_replace"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_small"
-                            android:layout_weight="1"
-                            android:text="@string/collage_replace"
-                            android:textSize="@dimen/text_size_button_small" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_remove"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_small"
-                            android:layout_weight="1"
-                            android:text="@string/collage_remove"
-                            android:textSize="@dimen/text_size_button_small" />
-
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tv_zoom_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_medium"
-                        android:fontFamily="sans-serif"
-                        android:labelFor="@+id/seek_zoom"
-                        android:text="@string/collage_zoom_crop"
-                        android:textAppearance="?attr/textAppearanceTitleMedium"
-                        android:textColor="@color/text_primary" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <SeekBar
-                            android:id="@+id/seek_zoom"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:max="200"
-                            android:minHeight="48dp" />
-
-                        <TextView
-                            android:id="@+id/tv_zoom_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_small"
-                            android:fontFamily="sans-serif"
-                            android:textColor="@color/text_secondary" />
-
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tv_pan_hint"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/collage_pan_hint"
-                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
             <!-- Style: spacing, border thickness, border colour,
                  background colour. Swatch rows scroll horizontally so
                  all eight colours fit on a 360dp screen. -->
@@ -456,6 +345,149 @@
                             android:orientation="horizontal" />
 
                     </HorizontalScrollView>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Per-cell controls: only visible while a filled cell is selected. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cell_controls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_medium"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_medium">
+
+                    <TextView
+                        android:id="@+id/tv_cell_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_rotate"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="@string/collage_rotate"
+                            android:textSize="@dimen/text_size_button_small"
+                            app:autoSizeMaxTextSize="@dimen/text_size_button_small"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_filter"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:textSize="@dimen/text_size_button_small"
+                            app:autoSizeMaxTextSize="@dimen/text_size_button_small"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_replace"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="@string/collage_replace"
+                            android:textSize="@dimen/text_size_button_small"
+                            app:autoSizeMaxTextSize="@dimen/text_size_button_small"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_remove"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="@string/collage_remove"
+                            android:textSize="@dimen/text_size_button_small"
+                            app:autoSizeMaxTextSize="@dimen/text_size_button_small"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_zoom_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:fontFamily="sans-serif"
+                        android:labelFor="@+id/seek_zoom"
+                        android:text="@string/collage_zoom_crop"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        android:textColor="@color/text_primary" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <SeekBar
+                            android:id="@+id/seek_zoom"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="200"
+                            android:minHeight="48dp" />
+
+                        <TextView
+                            android:id="@+id/tv_zoom_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_small"
+                            android:fontFamily="sans-serif"
+                            android:textColor="@color/text_secondary" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_pan_hint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/collage_pinch_hint"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
                 </LinearLayout>
 
