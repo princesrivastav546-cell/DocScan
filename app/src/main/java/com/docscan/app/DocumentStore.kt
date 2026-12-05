@@ -37,6 +37,22 @@ object DocumentStore {
     private const val ROOT = "scans"
     private const val MANIFEST = "manifest.json"
 
+    /**
+     * Monotonic mutation counter, bumped on every write (create, page add /
+     * replace / delete / move, rename, favourite, folder, trash, restore,
+     * permanent delete). List screens compare it with the version they last
+     * loaded and skip re-reading the manifests when nothing changed, so a
+     * tab switch never re-reads documents or re-requests thumbnails for
+     * unchanged data.
+     */
+    @Volatile
+    var version = 0L
+        private set
+
+    private fun bumpVersion() {
+        version++
+    }
+
     fun rootDir(context: Context): File = File(context.filesDir, ROOT).also { it.mkdirs() }
 
     fun docDir(context: Context, docId: String): File = File(rootDir(context), docId)
@@ -95,6 +111,7 @@ object DocumentStore {
             tmp.copyTo(File(dir, MANIFEST), overwrite = true)
             tmp.delete()
         }
+        bumpVersion()
     }
 
     fun defaultName(): String =
@@ -246,6 +263,7 @@ object DocumentStore {
     /** Permanently delete a document and all its pages. Cannot be undone. */
     fun deleteDocument(context: Context, docId: String) {
         docDir(context, docId).deleteRecursively()
+        bumpVersion()
     }
 
     /** Total on-disk size of all trashed documents (shown in Settings). */

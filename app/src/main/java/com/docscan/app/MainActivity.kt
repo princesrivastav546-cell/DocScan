@@ -1,263 +1,127 @@
 package com.docscan.app
 
-import android.app.Activity
 import android.os.Bundle
-import android.view.View
-import android.widget.EditText
-import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.button.MaterialButton
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileOutputStream
+import com.google.android.material.bottomnavigation.BottomNavigationView
 
 /**
- * Home screen: big Scan button, Import from gallery, and the list of recent
- * documents (newest first). Tap a document to review its pages; long-press
- * to rename or delete it.
+ * Single host activity for all four tabs (Home / Documents / Tools /
+ * Settings). Each tab is a [androidx.fragment.app.Fragment] added ONCE in
+ * [onCreate] and then shown/hidden on tab switches — never replaced,
+ * never re-inflated.
+ *
+ * This replaces the old one-activity-per-tab design, where every tab tap
+ * ran startActivity (a whole new activity + a freshly inflated nav bar per
+ * tab), every tab switch re-ran onResume reloads, and Back walked the
+ * activity back stack like the pages of a book. Now:
+ * - the bottom nav bar lives in this activity's layout and is created once;
+ * - a tab switch is a show/hide transaction: no new activity, no
+ *   re-inflation, no data reload (fragments reload only when
+ *   [DocumentStore.version] changed);
+ * - Back from Documents/Tools/Settings returns to Home; Back on Home
+ *   exits the app — it never steps through previously visited tabs.
+ * Detail screens (Scanner / Crop / Review / Convert / PDF tools / Batch)
+ * stay separate activities on top of this one and return with finish().
  */
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var recycler: RecyclerView
-    private lateinit var emptyState: View
-    private lateinit var adapter: DocListAdapter
-
-    private val importLauncher = registerForActivityResult(
-        ActivityResultContracts.GetContent(),
-    ) { uri ->
-        if (uri == null) return@registerForActivityResult
-        lifecycleScope.launch {
-            val file = withContext(Dispatchers.IO) {
-                try {
-                    val out = File(cacheDir, "import_${System.currentTimeMillis()}.jpg")
-                    contentResolver.openInputStream(uri)?.use { input ->
-                        FileOutputStream(out).use { output -> input.copyTo(output) }
-                    }
-                    out
-                } catch (e: Exception) {
-                    null
-                }
-            }
-            if (file == null || !file.exists()) {
-                Toast.makeText(this@MainActivity, R.string.error_import_failed, Toast.LENGTH_LONG).show()
-                return@launch
-            }
-            cropLauncher.launch(CropActivity.intent(this@MainActivity, file.absolutePath))
-        }
+    companion object {
+        private const val TAG_HOME = "tab_home"
+        private const val TAG_DOCUMENTS = "tab_documents"
+        private const val TAG_TOOLS = "tab_tools"
+        private const val TAG_SETTINGS = "tab_settings"
+        private const val KEY_TAB = "current_tab"
     }
 
-    private val cropLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val docId = result.data?.getStringExtra(CropActivity.EXTRA_RESULT_DOC_ID)
-            if (docId != null) startActivity(ReviewActivity.intent(this, docId))
-        }
-    }
+    private var currentTab = R.id.nav_home
+    private lateinit var navView: BottomNavigationView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         setSupportActionBar(findViewById(R.id.toolbar))
-        title = getString(R.string.app_name)
 
-        recycler = findViewById(R.id.doc_list)
-        emptyState = findViewById(R.id.empty_state)
-        recycler.layoutManager = LinearLayoutManager(this)
-        adapter = DocListAdapter(false,
-            onOpen = { doc -> startActivity(ReviewActivity.intent(this@MainActivity, doc.id)) },
-            onLongPress = { doc -> showDocMenu(doc) },
-        )
-        recycler.adapter = adapter
+        val fm = supportFragmentManager
+        if (savedInstanceState == null) {
+            // First launch: add all four tabs once, show only Home.
+            val home = HomeFragment()
+            val documents = DocumentsFragment()
+            val tools = ToolsFragment()
+            val settings = SettingsFragment()
+            fm.beginTransaction()
+                .add(R.id.fragment_container, home, TAG_HOME)
+                .add(R.id.fragment_container, documents, TAG_DOCUMENTS)
+                .add(R.id.fragment_container, tools, TAG_TOOLS)
+                .add(R.id.fragment_container, settings, TAG_SETTINGS)
+                .hide(documents)
+                .hide(tools)
+                .hide(settings)
+                .commit()
+            currentTab = R.id.nav_home
+        } else {
+            // Rotation / process restore: FragmentManager already restored
+            // the fragments and their shown/hidden state; just recover
+            // which tab was visible.
+            currentTab = savedInstanceState.getInt(KEY_TAB, R.id.nav_home)
+        }
+        title = titleFor(currentTab)
 
-        findViewById<MaterialButton>(R.id.btn_scan).setOnClickListener {
-            startActivity(ScannerActivity.intent(this))
+        navView = findViewById(R.id.bottom_nav)
+        // Set the selection before attaching the listener so this does not
+        // fire a (harmless but pointless) tab switch on launch/restore.
+        navView.selectedItemId = currentTab
+        navView.setOnItemSelectedListener { item ->
+            if (item.itemId == currentTab) return@setOnItemSelectedListener true
+            showTab(item.itemId)
+            true
         }
-        findViewById<MaterialButton>(R.id.btn_import).setOnClickListener {
-            importLauncher.launch("image/*")
-        }
-        findViewById<MaterialButton>(R.id.btn_convert).setOnClickListener {
-            startActivity(ConvertActivity.intent(this))
-        }
-        findViewById<MaterialButton>(R.id.btn_pdf_tools).setOnClickListener {
-            startActivity(PdfToolsActivity.intent(this))
-        }
-        NavHelper.bind(this, findViewById(R.id.bottom_nav), R.id.nav_home)
-    }
 
-    override fun onResume() {
-        super.onResume()
-        reload()
-    }
-
-    private fun reload() {
-        lifecycleScope.launch {
-            val items = withContext(Dispatchers.IO) {
-                DocumentStore.listDocuments(this@MainActivity).map { doc ->
-                    val first = doc.pages.firstOrNull()
-                    val thumbFile = first?.let {
-                        DocumentStore.pageFile(this@MainActivity, doc.id, it.fileName)
-                    }
-                    DocItem(doc, thumbFile)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (currentTab != R.id.nav_home) {
+                    showTab(R.id.nav_home)
+                } else {
+                    // Home is the root: let the press finish the activity
+                    // (exit the app) instead of stepping through tabs.
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
                 }
             }
-            adapter.submitList(items)
-            if (items.isEmpty()) {
-                EmptyState.show(
-                    emptyState,
-                    getString(R.string.empty_docs_title),
-                    getString(R.string.empty_docs_message),
-                )
-            } else {
-                EmptyState.hide(emptyState)
-            }
-        }
+        })
     }
 
-    private fun showDocMenu(doc: ScannedDocument) {
-        val options = arrayOf(
-            getString(R.string.rename),
-            getString(R.string.export_pdf),
-            getString(R.string.share),
-            if (doc.favorite) getString(R.string.unfavorite) else getString(R.string.favorite),
-            getString(R.string.move_to_folder),
-            getString(R.string.delete),
-        )
-        AlertDialog.Builder(this)
-            .setTitle(doc.name)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> showRename(doc)
-                    1 -> startActivity(PdfExportActivity.intent(this, doc.id))
-                    2 -> shareAsPdf(doc)
-                    3 -> toggleFavorite(doc)
-                    4 -> showMoveToFolder(doc)
-                    5 -> confirmTrash(doc)
-                }
-            }
-            .show()
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_TAB, currentTab)
     }
 
-    private fun toggleFavorite(doc: ScannedDocument) {
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                DocumentStore.setFavorite(this@MainActivity, doc, !doc.favorite)
-            }
-            reload()
-        }
+    /** Show [tabId] by showing its fragment and hiding the current one. */
+    private fun showTab(tabId: Int) {
+        if (tabId == currentTab) return
+        val fm = supportFragmentManager
+        val toShow = fm.findFragmentByTag(tagFor(tabId)) ?: return
+        val toHide = fm.findFragmentByTag(tagFor(currentTab)) ?: return
+        fm.beginTransaction().hide(toHide).show(toShow).commit()
+        currentTab = tabId
+        title = titleFor(tabId)
+        // Re-selecting the tapped item is a no-op for the listener: the
+        // guard at its top returns early because it already equals
+        // currentTab, so this cannot recurse or double-switch.
+        navView.selectedItemId = tabId
     }
 
-    private fun showMoveToFolder(doc: ScannedDocument) {
-        lifecycleScope.launch {
-            val folders = withContext(Dispatchers.IO) {
-                DocumentStore.listFolders(this@MainActivity)
-            }
-            val items = (folders + getString(R.string.new_folder)).toTypedArray()
-            AlertDialog.Builder(this@MainActivity)
-                .setTitle(R.string.move_to_folder)
-                .setItems(items) { _, which ->
-                    if (which < folders.size) {
-                        moveToFolder(doc, folders[which])
-                    } else {
-                        val input = EditText(this@MainActivity)
-                        AlertDialog.Builder(this@MainActivity)
-                            .setTitle(R.string.new_folder)
-                            .setView(input)
-                            .setPositiveButton(R.string.save) { _, _ ->
-                                val name = input.text.toString().trim()
-                                if (name.isNotEmpty()) moveToFolder(doc, name)
-                            }
-                            .setNegativeButton(R.string.cancel, null)
-                            .show()
-                    }
-                }
-                .show()
-        }
+    private fun tagFor(tabId: Int): String = when (tabId) {
+        R.id.nav_documents -> TAG_DOCUMENTS
+        R.id.nav_tools -> TAG_TOOLS
+        R.id.nav_settings -> TAG_SETTINGS
+        else -> TAG_HOME
     }
 
-    private fun moveToFolder(doc: ScannedDocument, folder: String) {
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                DocumentStore.moveToFolder(this@MainActivity, doc, folder)
-            }
-            reload()
-        }
-    }
-
-    private fun shareAsPdf(doc: ScannedDocument) {
-        val progress = ProgressDialog.show(
-            this, getString(R.string.share), getString(R.string.pdf_creating),
-        )
-        lifecycleScope.launch {
-            try {
-                val file = withContext(Dispatchers.IO) {
-                    val out = DocumentStore.uniqueExportFile(this@MainActivity, doc.name, "pdf")
-                    val pages = doc.pages.map { DocumentStore.pageFile(this@MainActivity, doc.id, it.fileName) }
-                    PdfTools.imagesToPdf(
-                        this@MainActivity, pages, out,
-                        PdfOptions(
-                            pageSize = Settings.pdfPageSize(this@MainActivity),
-                            landscape = Settings.pdfLandscape(this@MainActivity),
-                            marginPt = Settings.pdfMarginPt(this@MainActivity),
-                            jpegQuality = Settings.jpegQuality(this@MainActivity),
-                        ),
-                    )
-                    out
-                }
-                progress.dismiss()
-                ShareHelper.shareFile(this@MainActivity, file, "application/pdf", doc.name)
-            } catch (e: Exception) {
-                progress.dismiss()
-                Toast.makeText(
-                    this@MainActivity,
-                    getString(R.string.error_pdf_failed, e.message ?: ""),
-                    Toast.LENGTH_LONG,
-                ).show()
-            }
-        }
-    }
-
-    private fun showRename(doc: ScannedDocument) {
-        val input = EditText(this).apply { setText(doc.name) }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.rename)
-            .setView(input)
-            .setPositiveButton(R.string.save) { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isNotEmpty()) {
-                    lifecycleScope.launch {
-                        withContext(Dispatchers.IO) {
-                            DocumentStore.renameDocument(this@MainActivity, doc, name)
-                        }
-                        reload()
-                    }
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun confirmTrash(doc: ScannedDocument) {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.delete_doc_title)
-            .setMessage(getString(R.string.delete_doc_message, doc.name))
-            .setPositiveButton(R.string.delete) { _, _ ->
-                lifecycleScope.launch {
-                    withContext(Dispatchers.IO) {
-                        DocumentStore.trashDocument(this@MainActivity, doc)
-                    }
-                    Toast.makeText(this@MainActivity, R.string.moved_to_trash, Toast.LENGTH_SHORT).show()
-                    reload()
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+    private fun titleFor(tabId: Int): String = when (tabId) {
+        R.id.nav_documents -> getString(R.string.documents_title)
+        R.id.nav_tools -> getString(R.string.tools_title)
+        R.id.nav_settings -> getString(R.string.settings_title)
+        else -> getString(R.string.app_name)
     }
 }

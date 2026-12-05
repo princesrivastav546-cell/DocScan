@@ -1,0 +1,456 @@
+package com.docscan.app
+
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Documents tab: search, folders, favorites, trash, grid/list views.
+ * Every action is real — rename, favorite, move to folder, export as PDF,
+ * share, move to trash, restore, delete permanently, empty trash.
+ *
+ * Search is debounced (~300 ms) and the list uses DiffUtil + Coil thumbnails,
+ * so typing a query or returning to this tab no longer re-reads every
+ * manifest and re-decodes every thumbnail (U-17, P-01, P-02).
+ *
+ * Hosted by [MainActivity]; the fragment instance is added once and
+ * shown/hidden, never recreated on tab switches. The list reloads only when
+ * [DocumentStore.version] changed since the last load, so a tab switch
+ * never re-reads the manifests for unchanged data.
+ */
+class DocumentsFragment : Fragment() {
+
+    private enum class Filter { ALL, FAVORITES, TRASH, FOLDER }
+
+    private lateinit var recycler: RecyclerView
+    private lateinit var emptyState: View
+    private lateinit var chipGroup: ChipGroup
+    private lateinit var btnEmptyTrash: MaterialButton
+
+    private var filter = Filter.ALL
+    private var folderName = ""
+    private var query = ""
+    private var grid = false
+
+    private lateinit var adapter: DocListAdapter
+    private var currentItems: List<DocItem> = emptyList()
+    private var searchJob: Job? = null
+    private var lastChips: Triple<List<String>, Filter, String>? = null
+
+    /** [DocumentStore.version] the list was last loaded at (-1 = never). */
+    private var lastLoadedVersion = -1L
+    /** Version a load currently in flight started at (null = no load running). */
+    private var loadingVersion: Long? = null
+    /** Monotonic load id; only the newest load may submit its results. */
+    private var loadGen = 0
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View = inflater.inflate(R.layout.fragment_documents, container, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        grid = Settings.gridView(requireContext())
+
+        recycler = view.findViewById(R.id.doc_list)
+        emptyState = view.findViewById(R.id.empty_state)
+        chipGroup = view.findViewById(R.id.folder_chips)
+        btnEmptyTrash = view.findViewById(R.id.btn_empty_trash)
+
+        view.findViewById<EditText>(R.id.search_box).addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                query = s?.toString() ?: ""
+                // Debounce: only reload once the user stops typing.
+                searchJob?.cancel()
+                searchJob = viewLifecycleOwner.lifecycleScope.launch {
+                    delay(300)
+                    reload()
+                }
+            }
+        })
+
+        view.findViewById<MaterialButton>(R.id.btn_view_toggle).setOnClickListener { v ->
+            grid = !grid
+            Settings.setGridView(requireContext(), grid)
+            (v as MaterialButton).text =
+                getString(if (grid) R.string.view_list else R.string.view_grid)
+            applyLayoutManager()
+            setAdapter()
+        }
+        view.findViewById<MaterialButton>(R.id.btn_view_toggle).text =
+            getString(if (grid) R.string.view_list else R.string.view_grid)
+        applyLayoutManager()
+        setAdapter()
+
+        btnEmptyTrash.setOnClickListener { confirmEmptyTrash() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reloadIfDirty()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden) reloadIfDirty()
+    }
+
+    /** Reload only when the store changed since the last load. */
+    private fun reloadIfDirty() {
+        if (!::adapter.isInitialized) return
+        if (DocumentStore.version == lastLoadedVersion) return
+        // A load for exactly this version is already running: its results
+        // are fresh, so don't start a second one.
+        if (loadingVersion == DocumentStore.version) return
+        reload()
+    }
+
+    private fun applyLayoutManager() {
+        recycler.layoutManager =
+            if (grid) GridLayoutManager(requireContext(), 2) else LinearLayoutManager(requireContext())
+    }
+
+    /**
+     * (Re)creates the adapter for the current grid/list mode and submits the
+     * last loaded items. Thumbnails are not re-decoded on a toggle: Coil
+     * serves them from its memory cache (U-19).
+     */
+    private fun setAdapter() {
+        adapter = DocListAdapter(grid,
+            onOpen = { doc ->
+                if (filter == Filter.TRASH) showDocMenu(doc)
+                else startActivity(ReviewActivity.intent(requireActivity(), doc.id))
+            },
+            onLongPress = { doc -> showDocMenu(doc) },
+        )
+        recycler.adapter = adapter
+        adapter.submitList(currentItems)
+    }
+
+    private fun reload() {
+        val gen = ++loadGen
+        val loadVersion = DocumentStore.version
+        loadingVersion = loadVersion
+        val ctx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val (items, folders) = withContext(Dispatchers.IO) {
+                    val base = when (filter) {
+                        Filter.ALL -> DocumentStore.listDocuments(ctx)
+                        Filter.FAVORITES -> DocumentStore.listFavorites(ctx)
+                        Filter.TRASH -> DocumentStore.listTrashed(ctx)
+                        Filter.FOLDER -> DocumentStore.listDocuments(ctx)
+                            .filter { it.folder == folderName }
+                    }
+                    val q = query.trim().lowercase()
+                    val filtered = if (q.isEmpty()) base else base.filter { it.name.lowercase().contains(q) }
+                    val items = filtered.map { doc ->
+                        val first = doc.pages.firstOrNull()
+                        val thumbFile = first?.let {
+                            DocumentStore.pageFile(ctx, doc.id, it.fileName)
+                        }
+                        DocItem(doc, thumbFile)
+                    }
+                    items to DocumentStore.listFolders(ctx)
+                }
+                // Only the newest load submits: an older one finishing
+                // after a newer one must not overwrite fresher data.
+                if (!isAdded || gen != loadGen) return@launch
+                // Stamp the version this load actually read, not the
+                // current one: a mutation during the read leaves the
+                // version behind, so the next check reloads again.
+                lastLoadedVersion = loadVersion
+                currentItems = items
+                adapter.submitList(items)
+                // Chips only rebuild when the folder list or the selection changed.
+                val chipsState = Triple(folders, filter, folderName)
+                if (chipsState != lastChips) {
+                    lastChips = chipsState
+                    buildChips(folders)
+                }
+                btnEmptyTrash.visibility =
+                    if (filter == Filter.TRASH && items.isNotEmpty()) View.VISIBLE else View.GONE
+                if (items.isEmpty()) {
+                    val (title, message) = when {
+                        filter == Filter.TRASH -> getString(R.string.empty_trash_title) to
+                            getString(R.string.empty_trash_message)
+                        query.isNotBlank() -> getString(R.string.no_results) to ""
+                        else -> getString(R.string.empty_docs_title) to
+                            getString(R.string.empty_docs_message)
+                    }
+                    EmptyState.show(emptyState, title, message)
+                } else {
+                    EmptyState.hide(emptyState)
+                }
+            } finally {
+                if (gen == loadGen) loadingVersion = null
+            }
+        }
+    }
+
+    private fun buildChips(folders: List<String>) {
+        chipGroup.removeAllViews()
+        fun addChip(label: String, selected: Boolean, onClick: () -> Unit) {
+            val chip = Chip(requireContext()).apply {
+                text = label
+                isCheckable = true
+                isChecked = selected
+                setOnClickListener { onClick() }
+            }
+            chipGroup.addView(chip)
+        }
+        addChip(getString(R.string.filter_all), filter == Filter.ALL) {
+            filter = Filter.ALL
+            reload()
+        }
+        addChip(getString(R.string.filter_favorites), filter == Filter.FAVORITES) {
+            filter = Filter.FAVORITES
+            reload()
+        }
+        folders.forEach { folder ->
+            addChip(folder, filter == Filter.FOLDER && folderName == folder) {
+                filter = Filter.FOLDER
+                folderName = folder
+                reload()
+            }
+        }
+        addChip(getString(R.string.filter_trash), filter == Filter.TRASH) {
+            filter = Filter.TRASH
+            reload()
+        }
+    }
+
+    /** Empty trash (U-34): confirmed, permanent, and never automatic. */
+    private fun confirmEmptyTrash() {
+        val ctx = requireContext()
+        val count = currentItems.size
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.empty_trash_title_confirm)
+            .setMessage(getString(R.string.empty_trash_confirm_message, count))
+            .setPositiveButton(R.string.delete_permanently) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        DocumentStore.deleteAllTrashed(ctx.applicationContext)
+                    }
+                    Toast.makeText(ctx, R.string.trash_emptied, Toast.LENGTH_SHORT).show()
+                    reload()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showDocMenu(doc: ScannedDocument) {
+        val ctx = requireContext()
+        if (filter == Filter.TRASH) {
+            AlertDialog.Builder(ctx)
+                .setTitle(doc.name)
+                .setItems(arrayOf(getString(R.string.restore), getString(R.string.delete_permanently))) { _, which ->
+                    if (which == 0) {
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            withContext(Dispatchers.IO) {
+                                DocumentStore.restoreDocument(ctx.applicationContext, doc)
+                            }
+                            Toast.makeText(ctx, R.string.restored, Toast.LENGTH_SHORT).show()
+                            reload()
+                        }
+                    } else {
+                        confirmPermanentDelete(doc)
+                    }
+                }
+                .show()
+            return
+        }
+        val options = arrayOf(
+            getString(R.string.rename),
+            getString(R.string.export_pdf),
+            getString(R.string.share),
+            if (doc.favorite) getString(R.string.unfavorite) else getString(R.string.favorite),
+            getString(R.string.move_to_folder),
+            getString(R.string.delete),
+        )
+        AlertDialog.Builder(ctx)
+            .setTitle(doc.name)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showRename(doc)
+                    1 -> startActivity(PdfExportActivity.intent(requireActivity(), doc.id))
+                    2 -> shareAsPdf(doc)
+                    3 -> toggleFavorite(doc)
+                    4 -> showMoveToFolder(doc)
+                    5 -> confirmTrash(doc)
+                }
+            }
+            .show()
+    }
+
+    private fun showRename(doc: ScannedDocument) {
+        val ctx = requireContext()
+        val input = EditText(ctx).apply { setText(doc.name) }
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.rename)
+            .setView(input)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotEmpty()) {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        withContext(Dispatchers.IO) {
+                            DocumentStore.renameDocument(ctx.applicationContext, doc, name)
+                        }
+                        reload()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun toggleFavorite(doc: ScannedDocument) {
+        val ctx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                DocumentStore.setFavorite(ctx, doc, !doc.favorite)
+            }
+            reload()
+        }
+    }
+
+    private fun showMoveToFolder(doc: ScannedDocument) {
+        val ctx = requireContext()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val folders = withContext(Dispatchers.IO) {
+                DocumentStore.listFolders(ctx.applicationContext)
+            }
+            if (!isAdded) return@launch
+            val items = (folders + getString(R.string.new_folder)).toTypedArray()
+            AlertDialog.Builder(ctx)
+                .setTitle(R.string.move_to_folder)
+                .setItems(items) { _, which ->
+                    if (which < folders.size) {
+                        moveToFolder(doc, folders[which])
+                    } else {
+                        showNewFolder(doc)
+                    }
+                }
+                .show()
+        }
+    }
+
+    private fun showNewFolder(doc: ScannedDocument) {
+        val ctx = requireContext()
+        val input = EditText(ctx)
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.new_folder)
+            .setView(input)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotEmpty()) moveToFolder(doc, name)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun moveToFolder(doc: ScannedDocument, folder: String) {
+        val ctx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                DocumentStore.moveToFolder(ctx, doc, folder)
+            }
+            reload()
+        }
+    }
+
+    private fun confirmPermanentDelete(doc: ScannedDocument) {
+        val ctx = requireContext()
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.delete_permanent_title)
+            .setMessage(getString(R.string.delete_permanent_message, doc.name))
+            .setPositiveButton(R.string.delete_permanently) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        DocumentStore.deleteDocument(ctx.applicationContext, doc.id)
+                    }
+                    Toast.makeText(ctx, R.string.deleted_forever, Toast.LENGTH_SHORT).show()
+                    reload()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmTrash(doc: ScannedDocument) {
+        val ctx = requireContext()
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.delete_doc_title)
+            .setMessage(getString(R.string.delete_doc_message, doc.name))
+            .setPositiveButton(R.string.delete) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        DocumentStore.trashDocument(ctx.applicationContext, doc)
+                    }
+                    Toast.makeText(ctx, R.string.moved_to_trash, Toast.LENGTH_SHORT).show()
+                    reload()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun shareAsPdf(doc: ScannedDocument) {
+        val ctx = requireContext()
+        val progress = ProgressDialog.show(
+            ctx, getString(R.string.share), getString(R.string.pdf_creating),
+        )
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val appCtx = ctx.applicationContext
+                    val out = DocumentStore.uniqueExportFile(appCtx, doc.name, "pdf")
+                    val pages = doc.pages.map { DocumentStore.pageFile(appCtx, doc.id, it.fileName) }
+                    PdfTools.imagesToPdf(
+                        appCtx, pages, out,
+                        PdfOptions(
+                            pageSize = Settings.pdfPageSize(appCtx),
+                            landscape = Settings.pdfLandscape(appCtx),
+                            marginPt = Settings.pdfMarginPt(appCtx),
+                            jpegQuality = Settings.jpegQuality(appCtx),
+                        ),
+                    )
+                    out
+                }
+                progress.dismiss()
+                ShareHelper.shareFile(ctx, file, "application/pdf", doc.name)
+            } catch (e: Exception) {
+                progress.dismiss()
+                Toast.makeText(
+                    ctx,
+                    getString(R.string.error_pdf_failed, e.message ?: ""),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
+}

@@ -65,6 +65,23 @@ class ConvertActivity : AppCompatActivity() {
 
     private val sources = mutableListOf<File>()
     private var busy = false
+    /**
+     * Bitmaps currently shown in img_preview. The ImageView is shared by
+     * the source thumbnail and the convert preview; each setter recycles
+     * the bitmap it replaces (and the other one, which is no longer
+     * displayed), and onDestroy frees whichever is showing — a replaced
+     * preview used to stay allocated, up to ~2000px, on every tap.
+     */
+    private var sourceThumb: Bitmap? = null
+    private var previewBitmap: Bitmap? = null
+
+    override fun onDestroy() {
+        super.onDestroy()
+        sourceThumb?.recycle()
+        sourceThumb = null
+        previewBitmap?.recycle()
+        previewBitmap = null
+    }
 
     private val pickImagesLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
@@ -208,6 +225,12 @@ class ConvertActivity : AppCompatActivity() {
             val thumb = first?.let {
                 withContext(Dispatchers.IO) { Bitmaps.decodeThumbnail(it, 600) }
             }
+            // The preview ImageView is shared with preview(): free both
+            // previously shown bitmaps before showing the new thumbnail.
+            previewBitmap?.recycle()
+            previewBitmap = null
+            sourceThumb?.recycle()
+            sourceThumb = thumb
             findViewById<ImageView>(R.id.img_preview).setImageBitmap(thumb)
         }
     }
@@ -378,10 +401,18 @@ class ConvertActivity : AppCompatActivity() {
                         "${bmp.width}×${bmp.height}",
                         FormatUtils.formatSize(bytes.size.toLong()) + " · q$usedQ",
                     )
+                    // Preview only: cap the longest edge at 600px. The old
+                    // code kept 50% of a up-to-4000px bitmap (~2000px) in
+                    // the ImageView and never recycled it on the next
+                    // preview — a memory burst on every tap.
+                    val scale = minOf(
+                        1f,
+                        600f / maxOf(bmp.width, bmp.height).toFloat(),
+                    )
                     val previewBmp = Bitmap.createScaledBitmap(
                         bmp,
-                        (bmp.width * 0.5f).toInt().coerceAtLeast(1),
-                        (bmp.height * 0.5f).toInt().coerceAtLeast(1),
+                        (bmp.width * scale).toInt().coerceAtLeast(1),
+                        (bmp.height * scale).toInt().coerceAtLeast(1),
                         true,
                     )
                     bmp.recycle()
@@ -392,6 +423,12 @@ class ConvertActivity : AppCompatActivity() {
                     return@launch
                 }
                 findViewById<TextView>(R.id.tv_preview_info).text = info
+                // Free the previously shown bitmaps (source thumb is no
+                // longer displayed once a convert preview is shown).
+                sourceThumb?.recycle()
+                sourceThumb = null
+                previewBitmap?.recycle()
+                previewBitmap = thumb
                 findViewById<ImageView>(R.id.img_preview).setImageBitmap(thumb)
             } catch (e: Exception) {
                 Toast.makeText(

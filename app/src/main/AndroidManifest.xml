@@ -10,8 +10,12 @@
         android:allowBackup="true"
         android:label="@string/app_name"
         android:theme="@style/Theme.DocScan">
+        <!-- Single host activity for all four tabs (Home / Documents /
+             Tools / Settings are fragments inside it). singleTop so no
+             second MainActivity can ever be created on top of it. -->
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTop"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -28,15 +32,6 @@
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
             android:name=".ReviewActivity"
-            android:exported="false" />
-        <activity
-            android:name=".DocumentsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ToolsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".SettingsActivity"
             android:exported="false" />
         <activity
             android:name=".ConvertActivity"
