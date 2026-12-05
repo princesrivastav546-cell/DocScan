@@ -105,14 +105,19 @@ class CollageActivity : AppCompatActivity() {
         private const val KEY_FORMAT_ID = "collage_format_id"
         private const val KEY_QUALITY = "collage_quality"
         private const val KEY_OUTFILE = "collage_outfile"
+    }
 
-        /** Colour choices for borders and background. */
-        private val SWATCH_COLORS = listOf(
+    /** Colour choices for borders and background. The two brand entries
+     *  resolve from the theme tokens (primary / success); the rest are
+     *  generic content colours the user picks for their collage. Lazy:
+     *  the tokens need a Context, so they resolve on first use. */
+    private val SWATCH_COLORS: List<Int> by lazy {
+        listOf(
             Color.WHITE,
             Color.BLACK,
             Color.rgb(0x9E, 0x9E, 0x9E),
-            Color.rgb(0x15, 0x65, 0xC0),
-            Color.rgb(0x00, 0x89, 0x7B),
+            ContextCompat.getColor(this, R.color.primary),
+            ContextCompat.getColor(this, R.color.success),
             Color.rgb(0xC6, 0x28, 0x28),
             Color.rgb(0xF9, 0xA8, 0x25),
             Color.rgb(0x2E, 0x7D, 0x32),

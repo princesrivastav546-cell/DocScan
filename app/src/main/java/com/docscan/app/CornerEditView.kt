@@ -161,7 +161,10 @@ class CornerEditView @JvmOverloads constructor(
         setShadowLayer(6f, 0f, 0f, Color.BLACK)
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(60, 21, 101, 192)
+        // Semi-transparent primary fill inside the quad (was hardcoded
+        // old-blue #1565C0 at alpha 60 — now the theme primary).
+        val primary = context.getColor(R.color.primary)
+        color = Color.argb(60, Color.red(primary), Color.green(primary), Color.blue(primary))
         style = Paint.Style.FILL
     }
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -170,7 +173,8 @@ class CornerEditView @JvmOverloads constructor(
         setShadowLayer(6f, 0f, 0f, Color.BLACK)
     }
     private val handleRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(21, 101, 192)
+        // Ring around the corner handles (was hardcoded old-blue #1565C0).
+        color = context.getColor(R.color.primary)
         style = Paint.Style.STROKE
         strokeWidth = 3f * resources.displayMetrics.density
     }

@@ -534,7 +534,7 @@ class AnnotateActivity : AppCompatActivity() {
     }
 
     /**
-     * Mark one button in a group as selected (filled primary, white
+     * Mark one button in a group as selected (filled primary, on-primary
      * text) and restore the others to their default outlined look.
      * Defaults are captured from the first button the first time, so
      * the dark theme's own colours are kept, not guessed.
@@ -551,7 +551,7 @@ class AnnotateActivity : AppCompatActivity() {
         for (button in group) {
             if (button == selected) {
                 button.backgroundTintList = ColorStateList.valueOf(primary)
-                button.setTextColor(Color.WHITE)
+                button.setTextColor(ContextCompat.getColor(this, R.color.on_primary))
             } else {
                 button.backgroundTintList = defaultButtonTint
                 defaultTextColors?.let { button.setTextColor(it) }
@@ -595,7 +595,7 @@ class AnnotateActivity : AppCompatActivity() {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(color)
-                    setStroke(dp(2), Color.parseColor("#8A94A6"))
+                    setStroke(dp(2), ContextCompat.getColor(this@AnnotateActivity, R.color.border))
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
                     marginStart = dp(4)

@@ -260,9 +260,11 @@ class ScannerActivity : AppCompatActivity() {
         captureProgress = findViewById(R.id.capture_progress)
         previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
         cropView.scaleType = PreviewView.ScaleType.FIT_CENTER
-        // Detection quad in the design-system teal (CropView draws its
-        // quad — and the auto-scan progress fill — in this colour).
-        cropView.colors = listOf(0xFF20C9B0.toInt())
+        // Detection quad in the design-system success colour (CropView draws
+        // its quad — and the auto-scan progress fill — in this colour).
+        // Resolved from the theme token so it stays visible on the
+        // always-black camera preview in both themes.
+        cropView.colors = listOf(ContextCompat.getColor(this, R.color.success))
         analysisExecutor = Executors.newSingleThreadExecutor()
         // The hint follows the live detection state (U-07).
         cropView.onScanStateChanged = { quadFound, progress ->
