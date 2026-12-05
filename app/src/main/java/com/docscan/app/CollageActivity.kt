@@ -396,7 +396,7 @@ class CollageActivity : AppCompatActivity() {
                     pinchActive = true
                     pinchUsed = true
                     // Keep the ScrollView from stealing the gesture.
-                    previewView.requestDisallowInterceptTouchEvent(true)
+                    previewView.parent?.requestDisallowInterceptTouchEvent(true)
                     return true
                 }
 
@@ -428,7 +428,7 @@ class CollageActivity : AppCompatActivity() {
                     pinchCellIndex = -1
                     panActive = false
                     panWindow = null
-                    previewView.requestDisallowInterceptTouchEvent(false)
+                    previewView.parent?.requestDisallowInterceptTouchEvent(false)
                     requestPreviewRender()
                 }
             },
