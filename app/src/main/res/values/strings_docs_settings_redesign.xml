@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Documents + Settings redesign (2026-12-05). New strings only;
+         existing strings stay in strings.xml (do not move them). -->
+
+    <!-- Documents sort menu. -->
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_oldest">Oldest first</string>
+    <string name="sort_name_az">Name A–Z</string>
+    <string name="sort_name_za">Name Z–A</string>
+    <string name="sort_most_pages">Most pages</string>
+
+    <!-- Trash bar: "%1$d in trash · %2$s" (count, formatted size). -->
+    <string name="trash_info">%1$d in trash · %2$s</string>
+
+    <!-- Settings section titles. -->
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_theme">Theme</string>
+    <string name="settings_section_scanning">Scanning Preferences</string>
+    <string name="settings_section_image_quality">Image Quality</string>
+    <string name="settings_section_pdf">PDF Preferences</string>
+    <string name="settings_section_storage">Storage</string>
+    <string name="settings_section_ocr">OCR Settings</string>
+    <string name="settings_section_about">About App</string>
+
+    <!-- Appearance: the Documents list layout switch (real setting). -->
+    <string name="settings_grid_view">Grid view</string>
+    <string name="settings_grid_view_desc">Show documents as a grid instead of a list in the Documents tab.</string>
+
+    <!-- Theme: no theme preference exists; the app is dark-only.
+         Static text, not a control. -->
+    <string name="settings_theme_value">Dark Professional</string>
+    <string name="settings_theme_desc">Always on — DocScan uses a single dark theme.</string>
+
+    <!-- Scanning: no persisted scanning preferences exist; auto-scan and
+         flash are per-session toggles inside the scanner. Static text. -->
+    <string name="settings_scanning_desc">Auto-scan and flash are switched on or off in the scanner itself, each time you scan.</string>
+
+    <!-- Image quality caption. -->
+    <string name="settings_quality_desc">Higher quality makes larger files. Used for JPEG and PDF exports.</string>
+</resources>

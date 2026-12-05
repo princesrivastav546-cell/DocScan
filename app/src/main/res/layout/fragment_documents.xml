@@ -1,34 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Documents tab content (was activity_documents.xml). The toolbar and
-     bottom nav now live in the MainActivity host layout. -->
+     bottom nav now live in the MainActivity host layout.
+     Dark Professional redesign: screen title, search in a card, filter
+     chips + sort + grid/list toggle in one row, trash bar with item
+     count + size, list/grid area with a centred empty state. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background"
     android:orientation="vertical"
     android:paddingStart="@dimen/spacing_large"
     android:paddingEnd="@dimen/spacing_large"
     android:paddingBottom="@dimen/spacing_large">
 
-    <EditText
-        android:id="@+id/search_box"
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:text="@string/documents_title"
+        android:textAppearance="@style/TextAppearance.DocScan.ScreenTitle" />
+
+    <!-- Search: card container so the field reads as one dark panel
+         instead of a bare underline on the background. -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:drawableStart="@android:drawable/ic_menu_search"
-        android:drawablePadding="@dimen/spacing_small"
-        android:hint="@string/search_hint"
-        android:inputType="text"
-        android:padding="@dimen/spacing_medium" />
+        android:layout_marginTop="@dimen/spacing_medium">
 
+        <EditText
+            android:id="@+id/search_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="@dimen/spacing_small"
+            android:hint="@string/search_hint"
+            android:inputType="text"
+            android:minHeight="48dp"
+            android:padding="@dimen/spacing_medium"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary" />
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Filter chips (scrollable) + sort + grid/list toggle. The chips
+         take whatever width is left; both buttons stay visible. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_small"
+        android:layout_marginTop="@dimen/spacing_medium"
         android:orientation="horizontal">
 
         <HorizontalScrollView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
             android:layout_weight="1"
             android:scrollbars="none">
 
@@ -41,6 +68,14 @@
         </HorizontalScrollView>
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sort"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_small"
+            android:text="@string/sort_newest" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_view_toggle"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
@@ -50,15 +85,33 @@
 
     </LinearLayout>
 
-    <!-- Shown only while the Trash filter is active and non-empty. -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_empty_trash"
-        style="?attr/materialButtonOutlinedStyle"
-        android:layout_width="wrap_content"
+    <!-- Shown only while the Trash filter is active and non-empty:
+         how much is in trash, plus the Empty trash action. -->
+    <LinearLayout
+        android:id="@+id/trash_bar"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_small"
-        android:text="@string/empty_trash"
-        android:visibility="gone" />
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tv_trash_info"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_empty_trash"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_small"
+            android:text="@string/empty_trash" />
+
+    </LinearLayout>
 
     <!-- The empty state overlays the list area (FrameLayout) so it is
          centred on screen instead of sitting below the empty list (U-01). -->
@@ -71,7 +124,8 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/doc_list"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:clipToPadding="false" />
 
         <include
             android:id="@+id/empty_state"

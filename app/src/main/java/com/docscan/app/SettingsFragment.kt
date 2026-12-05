@@ -41,6 +41,13 @@ class SettingsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val ctx = requireContext()
 
+        // Appearance: grid/list layout of the Documents tab.
+        val swGrid = view.findViewById<SwitchMaterial>(R.id.sw_grid_view)
+        swGrid.isChecked = Settings.gridView(ctx)
+        swGrid.setOnCheckedChangeListener { _, checked ->
+            Settings.setGridView(requireContext(), checked)
+        }
+
         // PDF page size
         val sizeNames = PdfPageSize.values().map { it.label }
         val sizeAdapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_item, sizeNames)

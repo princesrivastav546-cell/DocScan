@@ -4,11 +4,15 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -41,15 +45,29 @@ class DocumentsFragment : Fragment() {
 
     private enum class Filter { ALL, FAVORITES, TRASH, FOLDER }
 
+    /** In-memory sort applied to the loaded items (the store itself
+     * always returns newest-first). Sorting never re-reads the disk. */
+    private enum class Sort(@StringRes val labelRes: Int) {
+        NEWEST(R.string.sort_newest),
+        OLDEST(R.string.sort_oldest),
+        NAME_ASC(R.string.sort_name_az),
+        NAME_DESC(R.string.sort_name_za),
+        MOST_PAGES(R.string.sort_most_pages),
+    }
+
     private lateinit var recycler: RecyclerView
     private lateinit var emptyState: View
     private lateinit var chipGroup: ChipGroup
+    private lateinit var trashBar: View
+    private lateinit var tvTrashInfo: TextView
     private lateinit var btnEmptyTrash: MaterialButton
+    private lateinit var btnSort: MaterialButton
 
     private var filter = Filter.ALL
     private var folderName = ""
     private var query = ""
     private var grid = false
+    private var sort = Sort.NEWEST
 
     private lateinit var adapter: DocListAdapter
     private var currentItems: List<DocItem> = emptyList()
@@ -76,7 +94,12 @@ class DocumentsFragment : Fragment() {
         recycler = view.findViewById(R.id.doc_list)
         emptyState = view.findViewById(R.id.empty_state)
         chipGroup = view.findViewById(R.id.folder_chips)
+        trashBar = view.findViewById(R.id.trash_bar)
+        tvTrashInfo = view.findViewById(R.id.tv_trash_info)
         btnEmptyTrash = view.findViewById(R.id.btn_empty_trash)
+        btnSort = view.findViewById(R.id.btn_sort)
+        btnSort.setOnClickListener { showSortMenu() }
+        updateSortButton()
 
         view.findViewById<EditText>(R.id.search_box).addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -150,6 +173,49 @@ class DocumentsFragment : Fragment() {
         adapter.submitList(currentItems)
     }
 
+    private fun updateSortButton() {
+        if (::btnSort.isInitialized) btnSort.text = getString(sort.labelRes)
+    }
+
+    private fun showSortMenu() {
+        val menu = PopupMenu(requireContext(), btnSort)
+        Sort.values().forEach { option ->
+            menu.menu.add(Menu.NONE, option.ordinal, Menu.NONE, getString(option.labelRes))
+        }
+        menu.setOnMenuItemClickListener { item ->
+            val selected = Sort.values().getOrNull(item.itemId)
+            if (selected != null && selected != sort) {
+                sort = selected
+                updateSortButton()
+                applySortAndSubmit()
+            }
+            true
+        }
+        menu.show()
+    }
+
+    /** Sorts the already-loaded items in memory; never re-reads the disk. */
+    private fun sortedItems(items: List<DocItem>): List<DocItem> = when (sort) {
+        Sort.NEWEST -> if (filter == Filter.TRASH) {
+            items.sortedByDescending { it.doc.trashedAt }
+        } else {
+            items.sortedByDescending { it.doc.updatedAt }
+        }
+        Sort.OLDEST -> if (filter == Filter.TRASH) {
+            items.sortedBy { it.doc.trashedAt }
+        } else {
+            items.sortedBy { it.doc.updatedAt }
+        }
+        Sort.NAME_ASC -> items.sortedBy { it.doc.name.lowercase() }
+        Sort.NAME_DESC -> items.sortedByDescending { it.doc.name.lowercase() }
+        Sort.MOST_PAGES -> items.sortedByDescending { it.doc.pages.size }
+    }
+
+    private fun applySortAndSubmit() {
+        currentItems = sortedItems(currentItems)
+        adapter.submitList(currentItems)
+    }
+
     private fun reload() {
         val gen = ++loadGen
         val loadVersion = DocumentStore.version
@@ -157,7 +223,7 @@ class DocumentsFragment : Fragment() {
         val ctx = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val (items, folders) = withContext(Dispatchers.IO) {
+                val (items, folders, trashBytes) = withContext(Dispatchers.IO) {
                     val base = when (filter) {
                         Filter.ALL -> DocumentStore.listDocuments(ctx)
                         Filter.FAVORITES -> DocumentStore.listFavorites(ctx)
@@ -174,7 +240,12 @@ class DocumentsFragment : Fragment() {
                         }
                         DocItem(doc, thumbFile)
                     }
-                    items to DocumentStore.listFolders(ctx)
+                    val trashBytes = if (filter == Filter.TRASH) {
+                        DocumentStore.trashSizeBytes(ctx)
+                    } else {
+                        0L
+                    }
+                    Triple(items, DocumentStore.listFolders(ctx), trashBytes)
                 }
                 // Only the newest load submits: an older one finishing
                 // after a newer one must not overwrite fresher data.
@@ -183,16 +254,24 @@ class DocumentsFragment : Fragment() {
                 // current one: a mutation during the read leaves the
                 // version behind, so the next check reloads again.
                 lastLoadedVersion = loadVersion
-                currentItems = items
-                adapter.submitList(items)
+                currentItems = sortedItems(items)
+                adapter.submitList(currentItems)
                 // Chips only rebuild when the folder list or the selection changed.
                 val chipsState = Triple(folders, filter, folderName)
                 if (chipsState != lastChips) {
                     lastChips = chipsState
                     buildChips(folders)
                 }
-                btnEmptyTrash.visibility =
+                // Trash bar: count + size, only for a non-empty Trash filter.
+                trashBar.visibility =
                     if (filter == Filter.TRASH && items.isNotEmpty()) View.VISIBLE else View.GONE
+                if (filter == Filter.TRASH) {
+                    tvTrashInfo.text = getString(
+                        R.string.trash_info,
+                        items.size,
+                        FormatUtils.formatSize(trashBytes),
+                    )
+                }
                 if (items.isEmpty()) {
                     val (title, message) = when {
                         filter == Filter.TRASH -> getString(R.string.empty_trash_title) to
@@ -309,7 +388,11 @@ class DocumentsFragment : Fragment() {
 
     private fun showRename(doc: ScannedDocument) {
         val ctx = requireContext()
-        val input = EditText(ctx).apply { setText(doc.name) }
+        val input = EditText(ctx).apply {
+            setText(doc.name)
+            // Labelled for TalkBack (A-06).
+            hint = getString(R.string.rename)
+        }
         AlertDialog.Builder(ctx)
             .setTitle(R.string.rename)
             .setView(input)
@@ -361,7 +444,9 @@ class DocumentsFragment : Fragment() {
 
     private fun showNewFolder(doc: ScannedDocument) {
         val ctx = requireContext()
-        val input = EditText(ctx)
+        // Labelled for TalkBack (A-06): the dialog title alone does not
+        // label the field.
+        val input = EditText(ctx).apply { hint = getString(R.string.new_folder) }
         AlertDialog.Builder(ctx)
             .setTitle(R.string.new_folder)
             .setView(input)
