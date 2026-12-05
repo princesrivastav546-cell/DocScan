@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Collage redesign strings (2026-12-05). New strings only — all other
+     collage strings stay in strings_collage.xml, shared strings in
+     strings.xml. -->
+<resources>
+    <string name="collage_photos">Photos</string>
+    <string name="collage_add_photo_label">Add photo</string>
+    <string name="collage_remove_photo_desc">Remove photo</string>
+    <string name="collage_reorder_hint">Long-press a photo to drag it into a new order.</string>
+    <!-- Short label for the narrow layout button; the full
+         "Side by side" label is still used in the detail line below. -->
+    <string name="collage_layout_side_short">Side</string>
+    <string name="collage_layout_detail">%1$s · %2$s</string>
+    <string name="collage_aspect_square">Square · 1:1</string>
+    <string name="collage_aspect_wide_2_1">Wide · 2:1</string>
+    <string name="collage_aspect_tall_1_2">Tall · 1:2</string>
+    <string name="collage_aspect_wide_3_2">Wide · 3:2</string>
+</resources>

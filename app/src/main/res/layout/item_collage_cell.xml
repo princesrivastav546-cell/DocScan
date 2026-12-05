@@ -1,25 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One slot of the collage cell strip: thumbnail + "Photo N" / "Add" label.
+<!-- One slot of the collage cell strip: a real Coil thumbnail with rounded
+     corners when filled, or a dashed "Add photo" placeholder when empty.
+     A filled tile also has a 48dp remove button in its top-right corner.
      The selected tile gets a coloured ring, set in code. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="88dp"
-    android:layout_height="112dp"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="96dp"
+    android:layout_height="124dp"
     android:orientation="vertical"
     android:padding="@dimen/spacing_xs">
 
-    <ImageView
-        android:id="@+id/cell_thumb"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
-        android:background="@color/thumb_placeholder"
-        android:contentDescription="@string/page_thumb_desc"
-        android:scaleType="centerCrop" />
+    <FrameLayout
+        android:layout_width="88dp"
+        android:layout_height="88dp">
+
+        <ImageView
+            android:id="@+id/cell_thumb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/collage_thumb_bg"
+            android:clipToOutline="true"
+            android:contentDescription="@string/page_thumb_desc"
+            android:scaleType="centerCrop" />
+
+        <ImageView
+            android:id="@+id/cell_add_icon"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/collage_add_photo_label"
+            android:src="@drawable/ic_collage_add"
+            app:tint="@color/primary_light"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/cell_remove"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:background="@drawable/collage_remove_bg"
+            android:contentDescription="@string/collage_remove_photo_desc"
+            android:padding="14dp"
+            android:src="@drawable/ic_collage_close"
+            app:tint="@color/text_primary"
+            android:visibility="gone" />
+
+    </FrameLayout>
 
     <TextView
         android:id="@+id/cell_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:fontFamily="sans-serif"
         android:gravity="center"
-        android:textAppearance="?attr/textAppearanceBodySmall" />
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/text_secondary" />
 
 </LinearLayout>

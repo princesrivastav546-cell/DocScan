@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded dark background for a filled collage thumbnail. The ImageView
+     using it also sets clipToOutline, so the photo itself gets the same
+     12dp corners. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/card_variant" />
+    <corners android:radius="12dp" />
+</shape>

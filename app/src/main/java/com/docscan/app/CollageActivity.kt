@@ -16,6 +16,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioGroup
@@ -115,7 +116,9 @@ class CollageActivity : AppCompatActivity() {
     }
 
     private lateinit var previewView: ImageView
+    private lateinit var previewContainer: View
     private lateinit var emptyStateView: View
+    private lateinit var layoutDetailView: TextView
     private lateinit var stripAdapter: CellStripAdapter
     private lateinit var layoutGroup: MaterialButtonToggleGroup
     private lateinit var cellControls: View
@@ -197,7 +200,9 @@ class CollageActivity : AppCompatActivity() {
         title = getString(R.string.collage_title)
 
         previewView = findViewById(R.id.collage_preview)
+        previewContainer = findViewById(R.id.collage_preview_container)
         emptyStateView = findViewById(R.id.empty_state)
+        layoutDetailView = findViewById(R.id.tv_layout_detail)
         cellControls = findViewById(R.id.cell_controls)
         tvCellTitle = findViewById(R.id.tv_cell_title)
         btnFilter = findViewById(R.id.btn_filter)
@@ -233,6 +238,7 @@ class CollageActivity : AppCompatActivity() {
             onTileClick = { index ->
                 if (cells.getOrNull(index) == null) showAddMenu(index) else selectCell(index)
             },
+            onRemoveClick = { index -> removeCell(index) },
         )
         strip.adapter = stripAdapter
         ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
@@ -293,21 +299,8 @@ class CollageActivity : AppCompatActivity() {
             if (selectedCell() != null) showAddMenu(selectedIndex)
         }
         findViewById<MaterialButton>(R.id.btn_remove).setOnClickListener {
-            if (selectedCell() == null) return@setOnClickListener
             val index = selectedIndex
-            AlertDialog.Builder(this)
-                .setTitle(R.string.collage_remove_title)
-                .setMessage(getString(R.string.collage_remove_message, index + 1))
-                .setPositiveButton(R.string.delete) { _, _ ->
-                    cells[index] = null
-                    selectedIndex = -1
-                    stripAdapter.notifyDataSetChanged()
-                    updateCellControls()
-                    updateExportEnabled()
-                    requestPreviewRender()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            if (cells.getOrNull(index) != null) removeCell(index)
         }
 
         seekZoom.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -382,6 +375,8 @@ class CollageActivity : AppCompatActivity() {
         stripAdapter.notifyDataSetChanged()
         updateCellControls()
         updateExportEnabled()
+        updateLayoutDetail()
+        sizePreviewContainer()
         requestPreviewRender()
     }
 
@@ -546,6 +541,66 @@ class CollageActivity : AppCompatActivity() {
         CollageFilter.SEPIA -> getString(R.string.collage_filter_sepia)
     }
 
+    /**
+     * Remove the photo in [index] after the same confirmation the
+     * per-cell Remove button used to own. Shared by that button and by
+     * the × on each filled strip tile.
+     */
+    private fun removeCell(index: Int) {
+        if (cells.getOrNull(index) == null) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.collage_remove_title)
+            .setMessage(getString(R.string.collage_remove_message, index + 1))
+            .setPositiveButton(R.string.delete) { _, _ ->
+                cells[index] = null
+                selectedIndex = -1
+                stripAdapter.notifyDataSetChanged()
+                updateCellControls()
+                updateExportEnabled()
+                requestPreviewRender()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /** "2×2 · Square · 1:1" line under the layout buttons. */
+    private fun updateLayoutDetail() {
+        layoutDetailView.text = getString(
+            R.string.collage_layout_detail,
+            getString(layout.labelRes),
+            aspectLabel(layout),
+        )
+    }
+
+    private fun aspectLabel(layout: CollageLayout): String = getString(
+        when (layout) {
+            CollageLayout.GRID_2X2, CollageLayout.GRID_3X3 -> R.string.collage_aspect_square
+            CollageLayout.TWO_BY_ONE -> R.string.collage_aspect_wide_2_1
+            CollageLayout.ONE_BY_TWO -> R.string.collage_aspect_tall_1_2
+            CollageLayout.SIDE_BY_SIDE -> R.string.collage_aspect_wide_3_2
+        },
+    )
+
+    /**
+     * Size the preview container to the chosen layout's aspect ratio, so
+     * the live preview is the same shape as the export (clamped so a
+     * tall layout never pushes the controls off a 360dp screen).
+     */
+    private fun sizePreviewContainer() {
+        previewContainer.post {
+            val w = previewContainer.width
+            if (w <= 0) return@post
+            val targetH = (w / layout.aspect).roundToInt().coerceIn(dp(160), dp(320))
+            val params = previewContainer.layoutParams
+            if (params.height != targetH) {
+                params.height = targetH
+                previewContainer.layoutParams = params
+            }
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
+
     private fun updateExportEnabled() {
         btnExport.isEnabled = !busy && cells.any { it != null }
     }
@@ -638,6 +693,8 @@ class CollageActivity : AppCompatActivity() {
         stripAdapter.notifyDataSetChanged()
         updateCellControls()
         updateExportEnabled()
+        updateLayoutDetail()
+        sizePreviewContainer()
         requestPreviewRender()
     }
 
@@ -1050,10 +1107,13 @@ class CollageActivity : AppCompatActivity() {
         private val getCells: () -> List<CollageCell?>,
         private val getSelected: () -> Int,
         private val onTileClick: (Int) -> Unit,
+        private val onRemoveClick: (Int) -> Unit,
     ) : RecyclerView.Adapter<CellStripAdapter.Holder>() {
 
         class Holder(view: View) : RecyclerView.ViewHolder(view) {
             val thumb: ImageView = view.findViewById(R.id.cell_thumb)
+            val addIcon: ImageView = view.findViewById(R.id.cell_add_icon)
+            val btnRemove: ImageButton = view.findViewById(R.id.cell_remove)
             val label: TextView = view.findViewById(R.id.cell_label)
         }
 
@@ -1069,22 +1129,29 @@ class CollageActivity : AppCompatActivity() {
             val cell = getCells().getOrNull(position)
             val ctx = holder.itemView.context
             if (cell != null && cell.source.exists()) {
+                holder.thumb.background =
+                    ContextCompat.getDrawable(ctx, R.drawable.collage_thumb_bg)
                 holder.thumb.load(cell.source) {
                     memoryCacheKey(cell.source.absolutePath + "|" + cell.source.lastModified())
                 }
+                holder.addIcon.visibility = View.GONE
+                holder.btnRemove.visibility = View.VISIBLE
                 holder.label.text = ctx.getString(R.string.collage_cell_title, position + 1)
             } else {
                 // Cancel any in-flight thumbnail load for this recycled view,
                 // or it could land after the rebind and cover the "+" icon.
                 holder.thumb.dispose()
                 holder.thumb.setImageDrawable(null)
-                holder.thumb.setImageResource(android.R.drawable.ic_input_add)
-                holder.label.text = ctx.getString(R.string.collage_add_photo)
+                holder.thumb.background =
+                    ContextCompat.getDrawable(ctx, R.drawable.collage_placeholder_bg)
+                holder.addIcon.visibility = View.VISIBLE
+                holder.btnRemove.visibility = View.GONE
+                holder.label.text = ctx.getString(R.string.collage_add_photo_label)
             }
             holder.itemView.background = if (position == getSelected()) {
                 GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 8f * ctx.resources.displayMetrics.density
+                    cornerRadius = 12f * ctx.resources.displayMetrics.density
                     setStroke(
                         (3 * ctx.resources.displayMetrics.density).toInt(),
                         ContextCompat.getColor(ctx, R.color.primary),
@@ -1094,6 +1161,7 @@ class CollageActivity : AppCompatActivity() {
                 null
             }
             holder.itemView.setOnClickListener { onTileClick(position) }
+            holder.btnRemove.setOnClickListener { onRemoveClick(position) }
         }
     }
 

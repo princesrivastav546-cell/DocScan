@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One page in the collage page picker: thumbnail, "Page N" label and a
-     check mark (top-right) shown while the page is selected. -->
+<!-- One page in the collage page picker: rounded thumbnail, "Page N"
+     label and a check mark (top-right) shown while the page is selected. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -15,7 +15,8 @@
             android:id="@+id/pick_thumb"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/thumb_placeholder"
+            android:background="@drawable/collage_thumb_bg"
+            android:clipToOutline="true"
             android:contentDescription="@string/page_thumb_desc"
             android:scaleType="centerCrop" />
 
@@ -26,6 +27,7 @@
             android:layout_gravity="top|end"
             android:layout_margin="@dimen/spacing_xs"
             android:background="@color/primary"
+            android:fontFamily="sans-serif"
             android:gravity="center"
             android:text="✓"
             android:textColor="@android:color/white"
@@ -38,7 +40,9 @@
         android:id="@+id/pick_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif"
         android:gravity="center"
-        android:textAppearance="?attr/textAppearanceBodySmall" />
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/text_secondary" />
 
 </LinearLayout>
