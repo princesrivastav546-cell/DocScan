@@ -97,6 +97,25 @@ class BatchActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btn_pick_document).setOnClickListener { pickDocument() }
         findViewById<MaterialButton>(R.id.btn_run).setOnClickListener { runBatch() }
+
+        // U-32: make the form truthful per mode. The format radios stay
+        // visible in both modes — the chosen format IS honoured by
+        // Compress (B-10, verified) as well as Convert. Target size only
+        // applies to Compress (Convert ignores it), and quality only
+        // applies to Convert (compressToTargetSize always starts at 92),
+        // so each is hidden in the mode that ignores it.
+        val rgOperation = findViewById<RadioGroup>(R.id.rg_operation)
+        fun syncBatchFormVisibility() {
+            val isCompress = rgOperation.checkedRadioButtonId == R.id.rb_compress
+            val targetVis = if (isCompress) View.VISIBLE else View.GONE
+            val qualityVis = if (isCompress) View.GONE else View.VISIBLE
+            findViewById<View>(R.id.tv_target_size_label).visibility = targetVis
+            findViewById<View>(R.id.et_target_size).visibility = targetVis
+            tvQuality.visibility = qualityVis
+            seekQuality.visibility = qualityVis
+        }
+        rgOperation.setOnCheckedChangeListener { _, _ -> syncBatchFormVisibility() }
+        syncBatchFormVisibility()
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -140,6 +159,13 @@ class BatchActivity : AppCompatActivity() {
         else -> ImageFormat.JPEG
     }
 
+    /** One file's outcome in a batch run. */
+    private data class BatchFileResult(
+        val name: String,
+        val outFile: File?,
+        val error: String?,
+    )
+
     private fun runBatch() {
         if (sources.isEmpty()) {
             Toast.makeText(this, R.string.batch_no_source, Toast.LENGTH_SHORT).show()
@@ -147,6 +173,8 @@ class BatchActivity : AppCompatActivity() {
         }
         if (busy) return
         busy = true
+        val btnRun = findViewById<MaterialButton>(R.id.btn_run)
+        btnRun.isEnabled = false
         val progress = findViewById<ProgressBar>(R.id.progress)
         val tvProgress = findViewById<TextView>(R.id.tv_progress)
         progress.visibility = View.VISIBLE
@@ -159,56 +187,78 @@ class BatchActivity : AppCompatActivity() {
         val target = FormatUtils.parseSize(findViewById<EditText>(R.id.et_target_size).text.toString())
 
         lifecycleScope.launch {
-            val outputs = mutableListOf<File>()
-            var done = 0
+            // U-31: one bad file must not abort the run or discard the
+            // outputs already finished — every file is attempted and its
+            // own result recorded, then all results are shown at the end.
+            val results = mutableListOf<BatchFileResult>()
             try {
                 for ((index, src) in sources.withIndex()) {
                     tvProgress.text = getString(R.string.batch_progress, index + 1, sources.size)
-                    val out = withContext(Dispatchers.IO) {
-                        if (isCompress) {
-                            val targetBytes = target ?: (src.length() / 2).coerceAtLeast(10_000)
-                            val file = DocumentStore.uniqueExportFile(
-                                this@BatchActivity,
-                                src.nameWithoutExtension.ifEmpty { "image" } + "_compressed",
-                                format.extension,
-                            )
-                            ImageTools.compressToTargetSize(
-                                this@BatchActivity, src, targetBytes, file, format,
-                            )
-                            file
-                        } else {
-                            val file = DocumentStore.uniqueExportFile(
-                                this@BatchActivity,
-                                src.nameWithoutExtension.ifEmpty { "image" },
-                                format.extension,
-                            )
-                            ImageTools.convertImage(this@BatchActivity, src, format, quality, file)
-                            file
+                    val result = try {
+                        val out = withContext(Dispatchers.IO) {
+                            if (isCompress) {
+                                val targetBytes = target ?: (src.length() / 2).coerceAtLeast(10_000)
+                                val file = DocumentStore.uniqueExportFile(
+                                    this@BatchActivity,
+                                    src.nameWithoutExtension.ifEmpty { "image" } + "_compressed",
+                                    format.extension,
+                                )
+                                ImageTools.compressToTargetSize(
+                                    this@BatchActivity, src, targetBytes, file, format,
+                                )
+                                file
+                            } else {
+                                val file = DocumentStore.uniqueExportFile(
+                                    this@BatchActivity,
+                                    src.nameWithoutExtension.ifEmpty { "image" },
+                                    format.extension,
+                                )
+                                ImageTools.convertImage(this@BatchActivity, src, format, quality, file)
+                                file
+                            }
                         }
+                        BatchFileResult(src.name, out, null)
+                    } catch (e: Exception) {
+                        BatchFileResult(src.name, null, e.message ?: getString(R.string.error_convert_failed, ""))
                     }
-                    outputs.add(out)
-                    done++
-                    progress.progress = done
+                    results.add(result)
+                    progress.progress = index + 1
                 }
-                AlertDialog.Builder(this@BatchActivity)
-                    .setTitle(R.string.batch_title)
-                    .setMessage(getString(R.string.batch_done, done, sources.size))
-                    .setPositiveButton(R.string.share) { _, _ ->
-                        ShareHelper.shareFiles(this@BatchActivity, outputs, "image/*", "DocScan")
-                    }
-                    .setNegativeButton(R.string.close, null)
-                    .show()
-            } catch (e: Exception) {
-                Toast.makeText(
-                    this@BatchActivity,
-                    getString(R.string.error_convert_failed, e.message ?: ""),
-                    Toast.LENGTH_LONG,
-                ).show()
+                showBatchResults(results)
             } finally {
                 busy = false
+                btnRun.isEnabled = true
                 progress.visibility = View.GONE
+                val done = results.count { it.outFile != null }
                 tvProgress.text = getString(R.string.batch_done, done, sources.size)
             }
         }
+    }
+
+    /** U-31: per-file results — which files succeeded (with real size) and
+     *  which failed (with the reason). Finished outputs stay listed and
+     *  shareable even when other files failed. */
+    private fun showBatchResults(results: List<BatchFileResult>) {
+        val outputs = results.mapNotNull { it.outFile }
+        val done = outputs.size
+        val lines = results.joinToString("\n") { result ->
+            val out = result.outFile
+            if (out != null) {
+                getString(R.string.batch_file_done, result.name, FormatUtils.formatSize(out.length()))
+            } else {
+                getString(R.string.batch_file_failed, result.name, result.error ?: "")
+            }
+        }
+        val message = getString(R.string.batch_done, done, results.size) + "\n\n" + lines
+        val builder = AlertDialog.Builder(this)
+            .setTitle(R.string.batch_results_title)
+            .setMessage(message)
+            .setNegativeButton(R.string.close, null)
+        if (outputs.isNotEmpty()) {
+            builder.setPositiveButton(R.string.share) { _, _ ->
+                ShareHelper.shareFiles(this, outputs, "image/*", "DocScan")
+            }
+        }
+        builder.show()
     }
 }

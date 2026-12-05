@@ -24,6 +24,7 @@
         style="?attr/materialButtonOutlinedStyle"
         android:layout_width="48dp"
         android:layout_height="48dp"
+        android:contentDescription="@string/move_up"
         android:text="↑" />
 
     <com.google.android.material.button.MaterialButton
@@ -32,6 +33,7 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginStart="4dp"
+        android:contentDescription="@string/move_down"
         android:text="↓" />
 
     <com.google.android.material.button.MaterialButton
@@ -40,6 +42,7 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginStart="4dp"
+        android:contentDescription="@string/rotate"
         android:text="↻" />
 
 </LinearLayout>

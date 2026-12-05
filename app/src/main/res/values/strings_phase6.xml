@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phase 6: PDF tools progress, split results, batch results. -->
+    <string name="pdf_working_merge">Merging PDFs…</string>
+    <string name="pdf_working_split">Splitting PDF…</string>
+    <string name="pdf_working_reorder">Updating PDF…</string>
+    <string name="pdf_working_compress">Compressing PDF…</string>
+    <string name="pdf_working_watermark">Adding watermark…</string>
+    <string name="split_result_title">Split into %1$d files</string>
+    <string name="split_part_label">%1$s · %2$s</string>
+    <string name="split_part_title">%1$s</string>
+    <string name="save_all_downloads">Save all to Downloads</string>
+    <string name="batch_file_done">%1$s: %2$s</string>
+    <string name="batch_file_failed">%1$s: failed (%2$s)</string>
+    <string name="batch_results_title">Batch results</string>
+</resources>

@@ -133,11 +133,35 @@ class ConvertActivity : AppCompatActivity() {
             rgMode.visibility = if (on) View.VISIBLE else View.GONE
             etPercent.visibility = if (on && percentMode) View.VISIBLE else View.GONE
             rowPixels.visibility = if (on && !percentMode) View.VISIBLE else View.GONE
-            findViewById<View>(R.id.cb_keep_aspect).visibility = if (on) View.VISIBLE else View.GONE
+            // "Keep aspect ratio" only means something for pixel resize:
+            // in Percent mode the aspect is always kept, so hide it there.
+            findViewById<View>(R.id.cb_keep_aspect).visibility =
+                if (on && !percentMode) View.VISIBLE else View.GONE
         }
         cbResize.setOnCheckedChangeListener { _, _ -> syncResizeVisibility() }
         rgMode.setOnCheckedChangeListener { _, _ -> syncResizeVisibility() }
         syncResizeVisibility()
+
+        // U-23: hide fields the selected format ignores. In PDF mode DPI
+        // and target size do nothing (they only apply to image output), and
+        // the quality slider is not a PDF setting — the PDF pages are
+        // written at the slider's current value as JPEG pages, but the user
+        // cannot meaningfully tune PDF quality from it — so hide all three
+        // rather than let the user set values that are silently ignored.
+        // (readForm still reads the slider's current value for PDF mode.)
+        val rgFormat = findViewById<RadioGroup>(R.id.rg_format)
+        fun syncFormatVisibility() {
+            val isPdf = rgFormat.checkedRadioButtonId == R.id.rb_pdf
+            val vis = if (isPdf) View.GONE else View.VISIBLE
+            tvQuality.visibility = vis
+            seekQuality.visibility = vis
+            findViewById<View>(R.id.tv_dpi_label).visibility = vis
+            findViewById<View>(R.id.et_dpi).visibility = vis
+            findViewById<View>(R.id.tv_target_size_label).visibility = vis
+            findViewById<View>(R.id.et_target_size).visibility = vis
+        }
+        rgFormat.setOnCheckedChangeListener { _, _ -> syncFormatVisibility() }
+        syncFormatVisibility()
 
         findViewById<MaterialButton>(R.id.btn_pick_images).setOnClickListener {
             pickImagesLauncher.launch(arrayOf("image/*"))

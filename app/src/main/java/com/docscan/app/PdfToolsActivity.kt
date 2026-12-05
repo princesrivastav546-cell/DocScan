@@ -3,6 +3,7 @@ package com.docscan.app
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -41,7 +42,9 @@ class PdfToolsActivity : AppCompatActivity() {
     private var compressFile: File? = null
     private var watermarkFile: File? = null
     private val reorderPages = mutableListOf<ReorderItem>()
+    private var reorderAdapter: ReorderAdapter? = null
     private var busy = false
+    private var progressDialog: AlertDialog? = null
 
     private data class ReorderItem(val originalIndex: Int, var rotation: Int)
 
@@ -92,8 +95,10 @@ class PdfToolsActivity : AppCompatActivity() {
             repeat(pages) { reorderPages.add(ReorderItem(it, 0)) }
             findViewById<TextView>(R.id.tv_reorder_info).text =
                 getString(R.string.picked_pdf, file.name, pages)
-            findViewById<RecyclerView>(R.id.reorder_list).adapter =
-                ReorderAdapter(reorderPages) { loadReorderList() }
+            // One adapter for the life of this pick: moves/rotations notify
+            // in place (U-29) instead of rebuilding the adapter per tap.
+            reorderAdapter = ReorderAdapter(reorderPages)
+            findViewById<RecyclerView>(R.id.reorder_list).adapter = reorderAdapter
         }
     }
 
@@ -189,9 +194,32 @@ class PdfToolsActivity : AppCompatActivity() {
         return true
     }
 
-    private fun loadReorderList() {
-        findViewById<RecyclerView>(R.id.reorder_list).adapter =
-            ReorderAdapter(reorderPages) { loadReorderList() }
+    /**
+     * U-27: show the shared progress dialog and disable every pick/run
+     * button while an operation is running, so a long merge/compress never
+     * looks frozen and cannot be started twice. The pdfbox operations
+     * themselves offer no cancellation hook, so there is no Cancel button —
+     * progress + disabled buttons is the honest minimum here.
+     */
+    private fun setBusy(running: Boolean, message: String? = null) {
+        busy = running
+        listOf(
+            R.id.btn_pick_merge, R.id.btn_merge_run,
+            R.id.btn_pick_split, R.id.btn_split_run,
+            R.id.btn_pick_reorder, R.id.btn_reorder_run,
+            R.id.btn_pick_compress, R.id.btn_compress_run,
+            R.id.btn_pick_watermark, R.id.btn_watermark_run,
+        ).forEach { id -> findViewById<MaterialButton>(id).isEnabled = !running }
+        if (running) {
+            progressDialog = ProgressDialog.show(
+                this,
+                getString(R.string.pdf_tools_title),
+                message ?: getString(R.string.pdf_creating),
+            )
+        } else {
+            progressDialog?.dismiss()
+            progressDialog = null
+        }
     }
 
     private fun runMerge() {
@@ -200,7 +228,7 @@ class PdfToolsActivity : AppCompatActivity() {
             return
         }
         if (busy) return
-        busy = true
+        setBusy(true, getString(R.string.pdf_working_merge))
         lifecycleScope.launch {
             try {
                 val out = withContext(Dispatchers.IO) {
@@ -215,7 +243,7 @@ class PdfToolsActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 showError(e)
             } finally {
-                busy = false
+                setBusy(false)
             }
         }
     }
@@ -226,7 +254,7 @@ class PdfToolsActivity : AppCompatActivity() {
             return
         }
         if (busy) return
-        busy = true
+        setBusy(true, getString(R.string.pdf_working_split))
         lifecycleScope.launch {
             try {
                 val perFile = findViewById<EditText>(R.id.et_pages_per_file).text.toString()
@@ -235,18 +263,78 @@ class PdfToolsActivity : AppCompatActivity() {
                     val dir = File(DocumentStore.exportsDir(this@PdfToolsActivity), "split_${System.currentTimeMillis()}")
                     PdfTools.splitPdf(this@PdfToolsActivity, input, dir, perFile.coerceAtLeast(1))
                 }
-                Toast.makeText(
-                    this@PdfToolsActivity,
-                    getString(R.string.split_done, parts.size),
-                    Toast.LENGTH_LONG,
-                ).show()
-                findViewById<TextView>(R.id.tv_split_info).text =
-                    getString(R.string.split_done, parts.size)
+                showSplitResult(parts)
             } catch (e: Exception) {
                 showError(e)
             } finally {
-                busy = false
+                setBusy(false)
             }
+        }
+    }
+
+    /**
+     * U-26: split parts used to be unreachable — only a toast named the
+     * count while the files sat in internal storage. Now every part is
+     * listed; tapping one offers Share/Open for that file, and "Save all
+     * to Downloads" copies every part to Downloads/DocScan.
+     */
+    private fun showSplitResult(parts: List<File>) {
+        if (parts.isEmpty()) {
+            Toast.makeText(this, getString(R.string.split_done, 0), Toast.LENGTH_LONG).show()
+            return
+        }
+        val labels = parts.map {
+            getString(R.string.split_part_label, it.name, FormatUtils.formatSize(it.length()))
+        }.toTypedArray()
+        findViewById<TextView>(R.id.tv_split_info).text =
+            getString(R.string.split_done, parts.size)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.split_result_title, parts.size))
+            .setItems(labels) { _, which -> showSplitPart(parts[which]) }
+            .setNeutralButton(R.string.save_all_downloads) { _, _ ->
+                saveAllSplitToDownloads(parts)
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun showSplitPart(file: File) {
+        AlertDialog.Builder(this)
+            .setTitle(file.name)
+            .setMessage(FormatUtils.formatSize(file.length()))
+            .setPositiveButton(R.string.share) { _, _ ->
+                ShareHelper.shareFile(this, file, "application/pdf", file.name)
+            }
+            .setNeutralButton(R.string.open) { _, _ ->
+                ShareHelper.openFile(this, file, "application/pdf")
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun saveAllSplitToDownloads(parts: List<File>) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, R.string.downloads_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
+        lifecycleScope.launch {
+            var saved = 0
+            withContext(Dispatchers.IO) {
+                parts.forEach { file ->
+                    if (ShareHelper.saveToDownloads(
+                            this@PdfToolsActivity, file, file.name, "application/pdf",
+                        ) != null
+                    ) {
+                        saved++
+                    }
+                }
+            }
+            Toast.makeText(
+                this@PdfToolsActivity,
+                if (saved == parts.size) getString(R.string.saved_downloads)
+                else getString(R.string.error_save_failed, "$saved/${parts.size}"),
+                Toast.LENGTH_LONG,
+            ).show()
         }
     }
 
@@ -257,7 +345,7 @@ class PdfToolsActivity : AppCompatActivity() {
         }
         if (reorderPages.isEmpty()) return
         if (busy) return
-        busy = true
+        setBusy(true, getString(R.string.pdf_working_reorder))
         lifecycleScope.launch {
             try {
                 val out = withContext(Dispatchers.IO) {
@@ -287,7 +375,7 @@ class PdfToolsActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 showError(e)
             } finally {
-                busy = false
+                setBusy(false)
             }
         }
     }
@@ -298,7 +386,7 @@ class PdfToolsActivity : AppCompatActivity() {
             return
         }
         if (busy) return
-        busy = true
+        setBusy(true, getString(R.string.pdf_working_compress))
         lifecycleScope.launch {
             try {
                 val before = input.length()
@@ -326,7 +414,7 @@ class PdfToolsActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 showError(e)
             } finally {
-                busy = false
+                setBusy(false)
             }
         }
     }
@@ -346,7 +434,7 @@ class PdfToolsActivity : AppCompatActivity() {
             return
         }
         if (busy) return
-        busy = true
+        setBusy(true, getString(R.string.pdf_working_watermark))
         lifecycleScope.launch {
             try {
                 val out = withContext(Dispatchers.IO) {
@@ -361,7 +449,7 @@ class PdfToolsActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 showError(e)
             } finally {
-                busy = false
+                setBusy(false)
             }
         }
     }
@@ -388,9 +476,14 @@ class PdfToolsActivity : AppCompatActivity() {
         ).show()
     }
 
-    private class ReorderAdapter(
+    /**
+     * U-29: moves and rotations notify in place — notifyItemMoved /
+     * notifyItemChanged — so the list keeps its scroll position and the
+     * adapter is never rebuilt per tap. Taps are ignored while a PDF
+     * operation is running (busy) so the list cannot change under it.
+     */
+    private inner class ReorderAdapter(
         private val items: MutableList<ReorderItem>,
-        private val onChanged: () -> Unit,
     ) : RecyclerView.Adapter<ReorderAdapter.Holder>() {
 
         class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -418,20 +511,32 @@ class PdfToolsActivity : AppCompatActivity() {
             holder.btnUp.isEnabled = position > 0
             holder.btnDown.isEnabled = position < items.size - 1
             holder.btnUp.setOnClickListener {
-                if (position > 0) {
-                    items.add(position - 1, items.removeAt(position))
-                    onChanged()
-                }
+                if (busy) return@setOnClickListener
+                val pos = holder.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION || pos <= 0) return@setOnClickListener
+                val moved = items.removeAt(pos)
+                items.add(pos - 1, moved)
+                notifyItemMoved(pos, pos - 1)
+                // Both rows changed position: refresh their up/down state.
+                notifyItemChanged(pos)
+                notifyItemChanged(pos - 1)
             }
             holder.btnDown.setOnClickListener {
-                if (position < items.size - 1) {
-                    items.add(position + 1, items.removeAt(position))
-                    onChanged()
-                }
+                if (busy) return@setOnClickListener
+                val pos = holder.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION || pos >= items.size - 1) return@setOnClickListener
+                val moved = items.removeAt(pos)
+                items.add(pos + 1, moved)
+                notifyItemMoved(pos, pos + 1)
+                notifyItemChanged(pos)
+                notifyItemChanged(pos + 1)
             }
             holder.btnRotate.setOnClickListener {
-                item.rotation = (item.rotation + 90) % 360
-                onChanged()
+                if (busy) return@setOnClickListener
+                val pos = holder.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
+                items[pos].rotation = (items[pos].rotation + 90) % 360
+                notifyItemChanged(pos)
             }
         }
     }

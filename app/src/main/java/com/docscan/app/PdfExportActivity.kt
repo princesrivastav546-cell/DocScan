@@ -57,6 +57,10 @@ class PdfExportActivity : AppCompatActivity() {
         )
         findViewById<EditText>(R.id.et_margin).setText(Settings.pdfMarginPt(this).toString())
 
+        // U-30: Create stays disabled until the document has loaded —
+        // tapping it earlier was a silent no-op (doc == null).
+        val btnCreate = findViewById<MaterialButton>(R.id.btn_create)
+        btnCreate.isEnabled = false
         lifecycleScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 DocumentStore.loadDocument(this@PdfExportActivity, docId)
@@ -69,6 +73,7 @@ class PdfExportActivity : AppCompatActivity() {
             doc = loaded
             findViewById<TextView>(R.id.tv_doc_info).text =
                 getString(R.string.review_title, loaded.name, loaded.pages.size)
+            btnCreate.isEnabled = true
         }
 
         findViewById<MaterialButton>(R.id.btn_create).setOnClickListener { createPdf() }
@@ -87,6 +92,9 @@ class PdfExportActivity : AppCompatActivity() {
         val d = doc ?: return
         if (busy) return
         busy = true
+        // U-28: Create is disabled while the PDF is being built (the
+        // progress dialog already shows; the button must not look tappable).
+        findViewById<MaterialButton>(R.id.btn_create).isEnabled = false
         val progress = ProgressDialog.show(
             this, getString(R.string.pdf_export_title), getString(R.string.pdf_creating),
         )
@@ -134,6 +142,7 @@ class PdfExportActivity : AppCompatActivity() {
             } finally {
                 progress.dismiss()
                 busy = false
+                findViewById<MaterialButton>(R.id.btn_create).isEnabled = true
             }
         }
     }
