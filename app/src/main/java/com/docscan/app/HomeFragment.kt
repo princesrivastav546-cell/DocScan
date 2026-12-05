@@ -66,22 +66,28 @@ class HomeFragment : Fragment() {
         if (uris.isEmpty()) return@registerForActivityResult
         lifecycleScope.launch {
             val ctx = requireContext()
-            val copied = withContext(Dispatchers.IO) { uris.map { copyUriToCache(ctx, it) } }
+            // Application context for toasts / IO: this launch uses the
+            // fragment scope, which survives a rotation (unlike
+            // viewLifecycleOwner), so the activity context may be dead by
+            // the time the IO finishes — and every step below re-checks
+            // isAdded before touching the fragment or its launchers.
+            val appCtx = ctx.applicationContext
+            val copied = withContext(Dispatchers.IO) { uris.map { copyUriToCache(appCtx, it) } }
+            if (!isAdded) return@launch
             val ok = copied.filter { it.file != null }
             if (ok.isEmpty()) {
-                Toast.makeText(ctx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
+                Toast.makeText(appCtx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
                 return@launch
             }
             if (uris.size == 1) {
                 val single = ok[0].file
                 if (single == null) {
-                    Toast.makeText(ctx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
+                    Toast.makeText(appCtx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 cropLauncher.launch(CropActivity.intent(requireActivity(), single.absolutePath))
                 return@launch
             }
-            val appCtx = ctx.applicationContext
             val failed = copied.filter { it.file == null }.map { it.displayName }.toMutableList()
             val doc = withContext(Dispatchers.IO) {
                 var created: ScannedDocument? = null
@@ -113,12 +119,13 @@ class HomeFragment : Fragment() {
                 }
             }
             if (doc == null) {
-                Toast.makeText(ctx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
+                Toast.makeText(appCtx, R.string.error_import_failed, Toast.LENGTH_LONG).show()
                 return@launch
             }
+            if (!isAdded) return@launch
             if (failed.isNotEmpty()) {
                 Toast.makeText(
-                    ctx,
+                    appCtx,
                     getString(
                         R.string.import_multi_partial,
                         doc.pages.size, uris.size, failed.joinToString(", "),
@@ -127,7 +134,7 @@ class HomeFragment : Fragment() {
                 ).show()
             } else {
                 Toast.makeText(
-                    ctx,
+                    appCtx,
                     getString(R.string.import_multi_done, doc.pages.size),
                     Toast.LENGTH_SHORT,
                 ).show()
@@ -187,19 +194,44 @@ class HomeFragment : Fragment() {
         )
         recycler.adapter = adapter
 
+        // Per-row overflow menu (R.id.doc_overflow): the button lives in
+        // the shared row layouts but is GONE unless wired here, so the
+        // Documents tab is unaffected. Wiring happens on attach because
+        // the adapter (shared, owned elsewhere) binds rows, not this
+        // fragment; the position is resolved at click time, so recycling
+        // can never open the menu for the wrong document.
+        recycler.addOnChildAttachStateChangeListener(
+            object : RecyclerView.OnChildAttachStateChangeListener {
+                override fun onChildViewAttachedToWindow(view: View) {
+                    val overflow = view.findViewById<View>(R.id.doc_overflow) ?: return
+                    overflow.visibility = View.VISIBLE
+                    overflow.setOnClickListener {
+                        val pos = recycler.getChildAdapterPosition(view)
+                        if (pos != RecyclerView.NO_POSITION) {
+                            showDocMenu(adapter.currentList[pos].doc)
+                        }
+                    }
+                }
+
+                override fun onChildViewDetachedFromWindow(view: View) = Unit
+            },
+        )
+
         view.findViewById<MaterialButton>(R.id.btn_scan).setOnClickListener {
             startActivity(ScannerActivity.intent(requireActivity()))
         }
         view.findViewById<MaterialButton>(R.id.btn_import).setOnClickListener {
             importLauncher.launch(arrayOf("image/*"))
         }
-        view.findViewById<MaterialButton>(R.id.btn_convert).setOnClickListener {
+        // Quick tools are MaterialCardViews now (redesign 2026-12-05),
+        // not MaterialButtons — same ids, same destinations.
+        view.findViewById<View>(R.id.btn_convert).setOnClickListener {
             startActivity(ConvertActivity.intent(requireActivity()))
         }
-        view.findViewById<MaterialButton>(R.id.btn_pdf_tools).setOnClickListener {
+        view.findViewById<View>(R.id.btn_pdf_tools).setOnClickListener {
             startActivity(PdfToolsActivity.intent(requireActivity()))
         }
-        view.findViewById<MaterialButton>(R.id.btn_collage).setOnClickListener {
+        view.findViewById<View>(R.id.btn_collage).setOnClickListener {
             startActivity(CollageActivity.intent(requireActivity()))
         }
     }
@@ -311,7 +343,11 @@ class HomeFragment : Fragment() {
                     if (which < folders.size) {
                         moveToFolder(doc, folders[which])
                     } else {
-                        val input = EditText(ctx)
+                        // Labelled for TalkBack (A-06): the dialog title
+                        // alone does not label the field.
+                        val input = EditText(ctx).apply {
+                            hint = getString(R.string.new_folder)
+                        }
                         AlertDialog.Builder(ctx)
                             .setTitle(R.string.new_folder)
                             .setView(input)
@@ -374,7 +410,11 @@ class HomeFragment : Fragment() {
 
     private fun showRename(doc: ScannedDocument) {
         val ctx = requireContext()
-        val input = EditText(ctx).apply { setText(doc.name) }
+        val input = EditText(ctx).apply {
+            setText(doc.name)
+            // Labelled for TalkBack (A-06).
+            hint = getString(R.string.rename)
+        }
         AlertDialog.Builder(ctx)
             .setTitle(R.string.rename)
             .setView(input)

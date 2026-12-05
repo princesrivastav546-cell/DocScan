@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings added by the Home redesign (2026-12-05). Kept in their own
+     file so strings.xml (which has unreviewed edits) is untouched. -->
+<resources>
+    <string name="home_welcome_title">Welcome back</string>
+    <string name="home_welcome_subtitle">Scan, organise and share your documents.</string>
+    <string name="home_more_options">More options</string>
+</resources>

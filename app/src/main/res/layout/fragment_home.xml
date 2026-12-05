@@ -1,26 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home tab content (was the body of activity_main.xml). The toolbar and
-     bottom nav now live in the MainActivity host layout. -->
+<!-- Home tab, Dark Professional redesign (2026-12-05): compact welcome,
+     big Scan button, Import below it, quick tools as a 3-column card grid,
+     then recent documents with real thumbnails. The toolbar and bottom nav
+     live in the MainActivity host layout. Every button/card is wired in
+     HomeFragment; there are no decorative views. 360dp-safe: labels are
+     short or capped at 2 lines, touch targets are >= 48dp. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="@dimen/spacing_large">
 
+    <!-- Compact welcome: one title line + one subtitle line, no decoration. -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/home_welcome_title"
+        android:textAppearance="@style/TextAppearance.DocScan.ScreenTitle" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:text="@string/home_welcome_subtitle"
+        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+    <!-- Primary action: full-width filled blue button with a camera icon. -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_scan"
+        style="@style/Widget.DocScan.Button"
         android:layout_width="match_parent"
         android:layout_height="@dimen/button_height_large"
+        android:layout_marginTop="@dimen/spacing_large"
         android:text="@string/scan_document"
-        android:textSize="@dimen/text_size_button_large" />
+        android:textSize="@dimen/text_size_button_large"
+        app:icon="@drawable/ic_camera"
+        app:iconGravity="textStart"
+        app:iconPadding="@dimen/spacing_small"
+        app:iconSize="@dimen/icon_size_large"
+        app:iconTint="@android:color/white" />
 
+    <!-- Secondary action: full-width outlined button with a gallery icon. -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_import"
-        style="?attr/materialButtonOutlinedStyle"
+        style="@style/Widget.DocScan.Button.Outlined"
         android:layout_width="match_parent"
         android:layout_height="@dimen/button_height"
         android:layout_marginTop="@dimen/spacing_medium"
-        android:text="@string/import_image" />
+        android:text="@string/import_image"
+        app:icon="@drawable/ic_image"
+        app:iconGravity="textStart"
+        app:iconPadding="@dimen/spacing_small"
+        app:iconSize="@dimen/icon_size_large" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -29,37 +61,127 @@
         android:text="@string/quick_tools"
         android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
+    <!-- Quick tools: 3-column card grid. Every card is a real action wired
+         in HomeFragment (Convert image, PDF tools, Collage) — these are all
+         the quick tools the previous layout had, restyled as cards. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_small"
         android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/btn_convert"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Card"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/tool_card_min_height"
             android:layout_weight="1"
-            android:text="@string/tool_convert" />
+            android:clickable="true"
+            android:focusable="true">
 
-        <com.google.android.material.button.MaterialButton
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_small">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_large"
+                    android:layout_height="@dimen/icon_size_large"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_convert"
+                    android:tint="@color/primary_light" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:text="@string/tool_convert"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurface" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/btn_pdf_tools"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Card"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/tool_card_min_height"
             android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
-            android:text="@string/tool_pdf" />
+            android:clickable="true"
+            android:focusable="true">
 
-        <com.google.android.material.button.MaterialButton
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_small">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_large"
+                    android:layout_height="@dimen/icon_size_large"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_pdf"
+                    android:tint="@color/primary_light" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:text="@string/tool_pdf"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurface" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/btn_collage"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.DocScan.Card"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/tool_card_min_height"
             android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
-            android:text="@string/tool_collage" />
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_small">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_large"
+                    android:layout_height="@dimen/icon_size_large"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_collage"
+                    android:tint="@color/primary_light" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:text="@string/tool_collage"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurface" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
 
