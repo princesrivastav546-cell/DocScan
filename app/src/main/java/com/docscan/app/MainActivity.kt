@@ -1,8 +1,10 @@
 package com.docscan.app
 
 import android.os.Bundle
+import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 /**
@@ -36,11 +38,13 @@ class MainActivity : AppCompatActivity() {
 
     private var currentTab = R.id.nav_home
     private lateinit var navView: BottomNavigationView
+    private lateinit var toolbar: MaterialToolbar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        setSupportActionBar(findViewById(R.id.toolbar))
+        toolbar = findViewById(R.id.toolbar)
+        setSupportActionBar(toolbar)
 
         val fm = supportFragmentManager
         if (savedInstanceState == null) {
@@ -66,6 +70,7 @@ class MainActivity : AppCompatActivity() {
             currentTab = savedInstanceState.getInt(KEY_TAB, R.id.nav_home)
         }
         title = titleFor(currentTab)
+        updateToolbar(currentTab)
 
         navView = findViewById(R.id.bottom_nav)
         // Set the selection before attaching the listener so this does not
@@ -105,10 +110,20 @@ class MainActivity : AppCompatActivity() {
         fm.beginTransaction().hide(toHide).show(toShow).commit()
         currentTab = tabId
         title = titleFor(tabId)
+        updateToolbar(tabId)
         // Re-selecting the tapped item is a no-op for the listener: the
         // guard at its top returns early because it already equals
         // currentTab, so this cannot recurse or double-switch.
         navView.selectedItemId = tabId
+    }
+
+    /**
+     * Home has its own in-fragment "Welcome back" header, so the native
+     * toolbar is hidden there to leave exactly one header on screen.
+     * The other three tabs keep the toolbar with their title.
+     */
+    private fun updateToolbar(tabId: Int) {
+        toolbar.visibility = if (tabId == R.id.nav_home) View.GONE else View.VISIBLE
     }
 
     private fun tagFor(tabId: Int): String = when (tabId) {

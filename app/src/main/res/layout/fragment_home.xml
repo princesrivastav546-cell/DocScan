@@ -203,7 +203,9 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/doc_list"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/spacing_large" />
 
         <include
             android:id="@+id/empty_state"
