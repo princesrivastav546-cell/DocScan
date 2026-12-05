@@ -691,9 +691,13 @@ void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool
             }
             else if (transform.rfind("enhance", 0) == 0)
             {
-                try { cv::detailEnhance(srcMat, srcMat, 10, 0.15); }
+                // Text-focused enhancement (CLAHE + detailEnhance + unsharp).
+                // The old bare detailEnhance call threw on the crop path's
+                // 4-channel RGBA mat and was silently skipped — Enhance was
+                // a no-op. textEnhance handles RGBA and actually runs.
+                try { textEnhance(srcMat, srcMat); }
                 catch (const std::exception &e) {
-                    // __android_log_print(ANDROID_LOG_WARN, TAG, "detailEnhance failed: %s", e.what());
+                    // __android_log_print(ANDROID_LOG_WARN, TAG, "textEnhance failed: %s", e.what());
                 }
             }
             else if (transform.rfind("color", 0) == 0)

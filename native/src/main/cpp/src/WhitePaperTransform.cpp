@@ -382,3 +382,75 @@ void whiteboardEnhance(const cv::Mat &img, cv::Mat &res, const std::string &opti
     colorBalance(res, res, options.cbBlackPer, options.cbWhitePer); // 5% time
 //    LOGD("WhitePaperTransform colorBalance %d ms", (duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - t_start).count()));
 }
+
+/**
+ * Text-focused page enhancement ("Enhance" in CropActivity).
+ *
+ * Why this exists: the old Enhance was a bare cv::detailEnhance call — and
+ * on the crop path it never ran at all. nativeCrop hands applyTransforms a
+ * CV_8UC4 RGBA mat (bitmap_to_mat), detailEnhance asserts a 3-channel
+ * input, so it threw and the catch in applyTransforms swallowed it: Enhance
+ * was a silent no-op, and the preview showed the un-enhanced crop. This
+ * fixes that and makes the text itself the target:
+ *   1. Drop alpha (RGBA -> RGB; mat_to_bitmap treats CV_8UC3 as RGB).
+ *   2. CLAHE on the L channel (clip 2.0, 8x8 tiles): local contrast that
+ *      lifts faint strokes without blowing out the paper or adding halos.
+ *   3. detailEnhance (10, 0.15) as before: edge-preserving smoothing that
+ *      quiets paper grain while keeping stroke edges.
+ *   4. Gentle unsharp mask (sigma 1.0, amount 0.5): crisps stroke edges;
+ *      kept low so flat paper stays clean.
+ * The same "enhance" token drives both the live preview and the saved
+ * confirm crop (CropActivity -> NativeScanner.crop), so what the user sees
+ * is what gets saved. "Original" (empty transform) is untouched.
+ */
+void textEnhance(const cv::Mat &img, cv::Mat &res)
+{
+    if (img.empty())
+    {
+        res = img;
+        return;
+    }
+
+    // Grayscale: CLAHE + unsharp only, no colour handling.
+    if (img.channels() == 1)
+    {
+        cv::Ptr<cv::CLAHE> clahe = cv::createCLAHE(2.0, cv::Size(8, 8));
+        cv::Mat eq;
+        clahe->apply(img, eq);
+        cv::Mat blurred;
+        cv::GaussianBlur(eq, blurred, cv::Size(0, 0), 1.0);
+        cv::addWeighted(eq, 1.5, blurred, -0.5, 0, res);
+        return;
+    }
+
+    cv::Mat work;
+    if (img.channels() == 4)
+    {
+        // The crop path hands us RGBA; detailEnhance/CLAHE need 3 channels.
+        cv::cvtColor(img, work, cv::COLOR_RGBA2RGB);
+    }
+    else
+    {
+        work = img.clone();
+    }
+
+    // 1. Local contrast on lightness.
+    cv::Mat lab;
+    cv::cvtColor(work, lab, cv::COLOR_RGB2Lab);
+    std::vector<cv::Mat> labChannels;
+    cv::split(lab, labChannels);
+    cv::Ptr<cv::CLAHE> clahe = cv::createCLAHE(2.0, cv::Size(8, 8));
+    clahe->apply(labChannels[0], labChannels[0]);
+    cv::merge(labChannels, lab);
+    cv::cvtColor(lab, work, cv::COLOR_Lab2RGB);
+
+    // 2. Edge-preserving detail lift (the previous Enhance behaviour).
+    cv::detailEnhance(work, work, 10, 0.15);
+
+    // 3. Gentle unsharp mask for stroke crispness.
+    cv::Mat blurred;
+    cv::GaussianBlur(work, blurred, cv::Size(0, 0), 1.0);
+    cv::addWeighted(work, 1.5, blurred, -0.5, 0, work);
+
+    res = work;
+}

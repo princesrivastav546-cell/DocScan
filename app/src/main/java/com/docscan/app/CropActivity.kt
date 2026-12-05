@@ -23,6 +23,9 @@ import kotlinx.coroutines.withContext
  * native engine, lets the user drag the corners, pick an enhancement
  * (Original / Enhance / Document) and rotate, then crops with the native
  * engine and saves the page into a document (creating one if needed).
+ *
+ * Zoom: pinch in/out (1x–6x) with pan and double-tap reset on the corner
+ * editor, and the same gestures on the enhancement preview ([ZoomableImageView]).
  */
 class CropActivity : AppCompatActivity() {
 
@@ -120,6 +123,12 @@ class CropActivity : AppCompatActivity() {
             btnZoom.isChecked = zoomOn
             hidePreview()
             cornerView.setZoomed(zoomOn)
+        }
+        // Keep the Zoom button in sync when the user pinches or double-taps
+        // instead of using the button: zoomed = button checked.
+        cornerView.onZoomChanged = { zoom ->
+            zoomOn = zoom > 1.05f
+            btnZoom.isChecked = zoomOn
         }
         btnPreviewClose.setOnClickListener { hidePreview() }
         previewImage.setOnClickListener { hidePreview() }

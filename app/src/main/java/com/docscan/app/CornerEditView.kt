@@ -9,8 +9,11 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Point
 import android.util.AttributeSet
+import android.view.GestureDetector
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
+import android.widget.Toast
 import com.akylas.documentscanner.NativeScanner
 import kotlin.math.hypot
 import kotlin.math.max
@@ -20,6 +23,12 @@ import kotlin.math.min
  * Manual corner adjustment: draws the page bitmap (fit-center) with the
  * detected quad on top. Drag any corner handle to move it; the quad stays in
  * bitmap pixel coordinates, so it can go straight to [NativeScanner.crop].
+ *
+ * Zoom: pinch in/out to zoom 1x–6x around the gesture focal point, drag empty
+ * space to pan (clamped so the page can never be lost off-screen), double-tap
+ * to toggle fit ↔ ~2.5x on the tapped point. The Zoom button toggles the old
+ * 2x centred zoom; [onZoomChanged] reports pinch/double-tap/button changes
+ * so the activity can keep the button state in sync.
  */
 class CornerEditView @JvmOverloads constructor(
     context: Context,
@@ -45,6 +54,79 @@ class CornerEditView @JvmOverloads constructor(
     private var panLastX = 0f
     private var panLastY = 0f
 
+    /** Pinch zoom range: 1x = fit-to-screen, 6x = max (for checking text detail). */
+    private var scaling = false
+
+    /**
+     * Reports the current zoom factor after any pinch, double-tap or
+     * [setZoomed] change, so the activity can sync the Zoom button.
+     * Not fired for intermediate pinch steps, only when a gesture ends
+     * (or a button/double-tap change lands).
+     */
+    var onZoomChanged: ((Float) -> Unit)? = null
+
+    private val scaleDetector = ScaleGestureDetector(context, ScaleListener())
+    private val gestureDetector = GestureDetector(context, DoubleTapListener())
+
+    /** Pinch: scale around the gesture focal point, clamped to [MIN_ZOOM, MAX_ZOOM]. */
+    private inner class ScaleListener : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+            scaling = true
+            parent?.requestDisallowInterceptTouchEvent(true)
+            return true
+        }
+
+        override fun onScale(detector: ScaleGestureDetector): Boolean {
+            val bmp = bitmap ?: return false
+            if (width == 0 || height == 0) return false
+            // Bitmap point under the gesture focal point, in the old transform.
+            val focusBmp = toBitmap(detector.focusX, detector.focusY)
+            val newZoom = (zoomFactor * detector.scaleFactor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+            if (newZoom == zoomFactor) return true
+            zoomFactor = newZoom
+            // Re-centre so the focal bitmap point stays under the fingers:
+            // centre = focal point + (view centre - focus) in bitmap units.
+            val baseScale = min(width.toFloat() / bmp.width, height.toFloat() / bmp.height)
+            val newScale = baseScale * zoomFactor
+            val cx = (focusBmp.x + (width / 2f - detector.focusX) / newScale).toInt()
+                .coerceIn(0, bmp.width)
+            val cy = (focusBmp.y + (height / 2f - detector.focusY) / newScale).toInt()
+                .coerceIn(0, bmp.height)
+            zoomCenter = Point(cx, cy)
+            recomputeTransform()
+            invalidate()
+            return true
+        }
+
+        override fun onScaleEnd(detector: ScaleGestureDetector) {
+            scaling = false
+            onZoomChanged?.invoke(zoomFactor)
+            parent?.requestDisallowInterceptTouchEvent(false)
+        }
+    }
+
+    /** Double-tap: toggle fit-to-screen ↔ ~2.5x centred on the tapped point. */
+    private inner class DoubleTapListener : GestureDetector.SimpleOnGestureListener() {
+        override fun onDoubleTap(e: MotionEvent): Boolean {
+            val bmp = bitmap ?: return false
+            if (zoomFactor > 1.05f) {
+                zoomFactor = MIN_ZOOM
+                zoomCenter = null
+                recomputeTransform()
+                invalidate()
+                onZoomChanged?.invoke(zoomFactor)
+                Toast.makeText(context, R.string.crop_zoom_reset, Toast.LENGTH_SHORT).show()
+            } else {
+                zoomFactor = DOUBLE_TAP_ZOOM
+                zoomCenter = toBitmap(e.x, e.y)
+                recomputeTransform()
+                invalidate()
+                onZoomChanged?.invoke(zoomFactor)
+            }
+            return true
+        }
+    }
+
     /**
      * Toggle the 2x zoom. When on, the view is centred on the quad's centre
      * (or the bitmap centre with no quad); drag empty space to pan, drag a
@@ -69,6 +151,7 @@ class CornerEditView @JvmOverloads constructor(
         }
         recomputeTransform()
         invalidate()
+        onZoomChanged?.invoke(zoomFactor)
     }
 
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -93,6 +176,12 @@ class CornerEditView @JvmOverloads constructor(
     }
 
     companion object {
+        /** Pinch zoom range: 1x = fit-to-screen, 6x = max (for checking text detail). */
+        const val MIN_ZOOM = 1f
+        const val MAX_ZOOM = 6f
+        /** Double-tap zoom level: close enough to read small print. */
+        const val DOUBLE_TAP_ZOOM = 2.5f
+
         /**
          * True when [quad] is a usable document outline: every edge is longer
          * than [minEdgePx], the area is non-zero, and the edges do not cross
@@ -155,16 +244,45 @@ class CornerEditView @JvmOverloads constructor(
         val baseScale = min(width.toFloat() / bmp.width, height.toFloat() / bmp.height)
         val center = zoomCenter
         if (zoomFactor <= 1f || center == null) {
+            zoomFactor = 1f
             scale = baseScale
             offsetX = (width - bmp.width * scale) / 2f
             offsetY = (height - bmp.height * scale) / 2f
         } else {
-            // 2x zoom: the zoom centre sits in the middle of the view.
+            // Zoomed: the zoom centre sits in the middle of the view.
             scale = baseScale * zoomFactor
             val cx = center.x.coerceIn(0, bmp.width)
             val cy = center.y.coerceIn(0, bmp.height)
             offsetX = width / 2f - cx * scale
             offsetY = height / 2f - cy * scale
+            clampOffsets()
+            // Keep the centre consistent with the clamped offsets, so the
+            // next pan/pinch starts from where the image actually is.
+            zoomCenter = Point(
+                ((width / 2f - offsetX) / scale).toInt().coerceIn(0, bmp.width),
+                ((height / 2f - offsetY) / scale).toInt().coerceIn(0, bmp.height),
+            )
+        }
+    }
+
+    /**
+     * Clamp the pan offsets so the page can never be lost off-screen: when
+     * the zoomed image is larger than the view it must still cover it; when
+     * it is smaller it stays centred.
+     */
+    private fun clampOffsets() {
+        val bmp = bitmap ?: return
+        val imgW = bmp.width * scale
+        val imgH = bmp.height * scale
+        offsetX = if (imgW <= width) {
+            (width - imgW) / 2f
+        } else {
+            offsetX.coerceIn(width - imgW, 0f)
+        }
+        offsetY = if (imgH <= height) {
+            (height - imgH) / 2f
+        } else {
+            offsetY.coerceIn(height - imgH, 0f)
         }
     }
 
@@ -213,7 +331,20 @@ class CornerEditView @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val q = quad ?: return false
+        // Pinch + double-tap always see the event first; the scale detector
+        // owns the gesture while two fingers are down.
+        scaleDetector.onTouchEvent(event)
+        gestureDetector.onTouchEvent(event)
+        if (scaling || event.pointerCount > 1) {
+            if (event.actionMasked == MotionEvent.ACTION_UP ||
+                event.actionMasked == MotionEvent.ACTION_CANCEL
+            ) {
+                dragIndex = -1
+                panning = false
+            }
+            return true
+        }
+        val q = quad ?: return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 val pts = q.toList().map { toView(it) }
@@ -239,7 +370,9 @@ class CornerEditView @JvmOverloads constructor(
                     parent?.requestDisallowInterceptTouchEvent(true)
                     return true
                 }
-                return false
+                // Claim the touch anyway so the gesture detectors keep
+                // receiving the stream (double-tap needs the UP).
+                return true
             }
             MotionEvent.ACTION_MOVE -> {
                 if (panning) {
@@ -252,6 +385,8 @@ class CornerEditView @JvmOverloads constructor(
                         .coerceIn(0, bmp.height)
                     panLastX = event.x
                     panLastY = event.y
+                    // recomputeTransform clamps the offsets, so panning
+                    // can never push the page off-screen.
                     recomputeTransform()
                     invalidate()
                     return true
@@ -275,6 +410,6 @@ class CornerEditView @JvmOverloads constructor(
                 return true
             }
         }
-        return super.onTouchEvent(event)
+        return true
     }
 }

@@ -25,13 +25,13 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <ImageView
+        <com.docscan.app.ZoomableImageView
             android:id="@+id/preview_image"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@color/screen_black"
             android:contentDescription="@string/crop_preview_desc"
-            android:scaleType="fitCenter"
+            android:scaleType="matrix"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
@@ -43,6 +43,19 @@
             android:layout_marginBottom="@dimen/spacing_medium"
             android:text="@string/crop_preview_close"
             android:visibility="gone" />
+
+        <!-- Pinch-to-zoom hint: the crop screen (corner editor + preview)
+             supports pinch zoom, pan and double-tap reset. -->
+        <TextView
+            android:id="@+id/zoom_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:alpha="0.75"
+            android:text="@string/crop_zoom_hint"
+            android:textColor="@android:color/white"
+            android:textSize="12sp" />
 
     </FrameLayout>
 

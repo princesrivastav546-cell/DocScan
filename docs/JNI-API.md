@@ -156,7 +156,7 @@ private external fun nativeCrop(
   |---|---|
   | `whitepaper` | whiteboard/paper enhancement v1 (`WhitePaperTransform`) |
   | `whitepaper2[_opt]` | whiteboard enhancement v2, optional option string |
-  | `enhance` | `cv::detailEnhance` (10, 0.15) |
+  | `enhance` | text-focused enhancement (`textEnhance` in `WhitePaperTransform`): CLAHE local contrast (clip 2.0, 8×8) on L + `cv::detailEnhance` (10, 0.15) + gentle unsharp mask (σ 1.0, amount 0.5). Replaces the old bare `detailEnhance` call, which threw on the crop path's 4-channel RGBA mat and was silently skipped — Enhance used to be a no-op. |
   | `color_<resizeThreshold>_<distanceThreshold>_<nbColors>_<colorSpace>` | colour simplification; `colorSpace` is the `ColorSpace` int below (defaults: resize 100, distance 40, 5 colours, HSV) |
 
   Unknown tokens are ignored; a failing transform is caught and skipped.
