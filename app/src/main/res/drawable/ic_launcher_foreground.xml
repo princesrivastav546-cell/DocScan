@@ -3,9 +3,10 @@
      Artwork is kept inside the central 66dp safe zone (radius 33dp around
      54,54) so it survives every launcher mask (circle, squircle, teardrop).
      Motif: a white document page with a folded corner and blue text lines,
-     framed by white scanner corner marks, with a teal scan line.
-     Colours come from res/values/colors.xml: primary #1565C0,
-     secondary #00897B, on_dark_primary #90CAF9. -->
+     framed by white scanner corner marks, with a green scan line.
+     Colours come from the Phase 2 spec palette: primary #2563EB,
+     success #34D399, on_dark_primary #90CAF9. Motif unchanged — only
+     the two fills were recoloured to the new palette. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -56,18 +57,18 @@
 
     <!-- Text lines on the page (primary blue). -->
     <path
-        android:fillColor="#1565C0"
+        android:fillColor="#2563EB"
         android:pathData="M45,48 H59 Q60.5,48 60.5,49.5 Q60.5,51 59,51 H45 Q43.5,51 43.5,49.5 Q43.5,48 45,48 Z" />
     <path
-        android:fillColor="#1565C0"
+        android:fillColor="#2563EB"
         android:pathData="M45,54 H63 Q64.5,54 64.5,55.5 Q64.5,57 63,57 H45 Q43.5,57 43.5,55.5 Q43.5,54 45,54 Z" />
     <path
-        android:fillColor="#1565C0"
+        android:fillColor="#2563EB"
         android:pathData="M45,60 H57 Q58.5,60 58.5,61.5 Q58.5,63 57,63 H45 Q43.5,63 43.5,61.5 Q43.5,60 45,60 Z" />
 
-    <!-- Teal scan line (secondary). -->
+    <!-- Green scan line (success). -->
     <path
-        android:fillColor="#00897B"
+        android:fillColor="#34D399"
         android:pathData="M45,68 H63 Q64.5,68 64.5,69.5 Q64.5,71 63,71 H45 Q43.5,71 43.5,69.5 Q43.5,68 45,68 Z" />
 
 </vector>

@@ -32,10 +32,6 @@
     <string name="settings_theme_value">Dark Professional</string>
     <string name="settings_theme_desc">Always on — DocScan uses a single dark theme.</string>
 
-    <!-- Scanning: no persisted scanning preferences exist; auto-scan and
-         flash are per-session toggles inside the scanner. Static text. -->
-    <string name="settings_scanning_desc">Auto-scan and flash are switched on or off in the scanner itself, each time you scan.</string>
-
     <!-- Image quality caption. -->
     <string name="settings_quality_desc">Higher quality makes larger files. Used for JPEG and PDF exports.</string>
 </resources>

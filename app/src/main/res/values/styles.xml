@@ -2,7 +2,10 @@
 <resources>
     <!-- One button hierarchy for the whole app. The theme (themes.xml) makes
          these the defaults, so a plain MaterialButton is filled and an
-         explicit ?attr/materialButtonOutlinedStyle is outlined. -->
+         explicit ?attr/materialButtonOutlinedStyle is outlined.
+         Colours are theme attrs (?attr/...) so the accent recolours
+         every button: the accent overlays in themes.xml override
+         colorPrimary, which is what these styles now read. -->
     <style name="Widget.DocScan.Button" parent="Widget.Material3.Button">
         <item name="cornerRadius">@dimen/button_corner_radius</item>
         <item name="android:minHeight">@dimen/button_height</item>
@@ -11,20 +14,22 @@
     <style name="Widget.DocScan.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="cornerRadius">@dimen/button_corner_radius</item>
         <item name="android:minHeight">@dimen/button_height</item>
-        <item name="strokeColor">@color/primary</item>
-        <item name="android:textColor">@color/text_primary</item>
-        <item name="iconTint">@color/text_primary</item>
+        <item name="strokeColor">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="iconTint">?attr/colorOnSurface</item>
     </style>
 
     <style name="Widget.DocScan.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="cornerRadius">@dimen/button_corner_radius</item>
         <item name="android:minHeight">@dimen/button_height</item>
-        <item name="android:textColor">@color/primary_light</item>
-        <item name="iconTint">@color/primary_light</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="iconTint">?attr/colorPrimary</item>
     </style>
 
     <!-- Outlined buttons on the always-black scanner/crop screens: light
-         blue text and stroke so the contrast passes WCAG 4.5:1. -->
+         blue text and stroke so the contrast passes WCAG 4.5:1.
+         INTENTIONALLY still @color/on_dark_primary — these screens never
+         follow the theme or the accent. -->
     <style name="Widget.DocScan.Button.Outlined.OnDark" parent="Widget.DocScan.Button.Outlined">
         <item name="android:textColor">@color/on_dark_primary</item>
         <item name="strokeColor">@color/on_dark_primary</item>
@@ -32,11 +37,49 @@
     </style>
 
     <!-- Card used for every panel, tool tile and document row. Flat,
-         dark card on the darker background — no heavy elevation. -->
+         dark card on the darker background — no heavy elevation.
+         The background is now ?attr/colorSurface, which the theme maps
+         to @color/card in both palettes (identical values). -->
     <style name="Widget.DocScan.Card" parent="Widget.Material3.CardView.Filled">
-        <item name="cardBackgroundColor">@color/card</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
         <item name="cardCornerRadius">@dimen/card_corner_radius</item>
         <item name="cardElevation">@dimen/card_elevation</item>
+    </style>
+
+    <!-- Named hook for Tools dashboard tiles. No visual change today —
+         it inherits Widget.DocScan.Card exactly, so the tiles only pick
+         up future tile-specific styling from this one name. -->
+    <style name="Widget.DocScan.ToolTile" parent="Widget.DocScan.Card" />
+
+    <!-- Named hook for document rows (list + grid). No visual change
+         today — it inherits Widget.DocScan.Card exactly. -->
+    <style name="Widget.DocScan.DocumentRow" parent="Widget.DocScan.Card" />
+
+    <!-- Filter chip (Documents tab): the ChipGroup's chips are created
+         in code via Chip(context) with no explicit style, so they pick
+         this up through the theme's chipStyle (themes.xml). Stroke is
+         ?attr/colorOutline, defined by the Material3 DayNight parent. -->
+    <style name="Widget.DocScan.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">?attr/colorSurfaceVariant</item>
+        <item name="chipStrokeColor">?attr/colorOutline</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="chipCornerRadius">@dimen/corner_radius_small</item>
+    </style>
+
+    <!-- Alert-dialog overlay: elevated surface + DocScan text buttons.
+         Wired via materialAlertDialogTheme in Theme.DocScan, so every
+         AlertDialog.Builder dialog in the app gets it. -->
+    <style name="ThemeOverlay.DocScan.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/surface_elevated</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.DocScan.Button.Text</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.DocScan.Button.Text</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.DocScan.Button.Text</item>
+    </style>
+
+    <!-- Skeleton / loading placeholder (Phase 7): a plain View with the
+         rounded skeleton background. No shimmer — static shape only. -->
+    <style name="Widget.DocScan.Loading.Skeleton" parent="">
+        <item name="android:background">@drawable/bg_skeleton</item>
     </style>
 
     <!-- Bottom navigation: blue when selected, muted grey-blue otherwise. -->
@@ -48,30 +91,30 @@
 
     <!-- Compact professional toolbar for every screen. -->
     <style name="Widget.DocScan.Toolbar" parent="Widget.Material3.Toolbar">
-        <item name="titleTextColor">@color/text_primary</item>
-        <item name="subtitleTextColor">@color/text_secondary</item>
-        <item name="navigationIconTint">@color/text_primary</item>
+        <item name="titleTextColor">?attr/colorOnSurface</item>
+        <item name="subtitleTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
     </style>
 
     <!-- One section-title appearance, used for every in-layout section
          heading (Home, Tools, Settings, Review). -->
     <style name="TextAppearance.DocScan.SectionTitle" parent="TextAppearance.Material3.TitleMedium">
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
     <style name="TextAppearance.DocScan.ScreenTitle" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
     <style name="TextAppearance.DocScan.Body" parent="TextAppearance.Material3.BodyMedium">
-        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
     <style name="TextAppearance.DocScan.Caption" parent="TextAppearance.Material3.BodySmall">
-        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 </resources>

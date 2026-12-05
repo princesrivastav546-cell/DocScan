@@ -26,6 +26,13 @@
         android:text="@string/home_welcome_subtitle"
         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:text="@string/brand_tagline"
+        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
     <!-- Primary action: full-width filled blue button with a camera icon. -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_scan"

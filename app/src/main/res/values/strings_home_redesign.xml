@@ -5,4 +5,8 @@
     <string name="home_welcome_title">Welcome</string>
     <string name="home_welcome_subtitle">Scan, organise and share your documents.</string>
     <string name="home_more_options">More options</string>
+
+    <!-- Brand tagline (Phase 2): shown under the Home welcome subtitle
+         and under the version in the About card in Settings. -->
+    <string name="brand_tagline">Scan. Organize. Create.</string>
 </resources>

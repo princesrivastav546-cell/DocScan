@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bottom navigation item tint: blue when selected, muted grey-blue otherwise. -->
+<!-- Bottom navigation item tint: the accent-aware primary when
+     selected (a ?attr/ reference inside a color state list is
+     supported by aapt2 and resolves at runtime), muted grey-blue
+     otherwise. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/primary" android:state_checked="true" />
+    <item android:color="?attr/colorPrimary" android:state_checked="true" />
     <item android:color="@color/text_secondary" />
 </selector>

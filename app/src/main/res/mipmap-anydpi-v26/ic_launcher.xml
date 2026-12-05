@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DocScan adaptive launcher icon (API 26+).
-     Background is the app's primary_dark (#0D47A1); foreground is the
+     Background is @color/primary_dark, which resolves per theme
+     (light #17243A / dark #0B1020); foreground is the
      vector document/scanner motif in @drawable/ic_launcher_foreground. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/primary_dark" />

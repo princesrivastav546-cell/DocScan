@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Skeleton / loading placeholder background (Phase 7): a rounded
+     rect in the card-variant surface tone. Corner radius and colour are
+     tokens, so it adapts to the light/dark theme. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="@dimen/corner_radius_small" />
+    <solid android:color="@color/card_variant" />
+</shape>

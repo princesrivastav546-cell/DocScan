@@ -40,6 +40,8 @@
         <item name="materialButtonOutlinedStyle">@style/Widget.DocScan.Button.Outlined</item>
         <item name="bottomNavigationStyle">@style/Widget.DocScan.BottomNavigation</item>
         <item name="materialCardViewStyle">@style/Widget.DocScan.Card</item>
+        <item name="chipStyle">@style/Widget.DocScan.Chip</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.DocScan.AlertDialog</item>
     </style>
 
     <!-- Accent themes: applied by ThemeHelper (setTheme before
