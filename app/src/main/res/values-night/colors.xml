@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark-mode variants: a visible placeholder and divider on dark surfaces. -->
+    <!-- Kept in sync with the base palette: the app theme is always dark,
+         so night resources must match the day ones. -->
     <color name="thumb_placeholder">#FF424242</color>
-    <color name="divider_color">#33FFFFFF</color>
+    <color name="divider_color">#2A3648</color>
 </resources>

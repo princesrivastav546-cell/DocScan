@@ -5,25 +5,73 @@
          explicit ?attr/materialButtonOutlinedStyle is outlined. -->
     <style name="Widget.DocScan.Button" parent="Widget.Material3.Button">
         <item name="cornerRadius">@dimen/button_corner_radius</item>
+        <item name="android:minHeight">@dimen/button_height</item>
     </style>
 
     <style name="Widget.DocScan.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="cornerRadius">@dimen/button_corner_radius</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="strokeColor">@color/primary</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="iconTint">@color/text_primary</item>
     </style>
 
     <style name="Widget.DocScan.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="cornerRadius">@dimen/button_corner_radius</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:textColor">@color/primary_light</item>
+        <item name="iconTint">@color/primary_light</item>
     </style>
 
     <!-- Outlined buttons on the always-black scanner/crop screens: light
-         blue text and stroke so the contrast passes WCAG 4.5:1 (A-04). -->
+         blue text and stroke so the contrast passes WCAG 4.5:1. -->
     <style name="Widget.DocScan.Button.Outlined.OnDark" parent="Widget.DocScan.Button.Outlined">
         <item name="android:textColor">@color/on_dark_primary</item>
         <item name="strokeColor">@color/on_dark_primary</item>
         <item name="iconTint">@color/on_dark_primary</item>
     </style>
 
+    <!-- Card used for every panel, tool tile and document row. Flat,
+         dark card on the darker background — no heavy elevation. -->
+    <style name="Widget.DocScan.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/card</item>
+        <item name="cardCornerRadius">@dimen/card_corner_radius</item>
+        <item name="cardElevation">@dimen/card_elevation</item>
+    </style>
+
+    <!-- Bottom navigation: blue when selected, muted grey-blue otherwise. -->
+    <style name="Widget.DocScan.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
+        <item name="itemIconTint">@color/bottom_nav_item_color</item>
+        <item name="itemTextColor">@color/bottom_nav_item_color</item>
+        <item name="itemIconSize">@dimen/bottom_nav_icon_size</item>
+    </style>
+
+    <!-- Compact professional toolbar for every screen. -->
+    <style name="Widget.DocScan.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="titleTextColor">@color/text_primary</item>
+        <item name="subtitleTextColor">@color/text_secondary</item>
+        <item name="navigationIconTint">@color/text_primary</item>
+    </style>
+
     <!-- One section-title appearance, used for every in-layout section
          heading (Home, Tools, Settings, Review). -->
-    <style name="TextAppearance.DocScan.SectionTitle" parent="TextAppearance.Material3.TitleMedium" />
+    <style name="TextAppearance.DocScan.SectionTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.DocScan.ScreenTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.DocScan.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.DocScan.Caption" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
 </resources>

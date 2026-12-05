@@ -37,4 +37,13 @@
     <dimen name="dialog_padding_large">48dp</dimen>
     <dimen name="dialog_padding_medium">32dp</dimen>
     <dimen name="dialog_padding_small">16dp</dimen>
+
+    <!-- Dark Professional design system (redesign 2026-12-05). -->
+    <dimen name="card_corner_radius">16dp</dimen>
+    <dimen name="card_elevation">2dp</dimen>
+    <dimen name="bottom_sheet_corner_radius">24dp</dimen>
+    <dimen name="bottom_nav_icon_size">24dp</dimen>
+    <dimen name="tool_card_min_height">88dp</dimen>
+    <dimen name="icon_size_large">24dp</dimen>
+    <dimen name="icon_size_medium">20dp</dimen>
 </resources>

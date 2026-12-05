@@ -1,26 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#1565C0</color>
-    <color name="primary_dark">#0D47A1</color>
-    <color name="secondary">#00897B</color>
+    <!-- DocScan Dark Professional palette (redesign 2026-12-05).
+         Inspiration: Adobe Scan / CamScanner / Microsoft Lens / Google Files. -->
+    <color name="primary">#3478F6</color>
+    <color name="primary_dark">#101522</color>
+    <color name="secondary">#20C9B0</color>
+    <!-- Lighter blue for small text / links on dark backgrounds (keeps
+         contrast above 4.5:1 where the primary blue would be too dark). -->
+    <color name="primary_light">#8FB4F8</color>
 
-    <!-- Light blue for text/controls on the always-black scanner and crop
-         screens. #1565C0 on black is 3.65:1 (below WCAG 4.5:1); #90CAF9 on
-         black is ~12:1. -->
+    <!-- Surfaces and text. -->
+    <color name="background">#101522</color>
+    <color name="card">#1C2638</color>
+    <color name="card_variant">#232F45</color>
+    <color name="text_primary">#F4F6FA</color>
+    <color name="text_secondary">#A8B3C7</color>
+
+    <!-- Kept names (referenced by layouts and code) — values updated to
+         the Dark Professional palette. -->
     <color name="on_dark_primary">#90CAF9</color>
-
-    <!-- Placeholder background behind thumbnails while Coil loads them. -->
-    <color name="thumb_placeholder">#FFE0E0E0</color>
-
-    <!-- Hairline divider between tool rows (Tools) and similar separators. -->
-    <color name="divider_color">#1F000000</color>
-
-    <!-- Favourite star on document rows. -->
+    <color name="thumb_placeholder">#FF424242</color>
+    <color name="divider_color">#2A3648</color>
     <color name="favorite_star">#F9A825</color>
-
-    <!-- Always-black screens (scanner, crop). -->
     <color name="screen_black">#FF000000</color>
-
-    <!-- Translucent scrim behind the scanner hint text. -->
     <color name="hint_scrim">#80000000</color>
 </resources>
