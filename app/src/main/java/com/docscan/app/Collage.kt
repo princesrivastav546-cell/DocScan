@@ -219,7 +219,9 @@ object CollageRenderer {
             if (borderPx > 0f) {
                 val borderPaint = Paint().apply {
                     color = style.borderColor
-                    style = Paint.Style.STROKE
+                    // 'style' alone would resolve to the outer CollageStyle
+                    // parameter (a val) — qualify it to set the Paint's style.
+                    this.style = Paint.Style.STROKE
                     strokeWidth = borderPx
                     isAntiAlias = true
                 }
