@@ -46,6 +46,7 @@ class PreviewActivity : AppCompatActivity() {
     private var bitmap: Bitmap? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_preview)
         setSupportActionBar(findViewById(R.id.toolbar))

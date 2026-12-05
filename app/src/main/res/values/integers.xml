@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Animation durations (milliseconds). Subtle and efficient:
+         nothing here drives a heavy animation — these are the standard
+         press / fade / transition lengths for the whole app. -->
+    <integer name="anim_duration_short">150</integer>
+    <integer name="anim_duration_medium">250</integer>
+    <integer name="anim_duration_long">400</integer>
+</resources>

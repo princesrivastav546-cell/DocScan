@@ -210,6 +210,7 @@ class CollageActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_collage)
         setSupportActionBar(findViewById(R.id.toolbar))

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light theme: the status / navigation bars are light, so their
+         icons must be dark. The night value is false
+         (values-night/bools.xml). -->
+    <bool name="window_light_bars">true</bool>
+</resources>

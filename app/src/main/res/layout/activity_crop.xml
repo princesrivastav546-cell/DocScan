@@ -19,7 +19,10 @@
         android:layout_height="wrap_content"
         android:minHeight="?attr/actionBarSize"
         android:background="@color/screen_black"
-        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
+        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar"
+        app:navigationIconTint="@android:color/white"
+        app:subtitleTextColor="@color/camera_text_secondary"
+        app:titleTextColor="@android:color/white" />
 
     <!-- Corner editor + live enhancement preview (U-09): the preview image
          overlays the corner view while a non-Original transform is selected. -->
@@ -51,7 +54,7 @@
             android:layout_marginBottom="@dimen/spacing_medium"
             android:text="@string/crop_preview_close"
             android:visibility="gone"
-            app:backgroundTint="@color/card" />
+            app:backgroundTint="@color/camera_card" />
 
         <!-- Pinch-to-zoom hint: the crop screen (corner editor + preview)
              supports pinch zoom, pan and double-tap reset.
@@ -70,12 +73,15 @@
             android:paddingTop="@dimen/spacing_xs"
             android:paddingBottom="@dimen/spacing_xs"
             android:text="@string/crop_zoom_hint"
+            android:textColor="@android:color/white"
             android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
     </FrameLayout>
 
     <!-- All controls in one card panel: enhancement filters, the
-         confirm / retake / rotate actions, and the corner tools. -->
+         confirm / retake / rotate actions, and the corner tools.
+         Always-dark card: Widget.DocScan.Card would flip to white in
+         the light theme, which is wrong on this black screen. -->
     <com.google.android.material.card.MaterialCardView
         style="@style/Widget.DocScan.Card"
         android:layout_width="match_parent"
@@ -83,7 +89,8 @@
         android:layout_marginStart="@dimen/spacing_medium"
         android:layout_marginTop="@dimen/spacing_small"
         android:layout_marginEnd="@dimen/spacing_medium"
-        android:layout_marginBottom="@dimen/spacing_medium">
+        android:layout_marginBottom="@dimen/spacing_medium"
+        app:cardBackgroundColor="@color/camera_card">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -95,6 +102,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/scanner_crop_enhancement"
+                android:textColor="@color/camera_text_secondary"
                 android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
             <LinearLayout
@@ -176,7 +184,7 @@
                 android:layout_height="@dimen/divider_height"
                 android:layout_marginTop="@dimen/spacing_medium"
                 android:layout_marginBottom="@dimen/spacing_medium"
-                android:background="@color/divider_color" />
+                android:background="@color/camera_divider" />
 
             <LinearLayout
                 android:layout_width="match_parent"

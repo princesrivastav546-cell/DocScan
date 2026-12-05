@@ -251,6 +251,7 @@ class ScannerActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_scanner)
         previewView = findViewById(R.id.preview_view)

@@ -162,6 +162,7 @@ class PdfToolsActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pdf_tools)
         setSupportActionBar(findViewById(R.id.toolbar))

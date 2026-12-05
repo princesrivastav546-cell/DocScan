@@ -1,27 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- DocScan Dark Professional palette (redesign 2026-12-05).
-         Inspiration: Adobe Scan / CamScanner / Microsoft Lens / Google Files. -->
-    <color name="primary">#3478F6</color>
-    <color name="primary_dark">#101522</color>
-    <color name="secondary">#20C9B0</color>
-    <!-- Lighter blue for small text / links on dark backgrounds (keeps
-         contrast above 4.5:1 where the primary blue would be too dark). -->
-    <color name="primary_light">#8FB4F8</color>
+    <!-- DocScan Ultra Premium palette — LIGHT theme (spec 2026-12-05).
+         The DARK palette lives in values-night/colors.xml; both files
+         define the SAME token names so every layout compiles in both
+         configurations — only the values differ. -->
+    <color name="primary">#2563EB</color>
+    <!-- Dark navy brand shade: colorPrimaryVariant + the launcher icon
+         background. Kept dark in BOTH palettes so the icon never flips. -->
+    <color name="primary_dark">#17243A</color>
+    <color name="secondary">#16A085</color>
+    <!-- Darker blue for small text / links on light backgrounds (the
+         old #8FB4F8 would be unreadable on white). -->
+    <color name="primary_light">#1D4ED8</color>
 
     <!-- Surfaces and text. -->
-    <color name="background">#101522</color>
-    <color name="card">#1C2638</color>
-    <color name="card_variant">#232F45</color>
-    <color name="text_primary">#F4F6FA</color>
-    <color name="text_secondary">#A8B3C7</color>
+    <color name="background">#F6F8FC</color>
+    <color name="card">#FFFFFF</color>
+    <color name="card_variant">#EDF1F7</color>
+    <color name="surface_elevated">#FFFFFF</color>
+    <color name="text_primary">#17243A</color>
+    <color name="text_secondary">#64748B</color>
 
-    <!-- Kept names (referenced by layouts and code) — values updated to
-         the Dark Professional palette. -->
+    <!-- Semantic tokens. -->
+    <color name="border">#E5EAF2</color>
+    <color name="divider">#E5EAF2</color>
+    <color name="success">#16A085</color>
+    <color name="error">#DC2626</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="scrim">#80000000</color>
+
+    <!-- Kept names (referenced by layouts and code). -->
     <color name="on_dark_primary">#90CAF9</color>
-    <color name="thumb_placeholder">#FF424242</color>
-    <color name="divider_color">#2A3648</color>
+    <color name="thumb_placeholder">#E5EAF2</color>
+    <color name="divider_color">#E5EAF2</color>
     <color name="favorite_star">#F9A825</color>
     <color name="screen_black">#FF000000</color>
     <color name="hint_scrim">#80000000</color>
+
+    <!-- Accent colours (night-qualified: the dark values live in
+         values-night/colors.xml). The accent themes in themes.xml
+         reference these, so each accent adapts to light/dark. -->
+    <color name="accent_blue">#2563EB</color>
+    <color name="accent_teal">#0F766E</color>
+    <color name="accent_green">#15803D</color>
+    <color name="on_accent_blue">#FFFFFF</color>
+    <color name="on_accent_teal">#FFFFFF</color>
+    <color name="on_accent_green">#FFFFFF</color>
+
+    <!-- Always-dark camera surfaces: the Scanner / Crop / Preview
+         screens stay black in both themes, so these tokens carry the
+         SAME (dark) value in values/ and values-night/. -->
+    <color name="camera_card">#151E32</color>
+    <color name="camera_divider">#293751</color>
+    <color name="camera_text_primary">#F1F5FC</color>
+    <color name="camera_text_secondary">#A2AEC2</color>
 </resources>

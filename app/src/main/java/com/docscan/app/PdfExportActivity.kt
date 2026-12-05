@@ -39,6 +39,7 @@ class PdfExportActivity : AppCompatActivity() {
     private var busy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pdf_export)
         setSupportActionBar(findViewById(R.id.toolbar))

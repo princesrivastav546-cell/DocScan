@@ -219,6 +219,7 @@ class ReviewActivity : AppCompatActivity() {
     private var lastEditIndex = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_review)
         setSupportActionBar(findViewById(R.id.toolbar))

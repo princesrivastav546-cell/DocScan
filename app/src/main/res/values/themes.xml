@@ -1,20 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark Professional theme (redesign 2026-12-05). Single consistent
-         dark theme: the app no longer follows the device light/dark mode,
-         so every screen uses the same palette. -->
-    <style name="Theme.DocScan" parent="Theme.Material3.Dark.NoActionBar">
+    <!-- DocScan Ultra Premium theme (2026-12-05). DayNight: the LIGHT
+         palette lives in values/colors.xml, the DARK palette in
+         values-night/colors.xml; the system setting / user preference
+         picks which one resolves (see ThemeHelper). The theme is defined
+         ONCE here — the night configuration only flips the bool
+         @bool/window_light_bars (values-night/bools.xml), so the two
+         themes can never drift apart. -->
+    <style name="Theme.DocScan" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_dark</item>
         <item name="colorSecondary">@color/secondary</item>
-        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorSurface">@color/card</item>
         <item name="colorSurfaceVariant">@color/card_variant</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorError">@color/error</item>
         <item name="android:windowBackground">@color/background</item>
-        <item name="android:statusBarColor">@color/primary_dark</item>
-        <item name="android:navigationBarColor">@color/primary_dark</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <!-- Light bars need dark icons; dark bars need light icons.
+             Resolved per configuration via @bool/window_light_bars
+             (true in values/, false in values-night/). -->
+        <item name="android:windowLightStatusBar">@bool/window_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_bars</item>
         <!-- Roboto (system sans-serif) everywhere. The app previously set
              no font at all, so it inherited the device font — on some
              phones a handwritten decorative face. Forcing sans-serif
@@ -27,5 +37,27 @@
         <item name="materialButtonOutlinedStyle">@style/Widget.DocScan.Button.Outlined</item>
         <item name="bottomNavigationStyle">@style/Widget.DocScan.BottomNavigation</item>
         <item name="materialCardViewStyle">@style/Widget.DocScan.Card</item>
+    </style>
+
+    <!-- Accent themes: applied by ThemeHelper (setTheme before
+         super.onCreate) so the accent recolours the primary. The
+         accent colours are night-qualified resources, so each accent
+         adapts to the light/dark theme. Blue is the default. -->
+    <style name="Theme.DocScan.Accent.Blue" parent="Theme.DocScan">
+        <item name="colorPrimary">@color/accent_blue</item>
+        <item name="colorSecondary">@color/accent_blue</item>
+        <item name="colorOnPrimary">@color/on_accent_blue</item>
+    </style>
+
+    <style name="Theme.DocScan.Accent.Teal" parent="Theme.DocScan">
+        <item name="colorPrimary">@color/accent_teal</item>
+        <item name="colorSecondary">@color/accent_teal</item>
+        <item name="colorOnPrimary">@color/on_accent_teal</item>
+    </style>
+
+    <style name="Theme.DocScan.Accent.Green" parent="Theme.DocScan">
+        <item name="colorPrimary">@color/accent_green</item>
+        <item name="colorSecondary">@color/accent_green</item>
+        <item name="colorOnPrimary">@color/on_accent_green</item>
     </style>
 </resources>

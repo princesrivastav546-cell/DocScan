@@ -19,6 +19,14 @@ object Settings {
     private const val KEY_AUTO_SCAN_DEFAULT = "auto_scan_default"
     private const val KEY_FLASH_DEFAULT = "flash_default"
     private const val KEY_PDF_COMPRESS_QUALITY = "pdf_compress_quality"
+    private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_ACCENT_COLOR = "accent_color"
+
+    /** App theme: follow the system, or force light / dark. */
+    enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+    /** Accent colour: a small fixed set — no arbitrary colour picker. */
+    enum class AccentColor { BLUE, TEAL, GREEN }
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -96,5 +104,27 @@ object Settings {
 
     fun setPdfCompressQuality(context: Context, quality: Int) {
         prefs(context).edit().putInt(KEY_PDF_COMPRESS_QUALITY, quality.coerceIn(10, 100)).apply()
+    }
+
+    /**
+     * App theme. Default SYSTEM: existing users (no pref stored) keep
+     * seeing what they see today — on a dark-mode phone the app renders
+     * dark. The theme UI lands in Phase 6; the engine reads this now.
+     */
+    fun themeMode(context: Context): ThemeMode = runCatching {
+        ThemeMode.valueOf(prefs(context).getString(KEY_THEME_MODE, "SYSTEM") ?: "SYSTEM")
+    }.getOrDefault(ThemeMode.SYSTEM)
+
+    fun setThemeMode(context: Context, mode: ThemeMode) {
+        prefs(context).edit().putString(KEY_THEME_MODE, mode.name).apply()
+    }
+
+    /** Accent colour. Default BLUE (the spec primary in both themes). */
+    fun accentColor(context: Context): AccentColor = runCatching {
+        AccentColor.valueOf(prefs(context).getString(KEY_ACCENT_COLOR, "BLUE") ?: "BLUE")
+    }.getOrDefault(AccentColor.BLUE)
+
+    fun setAccentColor(context: Context, accent: AccentColor) {
+        prefs(context).edit().putString(KEY_ACCENT_COLOR, accent.name).apply()
     }
 }

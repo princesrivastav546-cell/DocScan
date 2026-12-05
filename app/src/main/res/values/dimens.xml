@@ -7,7 +7,9 @@
     <dimen name="spacing_large">16dp</dimen>
     <dimen name="spacing_xlarge">24dp</dimen>
     <dimen name="spacing_xxlarge">32dp</dimen>
-    <dimen name="spacing_huge">20dp</dimen>
+    <!-- Fixed 2026-12-05: was 20dp, smaller than xlarge (24dp) — a naming
+         trap. Unused anywhere in HEAD, so the value change is safe. -->
+    <dimen name="spacing_huge">40dp</dimen>
 
     <!-- Buttons -->
     <dimen name="button_corner_radius">12dp</dimen>
@@ -46,4 +48,28 @@
     <dimen name="tool_card_min_height">88dp</dimen>
     <dimen name="icon_size_large">24dp</dimen>
     <dimen name="icon_size_medium">20dp</dimen>
+
+    <!-- Ultra Premium design tokens (Phase 2, 2026-12-05). -->
+
+    <!-- Typography scale (system sans-serif / Roboto). Layouts should
+         use these instead of hardcoded sp. -->
+    <dimen name="text_size_display">28sp</dimen>
+    <dimen name="text_size_title_large">22sp</dimen>
+    <dimen name="text_size_title">20sp</dimen>
+    <dimen name="text_size_body">16sp</dimen>
+    <dimen name="text_size_body_small">14sp</dimen>
+    <dimen name="text_size_caption">12sp</dimen>
+
+    <!-- Corner radii. -->
+    <dimen name="corner_radius_small">8dp</dimen>
+    <dimen name="corner_radius_dialog">28dp</dimen>
+
+    <!-- Elevation scale (card_elevation 2dp above stays the default). -->
+    <dimen name="elevation_none">0dp</dimen>
+    <dimen name="elevation_small">1dp</dimen>
+    <dimen name="elevation_medium">4dp</dimen>
+    <dimen name="elevation_large">8dp</dimen>
+
+    <!-- Component dimensions. -->
+    <dimen name="touch_target_min">48dp</dimen>
 </resources>

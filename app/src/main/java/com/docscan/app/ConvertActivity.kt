@@ -134,6 +134,7 @@ class ConvertActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_convert)
         setSupportActionBar(findViewById(R.id.toolbar))
