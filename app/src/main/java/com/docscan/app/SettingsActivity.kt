@@ -10,6 +10,7 @@ import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.switchmaterial.SwitchMaterial
@@ -24,9 +25,12 @@ import java.io.File
  */
 class SettingsActivity : AppCompatActivity() {
 
+    private lateinit var etMargin: EditText
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+        setSupportActionBar(findViewById(R.id.toolbar))
         title = getString(R.string.settings_title)
         NavHelper.bind(this, findViewById(R.id.bottom_nav), R.id.nav_settings)
 
@@ -53,14 +57,32 @@ class SettingsActivity : AppCompatActivity() {
             Settings.setPdfLandscape(this, checked)
         }
 
-        val etMargin = findViewById<EditText>(R.id.et_margin)
+        etMargin = findViewById(R.id.et_margin)
         etMargin.setText(Settings.pdfMarginPt(this).toString())
         etMargin.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
-                etMargin.text.toString().toIntOrNull()?.let {
-                    Settings.setPdfMarginPt(this, it)
-                }
+            if (!hasFocus) saveMargin()
+        }
+
+        // OCR language: English, Hindi, or both (Tesseract "eng+hin").
+        val ocrLabels = listOf(
+            getString(R.string.ocr_lang_english),
+            getString(R.string.ocr_lang_hindi),
+            getString(R.string.ocr_lang_both),
+        )
+        val ocrValues = TessDataManager.SUPPORTED_LANGUAGES
+        val ocrAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, ocrLabels)
+        ocrAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        val spnOcr = findViewById<Spinner>(R.id.spn_ocr_lang)
+        spnOcr.adapter = ocrAdapter
+        spnOcr.setSelection(ocrValues.indexOf(Settings.ocrLanguage(this)).coerceAtLeast(0))
+        spnOcr.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long,
+            ) {
+                Settings.setOcrLanguage(this@SettingsActivity, ocrValues[position])
             }
+
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
 
         val tvQuality = findViewById<TextView>(R.id.tv_quality_label)
@@ -96,16 +118,42 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btn_clear_cache).setOnClickListener {
-            lifecycleScope.launch {
-                withContext(Dispatchers.IO) {
-                    cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+            AlertDialog.Builder(this)
+                .setTitle(R.string.clear_cache_title)
+                .setMessage(R.string.clear_cache_message)
+                .setPositiveButton(R.string.delete) { _, _ ->
+                    lifecycleScope.launch {
+                        withContext(Dispatchers.IO) {
+                            cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                        }
+                        Toast.makeText(this@SettingsActivity, R.string.settings_cache_cleared, Toast.LENGTH_SHORT).show()
+                    }
                 }
-                Toast.makeText(this@SettingsActivity, R.string.settings_cache_cleared, Toast.LENGTH_SHORT).show()
-            }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         }
 
         findViewById<TextView>(R.id.tv_version).text =
             getString(R.string.settings_version, BuildConfig.VERSION_NAME)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Persist the margin even when the field never loses focus first
+        // (Back, home, or a bottom-nav tap).
+        saveMargin()
+    }
+
+    /** Save the margin field; tells the user when the value is not a number. */
+    private fun saveMargin() {
+        val raw = etMargin.text.toString().trim()
+        if (raw.isEmpty()) return
+        val value = raw.toIntOrNull()
+        if (value == null) {
+            Toast.makeText(this, R.string.margin_invalid, Toast.LENGTH_SHORT).show()
+            return
+        }
+        Settings.setPdfMarginPt(this, value)
     }
 
     private fun dirSize(dir: File): Long {

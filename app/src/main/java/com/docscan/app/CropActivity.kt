@@ -53,8 +53,17 @@ class CropActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_crop)
+        setSupportActionBar(findViewById(R.id.toolbar))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.crop_title)
+        supportActionBar?.subtitle = if (intent.getIntExtra(EXTRA_REPLACE_INDEX, -1) >= 0) {
+            getString(
+                R.string.crop_subtitle_replace,
+                intent.getIntExtra(EXTRA_REPLACE_INDEX, -1) + 1,
+            )
+        } else {
+            getString(R.string.crop_subtitle_new)
+        }
 
         cornerView = findViewById(R.id.corner_view)
         val progress = findViewById<View>(R.id.crop_progress)
@@ -97,6 +106,13 @@ class CropActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // The source bitmap (up to ~36 MB) is ours to free; the view is gone.
+        bitmap?.recycle()
+        bitmap = null
     }
 
     private fun setBusy(b: Boolean, progress: View) {
@@ -155,23 +171,31 @@ class CropActivity : AppCompatActivity() {
         val bmp = bitmap ?: return
         val quad = cornerView.getQuad() ?: return
         if (busy) return
+        if (!CornerEditView.isValidQuad(quad)) {
+            Toast.makeText(this, R.string.error_quad_invalid, Toast.LENGTH_LONG).show()
+            return
+        }
         setBusy(true, progress)
         val docId = intent.getStringExtra(EXTRA_DOC_ID)
         val replaceIndex = intent.getIntExtra(EXTRA_REPLACE_INDEX, -1)
         lifecycleScope.launch {
+            var cropped: Bitmap? = null
             try {
-                val cropped = withContext(Dispatchers.Default) {
+                val fresh = withContext(Dispatchers.Default) {
                     NativeScanner.crop(bmp, quad, transforms)
                 }
+                cropped = fresh
                 val doc = withContext(Dispatchers.IO) {
                     val existing = docId?.let { DocumentStore.loadDocument(this@CropActivity, it) }
                     val target = existing ?: DocumentStore.createDocument(this@CropActivity)
-                    if (replaceIndex >= 0 && replaceIndex < target.pages.size) {
-                        DocumentStore.replacePage(this@CropActivity, target, replaceIndex, cropped)
+                    if (replaceIndex >= 0) {
+                        require(replaceIndex < target.pages.size) {
+                            getString(R.string.error_replace_index)
+                        }
+                        DocumentStore.replacePage(this@CropActivity, target, replaceIndex, fresh)
                     } else {
-                        DocumentStore.addPage(this@CropActivity, target, cropped)
+                        DocumentStore.addPage(this@CropActivity, target, fresh)
                     }
-                    cropped.recycle()
                     target
                 }
                 setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_RESULT_DOC_ID, doc.id))
@@ -183,6 +207,9 @@ class CropActivity : AppCompatActivity() {
                     getString(R.string.error_crop_failed, e.message ?: ""),
                     Toast.LENGTH_LONG,
                 ).show()
+            } finally {
+                // Recycled on success and failure alike — never leak the crop.
+                cropped?.recycle()
             }
         }
     }

@@ -119,12 +119,15 @@ class ScannerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        autoScanHandler?.destroy()
+        autoScanHandler = null
         analysisExecutor.shutdown()
     }
 
     private fun setAutoScan(enabled: Boolean) {
         val callback = analysisCallback ?: return
         if (enabled) {
+            autoScanHandler?.destroy()
             autoScanHandler = AutoScanHandler(this, cropView, object : AutoScanHandler.OnAutoScan {
                 override fun onAutoScan(corners: String) {
                     runOnUiThread { takePhoto() }
@@ -133,6 +136,7 @@ class ScannerActivity : AppCompatActivity() {
             callback.autoScanHandler = autoScanHandler
         } else {
             callback.autoScanHandler = null
+            autoScanHandler?.destroy()
             autoScanHandler = null
         }
     }

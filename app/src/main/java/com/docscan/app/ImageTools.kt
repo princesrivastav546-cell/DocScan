@@ -131,10 +131,12 @@ object ImageTools {
     }
 
     /**
-     * Compress [srcFile] so the result is at most [targetBytes] (JPEG).
-     * Binary-searches quality, then scales the image down in steps if the
-     * target is still out of reach. Returns what was actually achieved —
-     * callers must show the real size, never the requested one.
+     * Compress [srcFile] so the result is at most [targetBytes], in [format]
+     * (JPEG and WEBP shrink by quality steps, PNG — which has no lossy
+     * quality — shrinks by downscaling). Binary-searches quality, then scales
+     * the image down in steps if the target is still out of reach. Returns
+     * what was actually achieved — callers must show the real size, never
+     * the requested one.
      */
     fun compressToTargetSize(
         context: Context,
@@ -318,7 +320,6 @@ object ImageTools {
         val paint = Paint().apply {
             color = Color.WHITE
             this.alpha = alpha.coerceIn(0, 255)
-            textSize = src.width * 0.09f
             isAntiAlias = true
             typeface = android.graphics.Typeface.create(
                 android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD,
@@ -326,9 +327,24 @@ object ImageTools {
             textAlign = Paint.Align.CENTER
             setShadowLayer(4f, 2f, 2f, Color.BLACK)
         }
+        // Shrink the font until the (diagonally drawn) text fits the image
+        // instead of running off the edge; truncate with an ellipsis if even
+        // the smallest readable size is too wide.
+        val maxWidth = 0.85f * kotlin.math.hypot(src.width.toFloat(), src.height.toFloat())
+        var textSize = src.width * 0.09f
+        var shown = text
+        paint.textSize = textSize
+        while (textSize > 10f && paint.measureText(shown) > maxWidth) {
+            textSize *= 0.9f
+            paint.textSize = textSize
+        }
+        while (shown.length > 1 && paint.measureText(shown) > maxWidth) {
+            shown = shown.dropLast(1)
+        }
+        if (shown != text && shown.length > 1) shown = shown.dropLast(1) + "…"
         canvas.save()
         canvas.rotate(-30f, src.width / 2f, src.height / 2f)
-        canvas.drawText(text, src.width / 2f, src.height / 2f, paint)
+        canvas.drawText(shown, src.width / 2f, src.height / 2f, paint)
         canvas.restore()
         return out
     }

@@ -24,6 +24,7 @@ class ToolsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tools)
+        setSupportActionBar(findViewById(R.id.toolbar))
         title = getString(R.string.tools_title)
         NavHelper.bind(this, findViewById(R.id.bottom_nav), R.id.nav_tools)
 

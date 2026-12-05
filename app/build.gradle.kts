@@ -12,8 +12,17 @@ android {
         applicationId = "com.docscan.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
+        // Multidex is REQUIRED: the counted method total of the declared
+        // dependencies alone is ~90,700 (pdfbox-android ~9k, BouncyCastle
+        // bcprov/bcpkix/bcutil ~32k, Material ~10k, kotlin-stdlib ~10k,
+        // CameraX + AppCompat + core + Coil + Room + protobuf ...), far over
+        // the 65,536 single-dex limit, and minify is off so nothing is
+        // stripped. Without this, D8 fails assembleDebug with "Cannot fit
+        // requested classes in a single dex file". minSdk 24 >= 21, so ART
+        // handles multidex natively — no support library needed.
+        multiDexEnabled = true
     }
 
     buildFeatures {

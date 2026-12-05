@@ -41,6 +41,7 @@ class PdfExportActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pdf_export)
+        setSupportActionBar(findViewById(R.id.toolbar))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.pdf_export_title)
         docId = intent.getStringExtra(EXTRA_DOC_ID) ?: run { finish(); return }
@@ -91,8 +92,8 @@ class PdfExportActivity : AppCompatActivity() {
                 val pageSize = PdfPageSize.values()[findViewById<Spinner>(R.id.spn_page_size).selectedItemPosition]
                 val landscape =
                     findViewById<RadioGroup>(R.id.rg_orientation).checkedRadioButtonId == R.id.rb_landscape
-                val margin = findViewById<EditText>(R.id.et_margin).text.toString().toIntOrNull()
-                    ?: Settings.pdfMarginPt(this@PdfExportActivity)
+                val margin = (findViewById<EditText>(R.id.et_margin).text.toString().toIntOrNull()
+                    ?: Settings.pdfMarginPt(this@PdfExportActivity)).coerceIn(0, 144)
                 val password = findViewById<EditText>(R.id.et_password).text.toString().trim()
                 val watermark = findViewById<EditText>(R.id.et_watermark).text.toString().trim()
                 Settings.setPdfPageSize(this@PdfExportActivity, pageSize)
@@ -145,7 +146,7 @@ class PdfExportActivity : AppCompatActivity() {
             }
             Toast.makeText(
                 this@PdfExportActivity,
-                if (uri != null) R.string.saved_downloads else R.string.error_save_failed,
+                if (uri != null) getString(R.string.saved_downloads) else getString(R.string.error_save_downloads),
                 Toast.LENGTH_LONG,
             ).show()
         }

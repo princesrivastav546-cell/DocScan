@@ -522,7 +522,7 @@ constructor(
                             colorPalette = jsOptions.optInt("colorPalette",colorPalette )
                         }
                         if (jsOptions.has("nbColors")) {
-                            colorPalette = jsOptions.optInt("nbColors",colorPalette )
+                            nbColors = jsOptions.optInt("nbColors", nbColors)
                         }
                         shrunkImageHeight = 0.0
                     }
@@ -948,6 +948,18 @@ constructor(
         // should we run it on main thread? We know we dont want to make "process" slower
         handler.post(Runnable() {
             run() {
+                try {
+                    handleProcessResultOnMain(imageWidth, imageHeight, imageRotation, scanJSONResult, qrcodeResult)
+                } catch (e: Exception) {
+                    // Malformed JSON from the native side must never crash
+                    // the app — drop this frame's result and carry on.
+                    Log.w("CustomImageAnalysis", "Ignoring malformed scan result", e)
+                }
+            }
+        })
+    }
+
+    private fun handleProcessResultOnMain(imageWidth:Int, imageHeight:Int, imageRotation: Int, scanJSONResult: String?,qrcodeResult: String? ) {
                 var pointsList: MutableList<List<Point>> =  mutableListOf<List<Point>>();
                 if (scanJSONResult != null) {
                     pointsList.addAll(pointsFromJSONArray(JSONArray(scanJSONResult)));
@@ -992,8 +1004,6 @@ constructor(
                 }
 
                 // Code to run on UI thread
-            }
-        });
     }
 
     /**

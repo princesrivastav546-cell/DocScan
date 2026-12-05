@@ -86,7 +86,15 @@ object DocumentStore {
             .put("trashed", doc.trashed)
             .put("trashedAt", doc.trashedAt)
             .put("pages", pages)
-        File(dir, MANIFEST).writeText(json.toString())
+        // Atomic write: write the full manifest to a temp file first, then
+        // rename it over the live one, so a crash mid-write can never leave
+        // a torn manifest behind (a torn manifest hides the document).
+        val tmp = File(dir, "$MANIFEST.tmp")
+        tmp.writeText(json.toString())
+        if (!tmp.renameTo(File(dir, MANIFEST))) {
+            tmp.copyTo(File(dir, MANIFEST), overwrite = true)
+            tmp.delete()
+        }
     }
 
     fun defaultName(): String =
@@ -169,8 +177,16 @@ object DocumentStore {
     fun replacePage(context: Context, doc: ScannedDocument, index: Int, bitmap: Bitmap) {
         require(index in doc.pages.indices)
         val fileName = doc.pages[index].fileName
-        FileOutputStream(File(docDir(context, doc.id), fileName)).use { out ->
+        val dir = docDir(context, doc.id)
+        // Atomic replace: write to a temp file first, then rename over the
+        // original, so a failed write never destroys the existing page.
+        val tmp = File(dir, "$fileName.tmp")
+        FileOutputStream(tmp).use { out ->
             bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
+        }
+        if (!tmp.renameTo(File(dir, fileName))) {
+            tmp.copyTo(File(dir, fileName), overwrite = true)
+            tmp.delete()
         }
         doc.pages[index] = Page(fileName, System.currentTimeMillis())
         doc.updatedAt = System.currentTimeMillis()

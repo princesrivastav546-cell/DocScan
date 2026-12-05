@@ -58,6 +58,50 @@ class CornerEditView @JvmOverloads constructor(
         strokeWidth = 3f * resources.displayMetrics.density
     }
 
+    companion object {
+        /**
+         * True when [quad] is a usable document outline: every edge is longer
+         * than [minEdgePx], the area is non-zero, and the edges do not cross
+         * (no bow-tie). Used to reject bad drags and to validate before crop.
+         */
+        fun isValidQuad(quad: NativeScanner.Quad, minEdgePx: Float = 20f): Boolean {
+            val pts = quad.toList()
+            for (i in 0..3) {
+                val a = pts[i]
+                val b = pts[(i + 1) % 4]
+                if (hypot((b.x - a.x).toFloat(), (b.y - a.y).toFloat()) < minEdgePx) return false
+            }
+            // Shoelace area — zero means the corners collapsed onto a line.
+            var area = 0.0
+            for (i in 0..3) {
+                val a = pts[i]
+                val b = pts[(i + 1) % 4]
+                area += a.x.toDouble() * b.y - b.x.toDouble() * a.y
+            }
+            if (kotlin.math.abs(area) < minEdgePx * minEdgePx) return false
+            // Bow-tie check: opposite edges must not intersect.
+            if (segmentsCross(pts[0], pts[1], pts[2], pts[3])) return false
+            if (segmentsCross(pts[1], pts[2], pts[3], pts[0])) return false
+            return true
+        }
+
+        private fun segmentsCross(a: Point, b: Point, c: Point, d: Point): Boolean {
+            fun side(p: Point, q: Point, r: Point): Long {
+                val v = (q.x - p.x).toLong() * (r.y - p.y) - (q.y - p.y).toLong() * (r.x - p.x)
+                return when {
+                    v > 0 -> 1L
+                    v < 0 -> -1L
+                    else -> 0L
+                }
+            }
+            val d1 = side(c, d, a)
+            val d2 = side(c, d, b)
+            val d3 = side(a, b, c)
+            val d4 = side(a, b, d)
+            return d1 * d2 < 0 && d3 * d4 < 0
+        }
+    }
+
     fun setBitmap(bmp: Bitmap) {
         bitmap = bmp
         recomputeTransform()
@@ -140,7 +184,11 @@ class CornerEditView @JvmOverloads constructor(
                 val p = toBitmap(event.x, event.y)
                 val pts = q.toList().toMutableList()
                 pts[dragIndex] = p
-                quad = NativeScanner.Quad(pts[0], pts[1], pts[2], pts[3])
+                val moved = NativeScanner.Quad(pts[0], pts[1], pts[2], pts[3])
+                // Reject drags that would collapse or bow-tie the quad —
+                // keep the last good corners instead of a broken shape.
+                if (!isValidQuad(moved)) return true
+                quad = moved
                 invalidate()
                 return true
             }

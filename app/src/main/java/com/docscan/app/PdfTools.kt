@@ -31,7 +31,9 @@ enum class PdfPageSize(val label: String, val widthPt: Int, val heightPt: Int) {
     LEGAL("Legal", 612, 1008),
 }
 
-/** Options for creating a PDF from images. */
+/** Result of [PdfTools.compressPdf]: the new size and how many page images
+ *  could not be recompressed (they were left untouched). */
+data class PdfCompressResult(val sizeBytes: Long, val skippedImages: Int)
 data class PdfOptions(
     val pageSize: PdfPageSize = PdfPageSize.A4,
     val landscape: Boolean = false,
@@ -84,7 +86,7 @@ object PdfTools {
                     val page = doc.startPage(pageInfo)
                     val canvas = page.canvas
                     canvas.drawColor(Color.WHITE)
-                    val m = options.marginPt.toFloat()
+                    val m = options.marginPt.coerceIn(0, 144).toFloat()
                     val contentW = pageW - 2 * m
                     val contentH = pageH - 2 * m
                     val scale = minOf(contentW / bitmap.width, contentH / bitmap.height)
@@ -115,10 +117,18 @@ object PdfTools {
         val paint = Paint().apply {
             color = Color.GRAY
             alpha = 70
-            textSize = minOf(pageW, pageH) * 0.09f
             isAntiAlias = true
             typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
             textAlign = Paint.Align.CENTER
+        }
+        // Shrink the font until the text fits the page diagonal — never draw
+        // text that runs off the page edge.
+        val maxWidth = 0.85f * kotlin.math.hypot(pageW, pageH)
+        var textSize = minOf(pageW, pageH) * 0.09f
+        paint.textSize = textSize
+        while (textSize > 10f && paint.measureText(text) > maxWidth) {
+            textSize *= 0.9f
+            paint.textSize = textSize
         }
         canvas.save()
         canvas.rotate(-30f, pageW / 2f, pageH / 2f)
@@ -149,7 +159,7 @@ object PdfTools {
         val merger = PDFMergerUtility()
         inputs.forEach { merger.addSource(it) }
         merger.destinationFileName = outFile.absolutePath
-        merger.mergeDocuments(MemoryUsageSetting.setupMainMemoryOnly())
+        merger.mergeDocuments(MemoryUsageSetting.setupTempFileOnly())
     }
 
     /**
@@ -212,10 +222,12 @@ object PdfTools {
     /**
      * Compress [input] into [outFile]: page images are downscaled to at most
      * [maxImageDim] px and re-encoded as JPEG at [quality], document metadata
-     * is cleared. Returns the new file size in bytes.
+     * is cleared. Returns the new file size and how many images were skipped
+     * (left untouched because they could not be decoded or re-encoded).
      */
-    fun compressPdf(context: Context, input: File, outFile: File, quality: Int = 70, maxImageDim: Int = 1600): Long {
+    fun compressPdf(context: Context, input: File, outFile: File, quality: Int = 70, maxImageDim: Int = 1600): PdfCompressResult {
         ensurePdfBox(context)
+        var skipped = 0
         PDDocument.load(input).use { doc ->
             doc.documentInformation.title = ""
             doc.documentInformation.author = ""
@@ -226,8 +238,17 @@ object PdfTools {
                 for (name in resources.xObjectNames) {
                     val obj = runCatching { resources.getXObject(name) }.getOrNull() ?: continue
                     if (obj !is PDImageXObject) continue
+                    val bitmap: Bitmap? = try {
+                        obj.image
+                    } catch (e: Exception) {
+                        skipped++
+                        null
+                    }
+                    if (bitmap == null) {
+                        skipped++
+                        continue
+                    }
                     try {
-                        val bitmap = obj.image ?: continue
                         val longest = maxOf(bitmap.width, bitmap.height)
                         val scaled = if (longest > maxImageDim) {
                             val s = maxImageDim.toFloat() / longest
@@ -248,12 +269,16 @@ object PdfTools {
                         resources.put(name, replacement)
                     } catch (e: Exception) {
                         // Leave this image untouched — never fail the whole file for one image.
+                        skipped++
+                    } finally {
+                        // Every decoded page bitmap is recycled on all paths.
+                        bitmap.recycle()
                     }
                 }
             }
             doc.save(outFile)
         }
-        return outFile.length()
+        return PdfCompressResult(outFile.length(), skipped)
     }
 
     /** Number of pages in [file], or -1 if it is not a readable PDF. */
@@ -267,11 +292,26 @@ object PdfTools {
     }
 
     /**
+     * True when every character of [text] can be drawn with the built-in
+     * Helvetica font (WinAnsi). Anything else (e.g. Devanagari) would throw
+     * inside pdfbox — callers must reject it with a clear message first.
+     */
+    fun isWinAnsiText(text: String): Boolean = text.all { ch ->
+        val code = ch.code
+        (code in 0x20..0x7E) || (code in 0xA1..0xFF && code != 0xAD)
+    }
+
+    /**
      * Draw a diagonal watermark on every page of [input] and write the
-     * result to [outFile]. Leaves the input untouched.
+     * result to [outFile]. Leaves the input untouched. The font shrinks
+     * until the text fits the page — long text is never clipped. Throws
+     * [IllegalArgumentException] for text the PDF font cannot draw.
      */
     fun watermarkPdf(context: Context, input: File, outFile: File, text: String) {
         require(text.isNotBlank()) { "Watermark text is empty" }
+        require(isWinAnsiText(text)) {
+            context.getString(R.string.error_watermark_language)
+        }
         ensurePdfBox(context)
         PDDocument.load(input).use { doc ->
             for (page in doc.pages) {
@@ -279,13 +319,28 @@ object PdfTools {
                 val cx = box.width / 2f
                 val cy = box.height / 2f
                 val gs = PDExtendedGraphicsState().apply { nonStrokingAlphaConstant = 0.25f }
+                // Shrink-to-fit: measure the text and lower the font size
+                // until it fits 85% of the page diagonal, then truncate with
+                // an ellipsis if even the smallest readable size is too wide.
+                var fontSize = 56f
+                var shown = text
+                val maxWidth = 0.85f * kotlin.math.hypot(box.width, box.height)
+                fun textWidth(t: String, size: Float): Float =
+                    PDType1Font.HELVETICA_BOLD.getStringWidth(t) / 1000f * size
+                while (fontSize > 10f && textWidth(shown, fontSize) > maxWidth) {
+                    fontSize *= 0.9f
+                }
+                while (shown.length > 1 && textWidth(shown, fontSize) > maxWidth) {
+                    shown = shown.dropLast(1)
+                }
+                if (shown != text && shown.length > 1) shown = shown.dropLast(1) + "…"
                 PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                     cs.setGraphicsStateParameters(gs)
                     cs.setNonStrokingColor(120, 120, 120)
-                    cs.setFont(PDType1Font.HELVETICA_BOLD, 56f)
+                    cs.setFont(PDType1Font.HELVETICA_BOLD, fontSize)
                     cs.beginText()
                     cs.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(-35.0), cx, cy))
-                    cs.showText(text)
+                    cs.showText(shown)
                     cs.endText()
                 }
             }

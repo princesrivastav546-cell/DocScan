@@ -50,6 +50,7 @@ class DocumentsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_documents)
+        setSupportActionBar(findViewById(R.id.toolbar))
         title = getString(R.string.documents_title)
         grid = Settings.gridView(this)
 
@@ -168,17 +169,16 @@ class DocumentsActivity : AppCompatActivity() {
             AlertDialog.Builder(this)
                 .setTitle(doc.name)
                 .setItems(arrayOf(getString(R.string.restore), getString(R.string.delete_permanently))) { _, which ->
-                    lifecycleScope.launch {
-                        withContext(Dispatchers.IO) {
-                            if (which == 0) DocumentStore.restoreDocument(this@DocumentsActivity, doc)
-                            else DocumentStore.deleteDocument(this@DocumentsActivity, doc.id)
+                    if (which == 0) {
+                        lifecycleScope.launch {
+                            withContext(Dispatchers.IO) {
+                                DocumentStore.restoreDocument(this@DocumentsActivity, doc)
+                            }
+                            Toast.makeText(this@DocumentsActivity, R.string.restored, Toast.LENGTH_SHORT).show()
+                            reload()
                         }
-                        Toast.makeText(
-                            this@DocumentsActivity,
-                            if (which == 0) R.string.restored else R.string.deleted_forever,
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                        reload()
+                    } else {
+                        confirmPermanentDelete(doc)
                     }
                 }
                 .show()
@@ -275,6 +275,23 @@ class DocumentsActivity : AppCompatActivity() {
             }
             reload()
         }
+    }
+
+    private fun confirmPermanentDelete(doc: ScannedDocument) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.delete_permanent_title)
+            .setMessage(getString(R.string.delete_permanent_message, doc.name))
+            .setPositiveButton(R.string.delete_permanently) { _, _ ->
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        DocumentStore.deleteDocument(this@DocumentsActivity, doc.id)
+                    }
+                    Toast.makeText(this@DocumentsActivity, R.string.deleted_forever, Toast.LENGTH_SHORT).show()
+                    reload()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun confirmTrash(doc: ScannedDocument) {

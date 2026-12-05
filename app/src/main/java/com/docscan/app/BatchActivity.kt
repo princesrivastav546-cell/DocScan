@@ -75,6 +75,7 @@ class BatchActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_batch)
+        setSupportActionBar(findViewById(R.id.toolbar))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.batch_title)
 
@@ -169,9 +170,11 @@ class BatchActivity : AppCompatActivity() {
                             val file = DocumentStore.uniqueExportFile(
                                 this@BatchActivity,
                                 src.nameWithoutExtension.ifEmpty { "image" } + "_compressed",
-                                "jpg",
+                                format.extension,
                             )
-                            ImageTools.compressToTargetSize(this@BatchActivity, src, targetBytes, file)
+                            ImageTools.compressToTargetSize(
+                                this@BatchActivity, src, targetBytes, file, format,
+                            )
                             file
                         } else {
                             val file = DocumentStore.uniqueExportFile(

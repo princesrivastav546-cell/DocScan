@@ -70,6 +70,12 @@ private val onAutoScan: AutoScanHandler.OnAutoScan? = null
         }
 
     }
+    /** Stop every job and complete the scope. Call from the owner's onDestroy. */
+    fun destroy() {
+        clearAll()
+        job.cancel()
+    }
+
     fun clearAll() {
         //stop all
         if (autoScanJobs.isNotEmpty()) {
@@ -109,7 +115,10 @@ private val onAutoScan: AutoScanHandler.OnAutoScan? = null
                 val originalHash = if (hashMapping.containsKey(hash)) hashMapping[hash]!! else hash
                 //find if one is close enough
                 var found = false
-                mutableList.forEach { comparingPointList->
+                // Iterate over a copy: the loop removes matched quads from
+                // mutableList, and mutating a list during forEach throws
+                // ConcurrentModificationException with 2+ quads in frame.
+                mutableList.toList().forEach { comparingPointList ->
                         val distance = (listOf(existingPointList[0].distance(comparingPointList[0]),
                             existingPointList[1].distance(comparingPointList[1]),
                             existingPointList[2].distance(comparingPointList[2]),

@@ -144,7 +144,7 @@ class ImageUtil {
                             cursor.getString(cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME))
                     }
                 } finally {
-                    cursor!!.close()
+                    cursor?.close()
                 }
             }
             if (result == null) {
@@ -413,15 +413,20 @@ class ImageUtil {
                     if (rotationAngle != 0 && opts.autoRotate) {
                         val matrix = Matrix()
                         matrix.postRotate(rotationAngle.toFloat())
-                        bitmap = Bitmap.createBitmap(
-                            bitmap,
+                        val src = bitmap
+                        val rotated = Bitmap.createBitmap(
+                            src,
                             0,
                             0,
-                            bitmap.getWidth(),
-                            bitmap.getHeight(),
+                            src.getWidth(),
+                            src.getHeight(),
                             matrix,
                             true
                         )
+                        // The unrotated decode is no longer needed — recycle
+                        // it instead of leaking one full bitmap per load.
+                        if (rotated !== src) src.recycle()
+                        bitmap = rotated
                     }
                 }
                 // Log.d("ImageAnalysis", "readBitmapFromFile1 in ${System.currentTimeMillis() - start} ms")

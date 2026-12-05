@@ -6,6 +6,13 @@
     android:background="#FF000000"
     android:orientation="vertical">
 
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="#FF000000"
+        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
+
     <com.docscan.app.CornerEditView
         android:id="@+id/corner_view"
         android:layout_width="match_parent"

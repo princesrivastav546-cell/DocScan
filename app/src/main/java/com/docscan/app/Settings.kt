@@ -56,10 +56,15 @@ object Settings {
         prefs(context).edit().putBoolean(KEY_GRID_VIEW, grid).apply()
     }
 
-    fun ocrLanguage(context: Context): String =
-        prefs(context).getString(KEY_OCR_LANG, "eng") ?: "eng"
+    fun ocrLanguage(context: Context): String {
+        val stored = prefs(context).getString(KEY_OCR_LANG, "eng") ?: "eng"
+        // Only codes TessDataManager can provision are valid; anything else
+        // (e.g. from an older build) falls back to English.
+        return if (stored in TessDataManager.SUPPORTED_LANGUAGES) stored else "eng"
+    }
 
     fun setOcrLanguage(context: Context, lang: String) {
-        prefs(context).edit().putString(KEY_OCR_LANG, lang).apply()
+        val valid = if (lang in TessDataManager.SUPPORTED_LANGUAGES) lang else "eng"
+        prefs(context).edit().putString(KEY_OCR_LANG, valid).apply()
     }
 }

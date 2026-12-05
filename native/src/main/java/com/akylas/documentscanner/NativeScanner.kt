@@ -106,8 +106,10 @@ object NativeScanner {
         val quadsJson = "[${quadToJson(quad)}]"
         val result = CustomImageAnalysisCallback.cropDocumentSync(
             bitmap, quadsJson, transforms, null, null, "jpg", 100
-        ) as Array<*>
-        result.first() as Bitmap
+        ) as? Array<*>
+            ?: throw IllegalStateException("Crop returned no image")
+        return result.firstOrNull() as? Bitmap
+            ?: throw IllegalStateException("Crop returned no image")
     }
 
     /** Dominant colours of [bitmap] as "#RRGGBB" strings (default: 5 colours). */

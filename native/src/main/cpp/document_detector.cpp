@@ -88,6 +88,7 @@ static jstring native_ocr(JNIEnv *env, jobject type, jobject srcBitmap, jstring 
 {
     Mat srcBitmapMat;
     bitmap_to_mat(env, srcBitmap, srcBitmapMat);
+    if (env->ExceptionCheck()) return nullptr;
     std::string options{jstringToString(env, options_)};
     std::optional<std::function<void(int)>> progressLambda;
     jmethodID method = nullptr;
@@ -165,6 +166,7 @@ static jobject native_scan(JNIEnv *env, jobject type, jobject srcBitmap, jint sh
 {
     Mat srcBitmapMat;
     bitmap_to_mat(env, srcBitmap, srcBitmapMat);
+    if (env->ExceptionCheck()) return nullptr;
     std::vector<std::vector<cv::Point>> scanPointsList = native_scan_mat(srcBitmapMat,shrunkImageHeight, imageRotation);
     jobject outerVector = pointsToJava(env, scanPointsList);
     srcBitmapMat.release();
@@ -177,6 +179,7 @@ static jobject native_scan_buffer(JNIEnv *env, jobject type, jint width, jint he
 {
     Mat srcBitmapMat;
     buffer_to_mat(env, width, height, chromaPixelStride, buffer1, rowStride1, buffer2, rowStride2, buffer3 , rowStride3, srcBitmapMat);
+    if (env->ExceptionCheck()) return nullptr;
     std::vector<std::vector<cv::Point>> scanPointsList = native_scan_mat(srcBitmapMat,shrunkImageHeight, imageRotation);
     jobject outerVector = pointsToJava(env, scanPointsList);
     srcBitmapMat.release();
@@ -188,6 +191,7 @@ static void testImageProxyToBitmap(JNIEnv *env, jobject type, jint width, jint h
                                       jint rowStride3, jobject out_bitmap) {
     Mat srcBitmapMat;
     buffer_to_mat(env, width, height, chromaPixelStride, buffer1, rowStride1, buffer2, rowStride2, buffer3 , rowStride3, srcBitmapMat);
+    if (env->ExceptionCheck()) return;
     mat_to_bitmap(env, srcBitmapMat, out_bitmap);
     srcBitmapMat.release();
 }
@@ -209,6 +213,7 @@ static jstring native_scan_json(JNIEnv *env, jobject type, jobject srcBitmap, ji
     Mat srcBitmapMat;
     bitmap_to_mat(env, srcBitmap, srcBitmapMat);
 //    __android_log_print(ANDROID_LOG_INFO,     TAG, "bitmap_to_mat %d ms\n", duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - t_start).count());
+    if (env->ExceptionCheck()) return nullptr;
     std::string scanPointsList = native_scan_json_mat(env, srcBitmapMat, shrunkImageHeight, imageRotation, scale, options);
     srcBitmapMat.release();
 //    __android_log_print(ANDROID_LOG_INFO,     TAG, "native_scan_json_mat %d ms\n", duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - t_start).count());
@@ -218,6 +223,7 @@ static jstring native_color_palette(JNIEnv *env, jobject type, jobject srcBitmap
 {
     Mat srcBitmapMat;
     bitmap_to_mat(env, srcBitmap, srcBitmapMat);
+    if (env->ExceptionCheck()) return nullptr;
     // __android_log_print(ANDROID_LOG_INFO, TAG, "native_color_palette %d %d %d %d\n", shrunkImageHeight, colorsFilterDistanceThreshold, nbColors, colorPalette);
    std::string colors = getPaletteString(srcBitmapMat, true, shrunkImageHeight, colorsFilterDistanceThreshold, nbColors, true, (ColorSpace)colorPalette);
     srcBitmapMat.release();
@@ -231,6 +237,7 @@ static jstring native_scan_json_buffer(JNIEnv *env, jobject type, jint width, ji
     Mat srcBitmapMat;
     buffer_to_mat(env, width, height, chromaPixelStride, buffer1, rowStride1, buffer2, rowStride2, buffer3 , rowStride3, srcBitmapMat);
 //    __android_log_print(ANDROID_LOG_INFO,     TAG, "buffer_to_mat %d ms\n", duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - t_start).count());
+    if (env->ExceptionCheck()) return nullptr;
     std::string scanPointsList = native_scan_json_mat(env, srcBitmapMat, shrunkImageHeight, imageRotation, 1.0, nullptr);
     srcBitmapMat.release();
 //    __android_log_print(ANDROID_LOG_INFO,     TAG, "native_scan_json_mat %d ms\n", duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - t_start).count());
@@ -242,6 +249,7 @@ static jstring native_scan_json_buffer_with_image(JNIEnv *env, jobject type, jin
 {
     Mat srcBitmapMat;
     buffer_to_mat(env, width, height, chromaPixelStride, buffer1, rowStride1, buffer2, rowStride2, buffer3 , rowStride3, srcBitmapMat);
+    if (env->ExceptionCheck()) return nullptr;
     std::string scanPointsList = native_scan_json_mat(env, srcBitmapMat, shrunkImageHeight, imageRotation, 1.0, nullptr);
     mat_to_bitmap(env, srcBitmapMat, outBitmap);
     srcBitmapMat.release();
@@ -278,14 +286,43 @@ static void native_crop(JNIEnv *env, jobject type, jobject srcBitmap, jstring po
 {
 //    auto t_start = std::chrono::high_resolution_clock::now();
     std::string points{jstringToString(env, points_)};
-    jsoncons::json val = jsoncons::json::parse(points);
-    std::vector<double> leftTop = val[0].as<std::vector<double>>();
-    std::vector<double> rightTop = val[1].as<std::vector<double>>();
-    std::vector<double> rightBottom = val[2].as<std::vector<double>>();
-    std::vector<double> leftBottom = val[3].as<std::vector<double>>();
+    jsoncons::json val;
+    try {
+        val = jsoncons::json::parse(points);
+    } catch (...) {
+        jclass je = env->FindClass("java/lang/Exception");
+        env->ThrowNew(je, "Invalid crop points JSON");
+        return;
+    }
+    // The crop needs exactly 4 [x, y] points — anything else is a caller bug.
+    if (!val.is_array() || val.size() != 4) {
+        jclass je = env->FindClass("java/lang/Exception");
+        env->ThrowNew(je, "Crop needs exactly 4 points");
+        return;
+    }
+    std::vector<double> leftTop;
+    std::vector<double> rightTop;
+    std::vector<double> rightBottom;
+    std::vector<double> leftBottom;
+    try {
+        leftTop = val[0].as<std::vector<double>>();
+        rightTop = val[1].as<std::vector<double>>();
+        rightBottom = val[2].as<std::vector<double>>();
+        leftBottom = val[3].as<std::vector<double>>();
+    } catch (...) {
+        jclass je = env->FindClass("java/lang/Exception");
+        env->ThrowNew(je, "Invalid crop points JSON");
+        return;
+    }
+    if (leftTop.size() != 2 || rightTop.size() != 2 || rightBottom.size() != 2 || leftBottom.size() != 2) {
+        jclass je = env->FindClass("java/lang/Exception");
+        env->ThrowNew(je, "Crop points must be [x, y] pairs");
+        return;
+    }
 
     Mat srcBitmapMat;
     bitmap_to_mat(env, srcBitmap, srcBitmapMat);
+    if (env->ExceptionCheck()) return;
 
     AndroidBitmapInfo outBitmapInfo;
     if (AndroidBitmap_getInfo(env, outBitmap, &outBitmapInfo) < 0) {
@@ -332,6 +369,7 @@ static jstring native_qrcore_read(JNIEnv *env, jobject type, jobject srcBitmap, 
 #ifdef  WITH_QRCODE
     Mat srcBitmapMat;
     bitmap_to_mat(env, srcBitmap, srcBitmapMat);
+    if (env->ExceptionCheck()) return nullptr;
     std::string options{jstringToString(env, options_)};
     string s = readQRCode(srcBitmapMat, 0, options, scale);
     return stringToJavaString(env, s);
@@ -360,6 +398,11 @@ static jstring native_qrcore_read_buffer(JNIEnv *env, jobject type, jint width, 
 {
 #ifdef  WITH_QRCODE
     void *pixels = (env->GetDirectBufferAddress(buffer1));
+    if (pixels == nullptr) {
+        jclass je = env->FindClass("java/lang/Exception");
+        env->ThrowNew(je, "Camera frame buffer is not a direct buffer");
+        return nullptr;
+    }
     Mat mat(cv::Size(width, height), CV_8UC1, pixels, rowStride1);
     std::string options{jstringToString(env, options_)};
     string s = readQRCode(mat, rotation, options, 1.0f);

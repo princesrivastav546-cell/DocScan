@@ -7,7 +7,8 @@ import org.json.JSONObject
 
 /**
  * Runs the native Tesseract OCR on a page bitmap and returns the plain text.
- * Downloads the language data on first use (see [TessDataManager]).
+ * Downloads the language data on first use (see [TessDataManager]) in the
+ * language the user picked in Settings (English, Hindi, or English+Hindi).
  * Returns "" when no text is recognised — never throws for "no text".
  */
 object OcrHelper {
@@ -21,10 +22,15 @@ object OcrHelper {
         bitmap: Bitmap,
         onDownloadProgress: (Int) -> Unit = {},
     ): String {
-        val dir = TessDataManager.ensureEnglish(context, onDownloadProgress)
+        val language = Settings.ocrLanguage(context)
+        val dir = TessDataManager.ensureLanguages(
+            context,
+            language.split("+"),
+            onDownloadProgress,
+        )
         val options = JSONObject()
             .put("dataPath", dir.absolutePath)
-            .put("language", "eng")
+            .put("language", language)
             .put("trim", true)
             .toString()
         val json = NativeScanner.ocr(bitmap, options)

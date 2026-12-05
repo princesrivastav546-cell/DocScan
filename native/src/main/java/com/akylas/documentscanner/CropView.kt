@@ -3,7 +3,6 @@ package com.akylas.documentscanner
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -46,9 +45,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     var quads: List<List<Point>>?
         get() {return this.mQuads}
         set(value) {
-            (context as Activity).runOnUiThread {
-                setQuadsAnimated(value)
-            }
+            // The view is normally inflated with an Activity context, but
+            // never assume it — post to the UI thread instead of casting.
+            post { setQuadsAnimated(value) }
         }
     private var animationQuads: ArrayList<List<Point>>? = null
     private var startAnimationQuads: List<List<Point>>? = null

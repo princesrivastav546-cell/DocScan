@@ -17,7 +17,7 @@
     <string name="copy">Copy</string>
     <string name="copied">Copied</string>
     <string name="delete_doc_title">Delete document?</string>
-    <string name="delete_doc_message">Delete “%1$s” and all its pages? This cannot be undone.</string>
+    <string name="delete_doc_message">Move “%1$s” to Trash? You can restore it later from the Trash tab.</string>
 
     <!-- Scanner -->
     <string name="scanner_hint">Point the camera at a document</string>
@@ -33,6 +33,10 @@
     <string name="retake">Retake</string>
     <string name="rotate">Rotate</string>
     <string name="confirm">Confirm</string>
+    <string name="crop_subtitle_new">New page</string>
+    <string name="crop_subtitle_replace">Replacing page %1$d</string>
+    <string name="error_quad_invalid">Adjust the corners so they form a proper rectangle.</string>
+    <string name="error_replace_index">That page no longer exists.</string>
 
     <!-- Review -->
     <string name="review_title">%1$s · %2$d pages</string>
@@ -54,6 +58,9 @@
     <string name="ocr_page_progress">Reading page %1$d of %2$d…</string>
     <string name="ocr_downloading">Downloading language data… %1$d%%</string>
     <string name="ocr_no_text">No text recognised on these pages.</string>
+    <string name="ocr_lang_english">English</string>
+    <string name="ocr_lang_hindi">Hindi</string>
+    <string name="ocr_lang_both">English + Hindi</string>
 
     <!-- Errors -->
     <string name="error_no_image">No image to crop.</string>
@@ -69,6 +76,14 @@
     <string name="error_convert_failed">Conversion failed: %1$s</string>
     <string name="error_save_failed">Could not save: %1$s</string>
     <string name="error_no_pages">No pages in this document.</string>
+    <string name="error_pdf_unreadable">Could not read this PDF.</string>
+    <string name="error_save_downloads">Could not save to Downloads.</string>
+    <string name="error_resize_invalid">Resize values are not valid. Percent must be 1–500, or width and height must be positive numbers.</string>
+    <string name="error_dpi_invalid">DPI must be a number from 1 to 1200.</string>
+    <string name="error_dpi_failed">Could not write the DPI value into the file.</string>
+    <string name="error_watermark_language">Watermark supports English letters and numbers only.</string>
+    <string name="share_failed">Could not share this file.</string>
+    <string name="error_no_app">No app can open this file.</string>
 
     <!-- Bottom navigation -->
     <string name="nav_home">Home</string>
@@ -188,6 +203,7 @@
     <string name="split_done">Split into %1$d file(s).</string>
     <string name="reorder_saved">Updated PDF saved (%1$s)</string>
     <string name="compressed_saved">Compressed: %1$s → %2$s</string>
+    <string name="compressed_saved_skipped">Compressed: %1$s → %2$s · %3$d image(s) left unchanged</string>
     <string name="watermark_saved">Watermarked PDF saved (%1$s)</string>
     <string name="no_pdf_picked">Pick a PDF first.</string>
     <string name="picked_pdfs">%1$d PDF(s) picked</string>
@@ -215,8 +231,11 @@
     <string name="settings_storage_used">Scans: %1$s · Exports: %2$s</string>
     <string name="settings_clear_cache">Clear cache</string>
     <string name="settings_cache_cleared">Cache cleared.</string>
+    <string name="clear_cache_title">Clear cache?</string>
+    <string name="clear_cache_message">Delete all cached files? Your documents and exports are not affected.</string>
+    <string name="margin_invalid">Margin must be a number from 0 to 144.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">DocScan %1$s</string>
-    <string name="settings_ocr_lang">OCR language: English</string>
+    <string name="settings_ocr_lang">OCR language</string>
     <string name="settings_attribution">Built on OSS-DocumentScanner (MIT). PDF tools use pdfbox-android (Apache 2.0).</string>
 </resources>

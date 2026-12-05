@@ -105,6 +105,7 @@ class ConvertActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_convert)
+        setSupportActionBar(findViewById(R.id.toolbar))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.convert_title)
 
@@ -217,7 +218,8 @@ class ConvertActivity : AppCompatActivity() {
         val loaded = Bitmaps.loadForEdit(this, src.absolutePath, 4000) ?: return null
         var bmp = loaded
         if (settings.resizeEnabled) {
-            val resized = resizeBitmap(bmp, settings) ?: bmp
+            val resized = resizeBitmap(bmp, settings)
+                ?: throw IllegalArgumentException(getString(R.string.error_resize_invalid))
             if (resized !== bmp) {
                 bmp.recycle()
                 bmp = resized
@@ -301,6 +303,23 @@ class ConvertActivity : AppCompatActivity() {
         return bytes to usedQuality
     }
 
+    /** Error message for the form, or null when the form is valid. */
+    private fun formError(settings: FormSettings): String? {
+        if (settings.resizeEnabled) {
+            val resizeOk = if (settings.percentMode) {
+                settings.percent in 1..500
+            } else {
+                val w = settings.width
+                val h = settings.height
+                w != null && h != null && w > 0 && h > 0
+            }
+            if (!resizeOk) return getString(R.string.error_resize_invalid)
+        }
+        val dpi = settings.dpi
+        if (dpi != null && dpi !in 1..1200) return getString(R.string.error_dpi_invalid)
+        return null
+    }
+
     private fun preview() {
         if (sources.isEmpty()) {
             Toast.makeText(this, R.string.convert_no_source, Toast.LENGTH_SHORT).show()
@@ -309,6 +328,11 @@ class ConvertActivity : AppCompatActivity() {
         if (busy) return
         busy = true
         val settings = readForm()
+        formError(settings)?.let { error ->
+            busy = false
+            Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+            return
+        }
         lifecycleScope.launch {
             try {
                 val first = sources.first()
@@ -345,6 +369,12 @@ class ConvertActivity : AppCompatActivity() {
                 }
                 findViewById<TextView>(R.id.tv_preview_info).text = info
                 findViewById<ImageView>(R.id.img_preview).setImageBitmap(thumb)
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@ConvertActivity,
+                    e.message ?: getString(R.string.error_convert_failed, ""),
+                    Toast.LENGTH_LONG,
+                ).show()
             } finally {
                 busy = false
             }
@@ -359,6 +389,11 @@ class ConvertActivity : AppCompatActivity() {
         if (busy) return
         busy = true
         val settings = readForm()
+        formError(settings)?.let { error ->
+            busy = false
+            Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+            return
+        }
         lifecycleScope.launch {
             try {
                 val outputs = withContext(Dispatchers.IO) { processAll(settings) }
@@ -444,11 +479,14 @@ class ConvertActivity : AppCompatActivity() {
                 )
                 FileOutputStream(out).use { it.write(bytes) }
                 if (settings.dpi != null) {
-                    when (settings.format) {
+                    // Honour the stamp result: a failed DPI write is an error,
+                    // not something to silently skip.
+                    val stamped = when (settings.format) {
                         ImageFormat.JPEG -> ImageTools.setJpegDpi(out, settings.dpi)
                         ImageFormat.PNG -> ImageTools.setPngDpi(out, settings.dpi)
-                        ImageFormat.WEBP -> Unit // WEBP has no DPI chunk support here
+                        ImageFormat.WEBP -> true // WEBP has no DPI chunk support here
                     }
+                    if (!stamped) throw IllegalStateException(getString(R.string.error_dpi_failed))
                 }
                 outputs.add(out)
             } finally {

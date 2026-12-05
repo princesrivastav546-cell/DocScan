@@ -11,6 +11,11 @@ void buffer_to_mat(JNIEnv *env, jint width, jint height, jint chromaPixelStride,
         int uvPlane1Step = rowStride2;
         void *uvPlane2 = (env->GetDirectBufferAddress(buffer3));
         int uvPlane2Step = rowStride3;
+        if (yPlane == nullptr || uvPlane1 == nullptr || uvPlane2 == nullptr) {
+            jclass je = env->FindClass("java/lang/Exception");
+            env->ThrowNew(je, "Camera frame buffer is not a direct buffer");
+            return;
+        }
         Mat yMat(cv::Size(width, height), CV_8UC1, yPlane, yPlaneStep);
         Mat uvMat1(cv::Size(width / 2, height / 2), CV_8UC2, uvPlane1, uvPlane1Step);
         Mat uvMat2(cv::Size(width / 2, height / 2), CV_8UC2, uvPlane2, uvPlane2Step);
@@ -33,6 +38,12 @@ void buffer_to_mat(JNIEnv *env, jint width, jint height, jint chromaPixelStride,
         const uint8_t *yPlane = static_cast<uint8_t *>(env->GetDirectBufferAddress(buffer1));
         const uint8_t *uPlane = static_cast<uint8_t *>(env->GetDirectBufferAddress(buffer2));
         const uint8_t *vPlane = static_cast<uint8_t *>(env->GetDirectBufferAddress(buffer3));
+        if (yPlane == nullptr || uPlane == nullptr || vPlane == nullptr) {
+            delete[] yuvBytes;
+            jclass je = env->FindClass("java/lang/Exception");
+            env->ThrowNew(je, "Camera frame buffer is not a direct buffer");
+            return;
+        }
         // Offset for the bytes in the Y plane
         int yuvBytesOffset = 0;
         // Row stride of the Y plane

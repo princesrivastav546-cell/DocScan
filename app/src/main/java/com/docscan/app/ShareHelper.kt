@@ -27,25 +27,33 @@ object ShareHelper {
 
     /** Share one file (PDF, image, …) with the system share sheet. */
     fun shareFile(context: Context, file: File, mime: String, title: String = file.name) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = mime
-            putExtra(Intent.EXTRA_STREAM, uriFor(context, file))
-            putExtra(Intent.EXTRA_SUBJECT, title)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, uriFor(context, file))
+                putExtra(Intent.EXTRA_SUBJECT, title)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, title))
+        } catch (e: Exception) {
+            Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
         }
-        context.startActivity(Intent.createChooser(intent, title))
     }
 
     /** Share several files of the same type. */
     fun shareFiles(context: Context, files: List<File>, mime: String, title: String) {
         if (files.isEmpty()) return
-        val uris = ArrayList(files.map { uriFor(context, it) })
-        val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-            type = mime
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            val uris = ArrayList(files.map { uriFor(context, it) })
+            val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = mime
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, title))
+        } catch (e: Exception) {
+            Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
         }
-        context.startActivity(Intent.createChooser(intent, title))
     }
 
     /**
@@ -55,23 +63,34 @@ object ShareHelper {
      */
     @RequiresApi(Build.VERSION_CODES.Q)
     fun saveToDownloads(context: Context, srcFile: File, displayName: String, mime: String): Uri? {
-        return try {
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, displayName)
-                put(MediaStore.Downloads.MIME_TYPE, mime)
-                put(
-                    MediaStore.Downloads.RELATIVE_PATH,
-                    Environment.DIRECTORY_DOWNLOADS + "/DocScan",
-                )
-            }
-            val uri = context.contentResolver.insert(
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+            put(MediaStore.Downloads.MIME_TYPE, mime)
+            put(
+                MediaStore.Downloads.RELATIVE_PATH,
+                Environment.DIRECTORY_DOWNLOADS + "/DocScan",
+            )
+        }
+        val uri = try {
+            context.contentResolver.insert(
                 MediaStore.Downloads.EXTERNAL_CONTENT_URI, values,
-            ) ?: return null
-            context.contentResolver.openOutputStream(uri)?.use { out ->
-                srcFile.inputStream().use { it.copyTo(out) }
-            }
+            )
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        return try {
+            val out = context.contentResolver.openOutputStream(uri)
+                ?: run {
+                    // No stream: delete the row we just inserted instead of
+                    // leaving an empty file in Downloads.
+                    runCatching { context.contentResolver.delete(uri, null, null) }
+                    return null
+                }
+            out.use { srcFile.inputStream().use { it.copyTo(out) } }
             uri
         } catch (e: Exception) {
+            // Copy failed midway: delete the half-written Downloads entry.
+            runCatching { context.contentResolver.delete(uri, null, null) }
             null
         }
     }
@@ -86,7 +105,7 @@ object ShareHelper {
             context.startActivity(intent)
             true
         } catch (e: Exception) {
-            Toast.makeText(context, "No app can open this file", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.error_no_app, Toast.LENGTH_SHORT).show()
             false
         }
     }

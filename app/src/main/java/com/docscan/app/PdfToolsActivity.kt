@@ -85,7 +85,7 @@ class PdfToolsActivity : AppCompatActivity() {
             reorderFile = file
             val pages = withContext(Dispatchers.IO) { PdfTools.pdfPageCount(this@PdfToolsActivity, file) }
             if (pages <= 0) {
-                Toast.makeText(this@PdfToolsActivity, R.string.error_pdf_failed, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@PdfToolsActivity, R.string.error_pdf_unreadable, Toast.LENGTH_LONG).show()
                 return@launch
             }
             reorderPages.clear()
@@ -141,6 +141,7 @@ class PdfToolsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pdf_tools)
+        setSupportActionBar(findViewById(R.id.toolbar))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.pdf_tools_title)
 
@@ -261,19 +262,23 @@ class PdfToolsActivity : AppCompatActivity() {
             try {
                 val out = withContext(Dispatchers.IO) {
                     val tmp = File(cacheDir, "reordered_${System.currentTimeMillis()}.pdf")
-                    val order = reorderPages.map { it.originalIndex }
-                    PdfTools.reorderPdf(this@PdfToolsActivity, input, order, tmp)
-                    val rotations = reorderPages.mapIndexedNotNull { pos, item ->
-                        if (item.rotation != 0) pos to item.rotation else null
-                    }.toMap()
-                    val file = DocumentStore.uniqueExportFile(this@PdfToolsActivity, "Reordered", "pdf")
-                    if (rotations.isEmpty()) {
-                        tmp.copyTo(file, overwrite = true)
-                    } else {
-                        PdfTools.rotatePdf(this@PdfToolsActivity, tmp, rotations, file)
+                    try {
+                        val order = reorderPages.map { it.originalIndex }
+                        PdfTools.reorderPdf(this@PdfToolsActivity, input, order, tmp)
+                        val rotations = reorderPages.mapIndexedNotNull { pos, item ->
+                            if (item.rotation != 0) pos to item.rotation else null
+                        }.toMap()
+                        val file = DocumentStore.uniqueExportFile(this@PdfToolsActivity, "Reordered", "pdf")
+                        if (rotations.isEmpty()) {
+                            tmp.copyTo(file, overwrite = true)
+                        } else {
+                            PdfTools.rotatePdf(this@PdfToolsActivity, tmp, rotations, file)
+                        }
+                        file
+                    } finally {
+                        // Always remove the intermediate file, even on failure.
+                        tmp.delete()
                     }
-                    tmp.delete()
-                    file
                 }
                 showResult(
                     getString(R.string.reorder_saved, FormatUtils.formatSize(out.length())),
@@ -297,24 +302,27 @@ class PdfToolsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val before = input.length()
-                val out = withContext(Dispatchers.IO) {
+                val result = withContext(Dispatchers.IO) {
                     val file = DocumentStore.uniqueExportFile(this@PdfToolsActivity, "Compressed", "pdf")
-                    PdfTools.compressPdf(this@PdfToolsActivity, input, file, quality)
-                    file
+                    PdfTools.compressPdf(this@PdfToolsActivity, input, file, quality) to file
                 }
-                findViewById<TextView>(R.id.tv_compress_info).text = getString(
-                    R.string.compressed_saved,
-                    FormatUtils.formatSize(before),
-                    FormatUtils.formatSize(out.length()),
-                )
-                showResult(
+                val (compressResult, out) = result
+                val message = if (compressResult.skippedImages > 0) {
+                    getString(
+                        R.string.compressed_saved_skipped,
+                        FormatUtils.formatSize(before),
+                        FormatUtils.formatSize(out.length()),
+                        compressResult.skippedImages,
+                    )
+                } else {
                     getString(
                         R.string.compressed_saved,
                         FormatUtils.formatSize(before),
                         FormatUtils.formatSize(out.length()),
-                    ),
-                    out,
-                )
+                    )
+                }
+                findViewById<TextView>(R.id.tv_compress_info).text = message
+                showResult(message, out)
             } catch (e: Exception) {
                 showError(e)
             } finally {
@@ -331,6 +339,10 @@ class PdfToolsActivity : AppCompatActivity() {
         val text = findViewById<EditText>(R.id.et_watermark).text.toString().trim()
         if (text.isEmpty()) {
             Toast.makeText(this, R.string.watermark_hint, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!PdfTools.isWinAnsiText(text)) {
+            Toast.makeText(this, R.string.error_watermark_language, Toast.LENGTH_LONG).show()
             return
         }
         if (busy) return
