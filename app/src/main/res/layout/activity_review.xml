@@ -42,19 +42,29 @@
 
     </FrameLayout>
 
+    <!-- Bottom bar: every button is maxLines=1 + ellipsize so a label can
+         never wrap to two lines and crowd the bar, and all five use the
+         slightly smaller Review text size (13sp) so their labels fit the
+         narrow weighted widths on a 360dp screen. The OCR button shows
+         the short "OCR" label; its full "OCR text" label is kept as the
+         contentDescription for TalkBack. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_small"
         android:orientation="horizontal">
 
+        <!-- Export opens the PDF-only export screen. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_export_pdf"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/export_pdf" />
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/export_pdf"
+            android:textSize="@dimen/review_button_text_size" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_share_pdf"
@@ -63,13 +73,17 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
-            android:text="@string/share" />
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/share"
+            android:textSize="@dimen/review_button_text_size" />
 
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
@@ -78,7 +92,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/add_page" />
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/add_page"
+            android:textSize="@dimen/review_button_text_size" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_ocr"
@@ -87,7 +104,11 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
-            android:text="@string/ocr_text" />
+            android:contentDescription="@string/ocr_text"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/review_ocr_short"
+            android:textSize="@dimen/review_button_text_size" />
 
         <!-- Done is the filled primary button (U-16): it is the way out of
              this screen, visually distinct from the outlined actions. -->
@@ -97,7 +118,10 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
-            android:text="@string/done" />
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/done"
+            android:textSize="@dimen/review_button_text_size" />
 
     </LinearLayout>
 

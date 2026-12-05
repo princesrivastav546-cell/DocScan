@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review screen only: the bottom bar has three buttons in one row,
+         so the label text is one step smaller than the default 14sp
+         Material button text. "Add page" (8 chars) then measures ~54dp
+         and still fits its ~104dp button with the button's own padding. -->
+    <dimen name="review_button_text_size">13sp</dimen>
+</resources>

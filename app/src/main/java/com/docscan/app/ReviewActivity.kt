@@ -21,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
@@ -81,7 +82,13 @@ class ReviewActivity : AppCompatActivity() {
         recycler = findViewById(R.id.page_grid)
         emptyState = findViewById(R.id.empty_state)
         titleView = findViewById(R.id.doc_title)
-        recycler.layoutManager = GridLayoutManager(this, 3)
+        // 2 columns, not 3: on a 360dp screen 3 columns give each cell
+        // only ~109dp, and the four 36dp action buttons in item_page
+        // (144dp in one row) overflowed and clipped at the cell edge.
+        // With 2 columns each cell is 164dp and the actions fit as two
+        // rows of two 48dp buttons (see item_page.xml).
+        recycler.layoutManager = GridLayoutManager(this, 2)
+        lateinit var touchHelper: ItemTouchHelper
         adapter = PageAdapter(
             onEdit = { index ->
                 lastEditIndex = index
@@ -94,8 +101,19 @@ class ReviewActivity : AppCompatActivity() {
             },
             onDelete = { index -> confirmDelete(index) },
             onMove = { from, to -> movePage(from, to) },
+            // Long-press a thumbnail (or its drag handle) to start a
+            // drag; ItemTouchHelper's own long-press is off, so a
+            // long-press on the action buttons can never start a drag.
+            onStartDrag = { holder -> touchHelper.startDrag(holder) },
         )
         recycler.adapter = adapter
+        // Drag-and-drop reorder (see PageDragCallback): a drop persists
+        // through the same movePage the arrows use, so the manifest
+        // order is the source of truth for both gestures.
+        touchHelper = ItemTouchHelper(
+            PageDragCallback(adapter) { from, to -> movePage(from, to) },
+        )
+        touchHelper.attachToRecyclerView(recycler)
 
         findViewById<MaterialButton>(R.id.btn_add_page).setOnClickListener {
             scannerLauncher.launch(ScannerActivity.intent(this, docId, -1))
@@ -157,6 +175,91 @@ class ReviewActivity : AppCompatActivity() {
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { DocumentStore.movePage(this@ReviewActivity, d, from, to) }
             reload()
+        }
+    }
+
+    /**
+     * Drag-and-drop reorder for the Review grid. The user long-presses a
+     * page thumbnail (or the drag handle on it) and drags it to its new
+     * position; the up/down arrows stay as the tap alternative (and the
+     * TalkBack-accessible one — a long-press drag has no keyboard /
+     * screen-reader equivalent).
+     *
+     * During a drag the adapter swaps items in its own in-drag copy
+     * (PageAdapter.moveItem); nothing is persisted until the drop, when
+     * [onDrop] runs one DocumentStore.movePage(from, to) — the same
+     * removeAt + add + manifest write the arrows use. A sequence of
+     * one-step drag moves and a single removeAt(from) + add(to) give
+     * the same final order, so the persisted manifest order always
+     * matches what the grid showed at drop time. The drop then reloads
+     * from the manifest, so the grid, the in-memory document and every
+     * later export all agree on the new order.
+     */
+    private class PageDragCallback(
+        private val adapter: PageAdapter,
+        private val onDrop: (Int, Int) -> Unit,
+    ) : ItemTouchHelper.Callback() {
+
+        /** Adapter position where the current drag started, or -1. */
+        private var dragFrom = -1
+
+        /** Adapter position the dragged page currently sits at, or -1. */
+        private var dragTo = -1
+
+        override fun getMovementFlags(
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder,
+        ): Int {
+            // 2-column grid: a page can move up/down within its column
+            // and left/right across columns. There is no swipe action.
+            val dragFlags = ItemTouchHelper.UP or ItemTouchHelper.DOWN or
+                ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
+            return makeMovementFlags(dragFlags, 0)
+        }
+
+        // Drags start only from a long-press on the thumbnail / drag
+        // handle (PageAdapter wires that to ItemTouchHelper.startDrag),
+        // never from a long-press anywhere on the item: a long-press on
+        // an action button must not start an accidental drag.
+        override fun isLongPressDragEnabled(): Boolean = false
+
+        override fun isItemViewSwipeEnabled(): Boolean = false
+
+        override fun onMove(
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder,
+            target: RecyclerView.ViewHolder,
+        ): Boolean {
+            val from = viewHolder.bindingAdapterPosition
+            val to = target.bindingAdapterPosition
+            if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
+            if (!adapter.moveItem(from, to)) return false
+            dragTo = to
+            return true
+        }
+
+        override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+            super.onSelectedChanged(viewHolder, actionState)
+            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                dragFrom = viewHolder.bindingAdapterPosition
+                dragTo = dragFrom
+                // Dim the dragged card slightly so it reads as "picked up".
+                viewHolder.itemView.alpha = DRAG_ALPHA
+            }
+        }
+
+        override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+            super.clearView(recyclerView, viewHolder)
+            viewHolder.itemView.alpha = 1f
+            val from = dragFrom
+            val to = dragTo
+            dragFrom = -1
+            dragTo = -1
+            if (from >= 0 && to >= 0 && from != to) onDrop(from, to)
+        }
+
+        companion object {
+            private const val DRAG_ALPHA = 0.7f
         }
     }
 
@@ -395,15 +498,51 @@ class ReviewActivity : AppCompatActivity() {
         private val onRetake: (Int) -> Unit,
         private val onDelete: (Int) -> Unit,
         private val onMove: (Int, Int) -> Unit,
+        private val onStartDrag: (Holder) -> Unit,
     ) : ListAdapter<PageItem, PageAdapter.Holder>(DIFF) {
 
         class Holder(view: View) : RecyclerView.ViewHolder(view) {
             val thumb: ImageView = view.findViewById(R.id.page_thumb)
+            val dragHandle: ImageView = view.findViewById(R.id.drag_handle)
             val label: TextView = view.findViewById(R.id.page_label)
             val btnUp: ImageButton = view.findViewById(R.id.btn_up)
             val btnDown: ImageButton = view.findViewById(R.id.btn_down)
             val btnRetake: ImageButton = view.findViewById(R.id.btn_retake)
             val btnDelete: ImageButton = view.findViewById(R.id.btn_delete)
+        }
+
+        /**
+         * In-drag working copy of the list. ListAdapter's differ must
+         * not be touched mid-drag — a submitList + DiffUtil pass would
+         * fight ItemTouchHelper's own drag animation — so drag moves
+         * swap items here and are persisted once, on drop, through
+         * DocumentStore.movePage. The next submitList (any reload)
+         * clears it; until then it always mirrors the manifest order,
+         * so getItem stays consistent with the document.
+         */
+        private var dragItems: MutableList<PageItem>? = null
+
+        override fun submitList(list: List<PageItem>?) {
+            dragItems = null
+            super.submitList(list)
+        }
+
+        override fun getItem(position: Int): PageItem =
+            dragItems?.getOrNull(position) ?: super.getItem(position)
+
+        /**
+         * Move one page during a drag; called once per item the dragged
+         * card crosses. Uses the same removeAt + add as
+         * DocumentStore.movePage, so the final order after a drag equals
+         * one movePage(dragFrom, dragTo) at drop time.
+         */
+        fun moveItem(from: Int, to: Int): Boolean {
+            val list = dragItems ?: currentList.toMutableList().also { dragItems = it }
+            if (from !in list.indices || to !in list.indices) return false
+            val item = list.removeAt(from)
+            list.add(to, item)
+            notifyItemMoved(from, to)
+            return true
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -426,6 +565,16 @@ class ReviewActivity : AppCompatActivity() {
             }
             holder.label.text = holder.itemView.context.getString(R.string.page_number, position + 1)
             holder.itemView.setOnClickListener { onEdit(position) }
+            // Long-press the thumbnail (or the drag handle sitting on
+            // it) to pick the page up and drag it to a new position.
+            // A tap still opens the crop editor; the handle is a small
+            // overlay on the thumbnail, so it gets the same listener —
+            // without it a long-press landing exactly on the handle
+            // would do nothing. No long-press is wired on the item or
+            // the buttons, so nothing else can start an accidental drag.
+            val startDrag = View.OnLongClickListener { onStartDrag(holder); true }
+            holder.thumb.setOnLongClickListener(startDrag)
+            holder.dragHandle.setOnLongClickListener(startDrag)
             holder.btnUp.setOnClickListener { onMove(position, position - 1) }
             holder.btnDown.setOnClickListener { onMove(position, position + 1) }
             holder.btnRetake.setOnClickListener { onRetake(position) }

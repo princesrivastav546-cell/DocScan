@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Short OCR label for the Review bottom bar only. The shared
+         @string/ocr_text ("OCR text") is used nowhere else, but it stays
+         untouched and is kept as the button's contentDescription, so
+         TalkBack still announces the full label. -->
+    <string name="review_ocr_short">OCR</string>
+    <!-- Drag handle on each Review page thumbnail: long-press the
+         thumbnail to drag the page to a new position. -->
+    <string name="drag_handle_desc">Drag to reorder</string>
+</resources>

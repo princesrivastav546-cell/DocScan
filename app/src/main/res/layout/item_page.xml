@@ -1,17 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Per-page card. The four actions are split into two rows of two 48dp
+     buttons: on a 360dp screen a 2-column grid gives each cell 164dp
+     (156dp inside the 4dp padding), and a single row of four buttons
+     (4 x 36dp = 144dp) used to overflow the old 3-column cell (~101dp
+     inside) and clip at the cell/screen edge. Two rows of 48dp buttons
+     (48 + 8 + 48 = 104dp per row) fit with room to spare and keep every
+     target at the 48dp accessibility size. All four actions stay visible;
+     nothing is hidden behind a menu. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="@dimen/spacing_xs">
 
-    <ImageView
-        android:id="@+id/page_thumb"
+    <!-- Thumbnail with a drag handle in the top-end corner: long-press
+         the thumbnail (or the handle) to drag the page to a new position
+         (see ReviewActivity.PageDragCallback). A tap still opens the
+         crop editor. The handle is a small dark chip over the thumbnail
+         so it reads on any page image; it is an affordance only — the
+         drag itself starts from the thumbnail's long-press listener. -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/page_thumb_height"
-        android:background="@color/thumb_placeholder"
-        android:contentDescription="@string/page_thumb_desc"
-        android:scaleType="centerCrop" />
+        android:layout_height="@dimen/page_thumb_height">
+
+        <ImageView
+            android:id="@+id/page_thumb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/thumb_placeholder"
+            android:contentDescription="@string/page_thumb_desc"
+            android:scaleType="centerCrop" />
+
+        <ImageView
+            android:id="@+id/drag_handle"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="top|end"
+            android:background="#80000000"
+            android:contentDescription="@string/drag_handle_desc"
+            android:padding="2dp"
+            android:src="@drawable/ic_drag_handle" />
+
+    </FrameLayout>
 
     <TextView
         android:id="@+id/page_label"
@@ -20,6 +50,7 @@
         android:gravity="center"
         android:textAppearance="?attr/textAppearanceBodySmall" />
 
+    <!-- Row 1: reorder actions. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -28,32 +59,43 @@
 
         <ImageButton
             android:id="@+id/btn_up"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/move_up"
             android:src="@android:drawable/arrow_up_float" />
 
         <ImageButton
             android:id="@+id/btn_down"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="@dimen/spacing_small"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/move_down"
             android:src="@android:drawable/arrow_down_float" />
 
+    </LinearLayout>
+
+    <!-- Row 2: retake / delete. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal">
+
         <ImageButton
             android:id="@+id/btn_retake"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/retake"
             android:src="@android:drawable/ic_menu_camera" />
 
         <ImageButton
             android:id="@+id/btn_delete"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="@dimen/spacing_small"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/delete"
             android:src="@android:drawable/ic_menu_delete" />
