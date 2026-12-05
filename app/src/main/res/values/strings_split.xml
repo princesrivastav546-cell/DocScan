@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Split results: short "Part NN · size" labels + first-page previews. -->
+    <string name="split_part_short">Part %1$02d · %2$s</string>
+    <string name="split_preview_desc">First page preview</string>
+    <string name="split_preview_unavailable">Preview not available</string>
+</resources>

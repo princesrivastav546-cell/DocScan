@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One split part in the results list: first-page thumbnail + short label. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/split_thumb"
+        android:layout_width="96dp"
+        android:layout_height="128dp"
+        android:background="?attr/colorSurfaceVariant"
+        android:contentDescription="@string/split_preview_desc"
+        android:scaleType="centerCrop" />
+
+    <TextView
+        android:id="@+id/split_label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+</LinearLayout>

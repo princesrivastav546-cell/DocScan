@@ -1,14 +1,20 @@
 package com.docscan.app
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.BaseAdapter
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -273,43 +279,137 @@ class PdfToolsActivity : AppCompatActivity() {
     }
 
     /**
-     * U-26: split parts used to be unreachable — only a toast named the
-     * count while the files sat in internal storage. Now every part is
-     * listed; tapping one offers Share/Open for that file, and "Save all
-     * to Downloads" copies every part to Downloads/DocScan.
+     * Split results now show a first-page thumbnail + "Part NN · size"
+     * label per part (no timestamp filenames), and tapping a part opens
+     * the preview dialog with Open / Share / Save to Downloads / Close.
+     * Thumbnails render lazily off the main thread and are recycled
+     * when the dialog dismisses.
      */
     private fun showSplitResult(parts: List<File>) {
         if (parts.isEmpty()) {
             Toast.makeText(this, getString(R.string.split_done, 0), Toast.LENGTH_LONG).show()
             return
         }
-        val labels = parts.map {
-            getString(R.string.split_part_label, it.name, FormatUtils.formatSize(it.length()))
-        }.toTypedArray()
         findViewById<TextView>(R.id.tv_split_info).text =
             getString(R.string.split_done, parts.size)
-        AlertDialog.Builder(this)
+        val adapter = SplitPartsAdapter(parts) { position, file, onThumb ->
+            lifecycleScope.launch(Dispatchers.IO) {
+                val bitmap = renderFirstPageThumb(file, 120)
+                withContext(Dispatchers.Main) { onThumb(bitmap) }
+            }
+        }
+        val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.split_result_title, parts.size))
-            .setItems(labels) { _, which -> showSplitPart(parts[which]) }
+            .setAdapter(adapter) { _, which -> showSplitPart(parts[which], which) }
             .setNeutralButton(R.string.save_all_downloads) { _, _ ->
                 saveAllSplitToDownloads(parts)
             }
             .setNegativeButton(R.string.close, null)
-            .show()
+            .create()
+        dialog.setOnDismissListener { adapter.recycleCache() }
+        dialog.show()
     }
 
-    private fun showSplitPart(file: File) {
-        AlertDialog.Builder(this)
-            .setTitle(file.name)
-            .setMessage(FormatUtils.formatSize(file.length()))
-            .setPositiveButton(R.string.share) { _, _ ->
-                ShareHelper.shareFile(this, file, "application/pdf", file.name)
+    /**
+     * Single split part: first-page preview + short label only (the
+     * timestamp filename is never shown here; it is still used for the
+     * share/save/open operations). Four stacked buttons so nothing
+     * clips on a 360dp screen. Saving leaves the dialog open.
+     */
+    private fun showSplitPart(file: File, index: Int) {
+        val dialog = Dialog(this)
+        dialog.setContentView(R.layout.dialog_split_part)
+        dialog.setCancelable(true)
+        dialog.findViewById<TextView>(R.id.split_title).text =
+            getString(R.string.split_part_short, index + 1, FormatUtils.formatSize(file.length()))
+        val previewView = dialog.findViewById<ImageView>(R.id.split_preview)
+        var previewBitmap: Bitmap? = null
+        lifecycleScope.launch(Dispatchers.IO) {
+            val bitmap = renderFirstPageThumb(file, 480)
+            withContext(Dispatchers.Main) {
+                if (bitmap == null) {
+                    previewView.contentDescription =
+                        getString(R.string.split_preview_unavailable)
+                } else if (dialog.isShowing) {
+                    previewBitmap = bitmap
+                    previewView.setImageBitmap(bitmap)
+                } else {
+                    bitmap.recycle()
+                }
             }
-            .setNeutralButton(R.string.open) { _, _ ->
-                ShareHelper.openFile(this, file, "application/pdf")
+        }
+        dialog.findViewById<MaterialButton>(R.id.btn_open).setOnClickListener {
+            ShareHelper.openFile(this, file, "application/pdf")
+        }
+        dialog.findViewById<MaterialButton>(R.id.btn_share).setOnClickListener {
+            ShareHelper.shareFile(this, file, "application/pdf", file.name)
+        }
+        dialog.findViewById<MaterialButton>(R.id.btn_save_downloads).setOnClickListener {
+            saveOnePartToDownloads(file)
+        }
+        dialog.findViewById<MaterialButton>(R.id.btn_close).setOnClickListener {
+            dialog.dismiss()
+        }
+        dialog.setOnDismissListener { previewBitmap?.recycle() }
+        dialog.show()
+    }
+
+    /**
+     * Render page 0 of [file] as a bitmap [widthPx] wide (height scaled
+     * by the page aspect). Null on any failure. Single return at the end
+     * and no bare return inside a lambda.
+     */
+    private fun renderFirstPageThumb(file: File, widthPx: Int): Bitmap? {
+        var bitmap: Bitmap? = null
+        try {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    if (renderer.pageCount > 0) {
+                        renderer.openPage(0).use { page ->
+                            val heightPx = (widthPx.toFloat() * page.height / page.width)
+                                .toInt().coerceAtLeast(1)
+                            val rendered = Bitmap.createBitmap(
+                                widthPx, heightPx, Bitmap.Config.ARGB_8888,
+                            )
+                            try {
+                                page.render(
+                                    rendered, null, null,
+                                    PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY,
+                                )
+                                bitmap = rendered
+                            } catch (e: Exception) {
+                                rendered.recycle()
+                                throw e
+                            }
+                        }
+                    }
+                }
             }
-            .setNegativeButton(R.string.close, null)
-            .show()
+        } catch (e: Exception) {
+            bitmap = null
+        }
+        return bitmap
+    }
+
+    /** Save one split part to Downloads/DocScan, mirroring save-all. */
+    private fun saveOnePartToDownloads(file: File) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, R.string.downloads_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
+        lifecycleScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                ShareHelper.saveToDownloads(
+                    this@PdfToolsActivity, file, file.name, "application/pdf",
+                )
+            } != null
+            Toast.makeText(
+                this@PdfToolsActivity,
+                if (saved) getString(R.string.saved_downloads)
+                else getString(R.string.error_save_failed, file.name),
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 
     private fun saveAllSplitToDownloads(parts: List<File>) {
@@ -539,6 +639,77 @@ class PdfToolsActivity : AppCompatActivity() {
                 items[pos].rotation = (items[pos].rotation + 90) % 360
                 notifyItemChanged(pos)
             }
+        }
+    }
+
+    /**
+     * Split results list: thumbnail + "Part NN · size" per row. Thumbnails
+     * load lazily via [loadThumb] on first bind; the ImageView is tagged
+     * with its position so a recycled row never receives another row's
+     * bitmap. Plain nested class (not inner) with no nested class inside.
+     */
+    private class SplitPartsAdapter(
+        private val parts: List<File>,
+        private val loadThumb: (Int, File, (Bitmap?) -> Unit) -> Unit,
+    ) : BaseAdapter() {
+
+        private val thumbs = mutableMapOf<Int, Bitmap?>()
+        private val loading = mutableSetOf<Int>()
+
+        override fun getCount(): Int = parts.size
+
+        override fun getItem(position: Int): Any = parts[position]
+
+        override fun getItemId(position: Int): Long = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val view = convertView ?: LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_split_part, parent, false)
+            val thumbView = view.findViewById<ImageView>(R.id.split_thumb)
+            val labelView = view.findViewById<TextView>(R.id.split_label)
+            val file = parts[position]
+            labelView.text = parent.context.getString(
+                R.string.split_part_short, position + 1, FormatUtils.formatSize(file.length()),
+            )
+            thumbView.tag = position
+            if (thumbs.containsKey(position)) {
+                val cached = thumbs[position]
+                if (cached != null) {
+                    thumbView.setImageBitmap(cached)
+                } else {
+                    thumbView.setImageDrawable(null)
+                    thumbView.contentDescription = parent.context.getString(
+                        R.string.split_preview_unavailable,
+                    )
+                }
+            } else {
+                thumbView.setImageDrawable(null)
+                thumbView.contentDescription = parent.context.getString(
+                    R.string.split_preview_desc,
+                )
+                if (loading.add(position)) {
+                    loadThumb(position, file) { bitmap ->
+                        loading.remove(position)
+                        thumbs[position] = bitmap
+                        if (thumbView.tag == position) {
+                            if (bitmap != null) {
+                                thumbView.setImageBitmap(bitmap)
+                            } else {
+                                thumbView.contentDescription = parent.context.getString(
+                                    R.string.split_preview_unavailable,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            return view
+        }
+
+        fun recycleCache() {
+            thumbs.values.forEach { it?.recycle() }
+            thumbs.clear()
+            loading.clear()
         }
     }
 }
