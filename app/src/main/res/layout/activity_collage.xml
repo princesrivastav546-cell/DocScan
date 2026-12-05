@@ -32,11 +32,15 @@
 
             <!-- Live preview. The empty state overlays it while no photo
                  is added. The container height is resized in code to
-                 match the chosen layout's aspect ratio. -->
+                 match the chosen layout's aspect ratio. It is full-bleed
+                 (negative side margins cancel the column padding) so the
+                 preview is as large as the screen allows. -->
             <FrameLayout
                 android:id="@+id/collage_preview_container"
                 android:layout_width="match_parent"
-                android:layout_height="280dp"
+                android:layout_height="320dp"
+                android:layout_marginStart="-16dp"
+                android:layout_marginEnd="-16dp"
                 android:background="@drawable/collage_thumb_bg"
                 android:clipToOutline="true">
 
@@ -65,13 +69,13 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium">
+                android:layout_marginTop="@dimen/spacing_small">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_medium">
+                    android:padding="@dimen/spacing_small">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -88,7 +92,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_small"
+                        android:layout_marginTop="@dimen/spacing_xs"
                         android:text="@string/collage_reorder_hint"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -97,26 +101,31 @@
                         style="@style/Widget.DocScan.Button"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:layout_marginTop="@dimen/spacing_small"
                         android:text="@string/collage_add_photos" />
 
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Layout: each button shows a small diagram of the grid
-                 plus its name; the line under the group names the
-                 chosen layout and its aspect ratio. -->
+            <!-- Layout: each button shows a small diagram of the grid.
+                 The buttons are icon-only on purpose: a MaterialButton
+                 with an icon plus text squeezes the text between its
+                 own side padding until only "…" fits, so the short
+                 names ("2×2", "Side", …) live in a plain TextView row
+                 under the group instead, where they always fit. The
+                 line under that names the chosen layout and its aspect
+                 ratio. Tapping a label selects its layout too. -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium">
+                android:layout_marginTop="@dimen/spacing_small">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_medium">
+                    android:padding="@dimen/spacing_small">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -139,10 +148,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/collage_layout_2x2"
-                            android:textSize="@dimen/text_size_button_small"
+                            android:contentDescription="@string/collage_layout_2x2"
+                            android:gravity="center"
                             app:icon="@drawable/ic_layout_2x2"
-                            app:iconGravity="top"
+                            app:iconPadding="0dp"
                             app:iconSize="@dimen/icon_size_large"
                             app:iconTint="@color/primary_light" />
 
@@ -152,10 +161,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/collage_layout_3x3"
-                            android:textSize="@dimen/text_size_button_small"
+                            android:contentDescription="@string/collage_layout_3x3"
+                            android:gravity="center"
                             app:icon="@drawable/ic_layout_3x3"
-                            app:iconGravity="top"
+                            app:iconPadding="0dp"
                             app:iconSize="@dimen/icon_size_large"
                             app:iconTint="@color/primary_light" />
 
@@ -165,10 +174,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/collage_layout_2x1"
-                            android:textSize="@dimen/text_size_button_small"
+                            android:contentDescription="@string/collage_layout_2x1"
+                            android:gravity="center"
                             app:icon="@drawable/ic_layout_2x1"
-                            app:iconGravity="top"
+                            app:iconPadding="0dp"
                             app:iconSize="@dimen/icon_size_large"
                             app:iconTint="@color/primary_light" />
 
@@ -178,10 +187,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/collage_layout_1x2"
-                            android:textSize="@dimen/text_size_button_small"
+                            android:contentDescription="@string/collage_layout_1x2"
+                            android:gravity="center"
                             app:icon="@drawable/ic_layout_1x2"
-                            app:iconGravity="top"
+                            app:iconPadding="0dp"
                             app:iconSize="@dimen/icon_size_large"
                             app:iconTint="@color/primary_light" />
 
@@ -191,20 +200,83 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/collage_layout_side_short"
-                            android:textSize="@dimen/text_size_button_small"
+                            android:contentDescription="@string/collage_layout_side"
+                            android:gravity="center"
                             app:icon="@drawable/ic_layout_side"
-                            app:iconGravity="top"
+                            app:iconPadding="0dp"
                             app:iconSize="@dimen/icon_size_large"
                             app:iconTint="@color/primary_light" />
 
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tv_layout_label_2x2"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="@string/collage_layout_2x2"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tv_layout_label_3x3"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="@string/collage_layout_3x3"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tv_layout_label_2x1"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="@string/collage_layout_2x1"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tv_layout_label_1x2"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="@string/collage_layout_1x2"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tv_layout_label_side"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="@string/collage_layout_side_short"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+
+                    </LinearLayout>
+
                     <TextView
                         android:id="@+id/tv_layout_detail"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_small"
+                        android:layout_marginTop="@dimen/spacing_xs"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
                 </LinearLayout>
@@ -217,7 +289,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium">
+                android:layout_marginTop="@dimen/spacing_small">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -355,7 +427,7 @@
                 android:id="@+id/cell_controls"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium"
+                android:layout_marginTop="@dimen/spacing_small"
                 android:visibility="gone">
 
                 <LinearLayout
@@ -498,7 +570,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium">
+                android:layout_marginTop="@dimen/spacing_small">
 
                 <LinearLayout
                     android:layout_width="match_parent"

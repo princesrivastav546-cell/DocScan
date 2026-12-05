@@ -72,7 +72,9 @@ class PdfExportActivity : AppCompatActivity() {
             }
             doc = loaded
             findViewById<TextView>(R.id.tv_doc_info).text =
-                getString(R.string.review_title, loaded.name, loaded.pages.size)
+                resources.getQuantityString(
+                    R.plurals.review_title_pages, loaded.pages.size, loaded.name, loaded.pages.size,
+                )
             btnCreate.isEnabled = true
         }
 

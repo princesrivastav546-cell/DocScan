@@ -357,7 +357,9 @@ class ReviewActivity : AppCompatActivity() {
             doc = loaded.first
             val (d, items) = loaded
             title = d.name
-            titleView.text = getString(R.string.review_title, d.name, d.pages.size)
+            titleView.text = resources.getQuantityString(
+                R.plurals.review_title_pages, d.pages.size, d.name, d.pages.size,
+            )
             adapter.submitList(items)
             if (items.isEmpty()) {
                 EmptyState.show(

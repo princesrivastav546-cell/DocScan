@@ -25,10 +25,12 @@ import java.io.File
  * native engine and saves the page into a document (creating one if needed).
  *
  * Edge detection on load runs only for a fresh capture / import. Opening an
- * already-saved page for editing ("Replacing page N") starts with a
- * full-page quad as-is — detection never runs by itself there; the user
- * runs it on demand with "Detect edges" (or "Reset corners"). Rotate still
- * re-detects, because rotating changes the image and the tap is explicit.
+ * already-saved page for editing ("Replacing page N") starts with the
+ * full-page quad as-is — the saved page IS the document, so its saved
+ * corners are the image edges. Detection never runs by itself there; the
+ * user runs it on demand with "Detect edges" only. "Reset corners" and
+ * Rotate restore the full-page quad for a saved page instead of
+ * detecting; for a fresh capture / import they re-detect as before.
  *
  * Zoom: pinch in/out (1x–6x) with pan and double-tap reset on the corner
  * editor, and the same gestures on the enhancement preview ([ZoomableImageView]).
@@ -64,6 +66,11 @@ class CropActivity : AppCompatActivity() {
     private var transforms: String = ""
     private var zoomOn = false
     private var busy = false
+    /** True when the loaded image is an already-saved page being edited
+     * (round-4 fix #1): detection never auto-runs and Reset / Rotate
+     * restore the full-page quad instead of detecting. Set in
+     * [loadAndDetect]; every button handler is busy-guarded until then. */
+    private var isSavedEdit = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,9 +95,9 @@ class CropActivity : AppCompatActivity() {
                 }
                 if (name != null) {
                     supportActionBar?.subtitle = if (replaceIndex >= 0) {
-                        getString(R.string.crop_subtitle_replace_named, name, replaceIndex + 1)
+                        getString(R.string.crop_subtitle_replace_doc, name, replaceIndex + 1)
                     } else {
-                        getString(R.string.crop_subtitle_new_named, name)
+                        getString(R.string.crop_subtitle_new_doc, name)
                     }
                 }
             }
@@ -188,14 +195,17 @@ class CropActivity : AppCompatActivity() {
             }
             bitmap = bmp
             cornerView.setBitmap(bmp)
-            // Feedback fix #5a: an already-saved page opened for editing
-            // ("Replacing page N") must NOT auto-run edge detection — it
-            // starts with the full-page quad as-is, and detection runs
-            // only when the user taps "Detect edges" (or "Reset corners").
-            // A fresh capture / import still auto-detects on load.
+            // Round-4 fix #1: an already-saved page opened for editing
+            // ("Replacing page N") must NOT auto-run edge detection, and
+            // must NOT get an auto-placed inset quad either — it starts
+            // with the full-page quad (the saved page IS the document,
+            // so its saved corners are the image edges) and detection
+            // runs only when the user taps "Detect edges". A fresh
+            // capture / import still auto-detects on load.
             val isEdit = withContext(Dispatchers.IO) { isSavedPageEdit(imagePath) }
+            isSavedEdit = isEdit
             val quad = if (isEdit) {
-                defaultQuad(bmp)
+                fullPageQuad(bmp)
             } else {
                 val quads = withContext(Dispatchers.Default) {
                     runCatching { NativeScanner.scanDocument(bmp) }.getOrDefault(emptyList())
@@ -216,13 +226,32 @@ class CropActivity : AppCompatActivity() {
      * scanner and a gallery import replacing a page carry the same
      * replace index, but their images are fresh cache files
      * (capture_*.jpg / import_*.jpg) that SHOULD auto-detect. Only a
-     * path that is literally one of the document's stored page files
-     * counts as editing an already-captured image.
+     * path inside this document's own folder counts as editing an
+     * already-captured image — fresh files live in cacheDir, never
+     * there. The exact page-file match is kept as a fallback, so the
+     * indexed page itself still matches even if the folder comparison
+     * somehow disagrees (e.g. path normalisation differences).
      */
     private fun isSavedPageEdit(imagePath: String): Boolean {
         val docId = intent.getStringExtra(EXTRA_DOC_ID) ?: return false
         val replaceIndex = intent.getIntExtra(EXTRA_REPLACE_INDEX, -1)
         if (replaceIndex < 0) return false
+        // Round-4 fix #1: any file inside the document's own folder is a
+        // saved page, whatever the manifest index says — the index can
+        // drift if the manifest changed between Review's read and this
+        // launch (reorder / delete), and the old exact-match-only check
+        // would then wrongly auto-detect a saved page.
+        val docDirPath = try {
+            DocumentStore.docDir(this, docId).canonicalPath
+        } catch (e: Exception) {
+            return false
+        }
+        val parentPath = try {
+            File(imagePath).parentFile?.canonicalPath
+        } catch (e: Exception) {
+            null
+        }
+        if (parentPath == docDirPath) return true
         val doc = DocumentStore.loadDocument(this, docId) ?: return false
         val page = doc.pages.getOrNull(replaceIndex) ?: return false
         return try {
@@ -231,6 +260,22 @@ class CropActivity : AppCompatActivity() {
         } catch (e: Exception) {
             false
         }
+    }
+
+    /**
+     * The saved corners of an already-saved page (round-4 fix #1): the
+     * page file IS the cropped document, so its corners are the image
+     * edges — no inset, no detection. The old behaviour used
+     * [defaultQuad] (5% inset) here, which looked exactly like an
+     * auto-detection that had placed the corners for the user.
+     */
+    private fun fullPageQuad(bmp: Bitmap): NativeScanner.Quad {
+        return NativeScanner.Quad(
+            Point(0, 0),
+            Point(bmp.width, 0),
+            Point(bmp.width, bmp.height),
+            Point(0, bmp.height),
+        )
     }
 
     private fun defaultQuad(bmp: Bitmap): NativeScanner.Quad {
@@ -319,12 +364,14 @@ class CropActivity : AppCompatActivity() {
     }
 
     /**
-     * On-demand edge detection (feedback fix #5a): runs the native
-     * detector on the current bitmap and moves the corners to the
+     * On-demand edge detection (feedback fix #5a, round-4 fix #1): runs the
+     * native detector on the current bitmap and moves the corners to the
      * detected quad (full-page quad when nothing is found). This is the
-     * only way detection runs for an already-saved page being edited;
-     * the "Detect edges" button and [resetCorners] both use it, and
-     * [rotateAndRedetect] re-detects after a user-initiated rotate.
+     * ONLY way detection runs for an already-saved page being edited —
+     * only the "Detect edges" button calls it. [resetCorners] and
+     * [rotateAndRedetect] restore the full-page quad for a saved page
+     * instead of detecting; for a fresh capture / import they
+     * re-detect as before.
      */
     private fun detectEdges(progress: View) {
         val bmp = bitmap ?: return
@@ -340,8 +387,20 @@ class CropActivity : AppCompatActivity() {
         }
     }
 
-    /** Re-run native detection and put the corners back where they were (U-12). */
+    /**
+     * Put the corners back where they were (U-12). For a saved page
+     * being edited that is the full-page quad — detection must not run
+     * by itself here either (round-4 fix #1). A fresh capture / import
+     * re-runs native detection, as before.
+     */
     private fun resetCorners(progress: View) {
+        if (busy) return
+        val bmp = bitmap ?: return
+        if (isSavedEdit) {
+            hidePreview()
+            cornerView.setQuad(fullPageQuad(bmp))
+            return
+        }
         detectEdges(progress)
     }
     private fun rotateAndRedetect(progress: View) {
@@ -353,10 +412,17 @@ class CropActivity : AppCompatActivity() {
             val rotated = withContext(Dispatchers.Default) { Bitmaps.rotate(bmp, 90f) }
             bitmap = rotated
             cornerView.setBitmap(rotated)
-            val quads = withContext(Dispatchers.Default) {
-                runCatching { NativeScanner.scanDocument(rotated) }.getOrDefault(emptyList())
+            if (isSavedEdit) {
+                // Round-4 fix #1: rotating a saved page keeps its saved
+                // (full-page) corners — detection must not run here
+                // either; the user taps "Detect edges" if they want it.
+                cornerView.setQuad(fullPageQuad(rotated))
+            } else {
+                val quads = withContext(Dispatchers.Default) {
+                    runCatching { NativeScanner.scanDocument(rotated) }.getOrDefault(emptyList())
+                }
+                cornerView.setQuad(quads.firstOrNull() ?: defaultQuad(rotated))
             }
-            cornerView.setQuad(quads.firstOrNull() ?: defaultQuad(rotated))
             setBusy(false, progress)
         }
     }

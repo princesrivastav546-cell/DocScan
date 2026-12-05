@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -62,7 +63,8 @@ import kotlin.math.roundToInt
  * cycle a colour filter, replace or remove it, and zoom / crop it (pinch
  * the preview or use the zoom slider to set the visible window; dragging
  * the photo in the preview pans that window — the same cover-window math
- * the renderer uses).
+ * the renderer uses; double-tap the preview resets the photo's zoom
+ * back to fit).
  * Drag strip tiles to reorder.
  *
  * Preview and export share one renderer ([CollageRenderer]): the preview
@@ -188,6 +190,10 @@ class CollageActivity : AppCompatActivity() {
     private var pinchActive = false
     /** True once a pinch has happened in the current gesture (suppresses the tap). */
     private var pinchUsed = false
+    /** Last single-tap up (time + position) for double-tap-to-reset. */
+    private var lastTapUpTime = 0L
+    private var lastTapX = 0f
+    private var lastTapY = 0f
 
     private val galleryLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
@@ -288,6 +294,18 @@ class CollageActivity : AppCompatActivity() {
             val newLayout = layoutForButton(checkedId) ?: return@addOnButtonCheckedListener
             if (newLayout != layout) applyLayout(newLayout)
         }
+        // The short layout names under the icon buttons are part of the
+        // option: tapping one selects its layout, like tapping the icon.
+        val layoutLabelClicks = mapOf(
+            R.id.tv_layout_label_2x2 to R.id.btn_layout_2x2,
+            R.id.tv_layout_label_3x3 to R.id.btn_layout_3x3,
+            R.id.tv_layout_label_2x1 to R.id.btn_layout_2x1,
+            R.id.tv_layout_label_1x2 to R.id.btn_layout_1x2,
+            R.id.tv_layout_label_side to R.id.btn_layout_side,
+        )
+        layoutLabelClicks.forEach { (labelId, buttonId) ->
+            findViewById<TextView>(labelId).setOnClickListener { layoutGroup.check(buttonId) }
+        }
 
         findViewById<MaterialButton>(R.id.btn_rotate).setOnClickListener {
             val cell = selectedCell() ?: return@setOnClickListener
@@ -319,7 +337,14 @@ class CollageActivity : AppCompatActivity() {
                 if (!fromUser) return
                 val cell = selectedCell() ?: return
                 val zoom = 1f + progress / 100f
-                cells[selectedIndex] = cell.copy(zoom = zoom)
+                // Back at 1x the whole photo is visible, so any old pan
+                // is meaningless — clear it, or it would snap the photo
+                // sideways the next time the user zooms in.
+                cells[selectedIndex] = cell.copy(
+                    zoom = zoom,
+                    panX = if (zoom <= 1f) 0f else cell.panX,
+                    panY = if (zoom <= 1f) 0f else cell.panY,
+                )
                 tvZoomValue.text = getString(R.string.collage_zoom_value, zoom)
                 requestPreviewRender()
             }
@@ -403,12 +428,17 @@ class CollageActivity : AppCompatActivity() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
                     val cell = cells.getOrNull(pinchCellIndex) ?: return false
                     val newZoom = (cell.zoom * detector.scaleFactor).coerceIn(1f, 3f)
-                    cells[pinchCellIndex] = cell.copy(zoom = newZoom)
+                    // Back at 1x the whole photo is visible: clear any
+                    // old pan, or it would snap the photo sideways the
+                    // next time the user zooms in.
+                    val newPanX = if (newZoom <= 1f) 0f else cell.panX
+                    val newPanY = if (newZoom <= 1f) 0f else cell.panY
+                    cells[pinchCellIndex] = cell.copy(zoom = newZoom, panX = newPanX, panY = newPanY)
                     // Rebuild the pan window at the new zoom before
                     // panning, so the focal-point shift is measured
                     // against the current window.
                     panWindow = CollageRenderer.coverWindow(
-                        panImgW, panImgH, panCellAspect, newZoom, cell.panX, cell.panY,
+                        panImgW, panImgH, panCellAspect, newZoom, newPanX, newPanY,
                     )
                     val fdx = detector.focusX - pinchLastFocusX
                     val fdy = detector.focusY - pinchLastFocusY
@@ -428,7 +458,11 @@ class CollageActivity : AppCompatActivity() {
                     pinchCellIndex = -1
                     panActive = false
                     panWindow = null
-                    previewView.parent?.requestDisallowInterceptTouchEvent(false)
+                    // Do NOT release the ScrollView intercept here: a
+                    // finger may still be down (one finger lifted, the
+                    // other still dragging). onPreviewTouch releases it
+                    // on ACTION_UP / ACTION_CANCEL, when the gesture is
+                    // really over.
                     requestPreviewRender()
                 }
             },
@@ -657,13 +691,14 @@ class CollageActivity : AppCompatActivity() {
     /**
      * Size the preview container to the chosen layout's aspect ratio, so
      * the live preview is the same shape as the export (clamped so a
-     * tall layout never pushes the controls off a 360dp screen).
+     * tall layout never pushes the controls off a 360dp screen, and so
+     * a wide layout still gets a usable preview).
      */
     private fun sizePreviewContainer() {
         previewContainer.post {
             val w = previewContainer.width
             if (w <= 0) return@post
-            val targetH = (w / layout.aspect).roundToInt().coerceIn(dp(160), dp(320))
+            val targetH = (w / layout.aspect).roundToInt().coerceIn(dp(160), dp(360))
             val params = previewContainer.layoutParams
             if (params.height != targetH) {
                 params.height = targetH
@@ -763,6 +798,23 @@ class CollageActivity : AppCompatActivity() {
         if (selectedIndex >= cells.size || cells.getOrNull(selectedIndex) == null) {
             selectedIndex = -1
         }
+        // A new layout re-lays the photos, so every zoom/crop resets
+        // to fit — otherwise a photo stays stuck zoomed into a dark
+        // corner of itself under the new cell shape, and the old pan
+        // window (built for the previous layout's cells) would pan the
+        // photo to the wrong place. Overflow photos reset too, so they
+        // come back fitted when the layout grows again.
+        for (i in cells.indices) {
+            cells[i] = cells[i]?.copy(zoom = 1f, panX = 0f, panY = 0f)
+        }
+        for (i in overflow.indices) {
+            overflow[i] = overflow[i].copy(zoom = 1f, panX = 0f, panY = 0f)
+        }
+        panActive = false
+        panWindow = null
+        panCellRect = null
+        pinchActive = false
+        pinchCellIndex = -1
         stripAdapter.notifyDataSetChanged()
         updateCellControls()
         updateExportEnabled()
@@ -902,7 +954,7 @@ class CollageActivity : AppCompatActivity() {
         }
     }
 
-    // ---- Preview touch: tap to select, pinch to zoom, drag to pan ------
+    // ---- Preview touch: tap to select, pinch to zoom, drag to pan ----
 
     private fun onPreviewTouch(event: MotionEvent): Boolean {
         pinchDetector.onTouchEvent(event)
@@ -913,6 +965,14 @@ class CollageActivity : AppCompatActivity() {
                 panActive = false
                 panLastX = event.x
                 panLastY = event.y
+                // Claim the whole gesture from the parent ScrollView
+                // right now, on the first finger down. Waiting until
+                // onScaleBegin is too late: the ScrollView intercepts
+                // the first finger's moves past touch slop, so the
+                // second finger never reaches the pinch detector and
+                // the pinch feels blocked — and a single-finger pan
+                // gets stolen mid-drag the same way.
+                previewView.parent?.requestDisallowInterceptTouchEvent(true)
                 val cell = selectedCell()
                 if (cell != null && cell.zoom > 1.05f) {
                     beginCellPan(selectedIndex)
@@ -929,6 +989,9 @@ class CollageActivity : AppCompatActivity() {
                     panMovedDist += hypot(dx, dy)
                     val slop = ViewConfiguration.get(this).scaledTouchSlop
                     if (panMovedDist > slop) {
+                        // Keep the ScrollView out for the whole drag:
+                        // it re-checks interception on every move.
+                        previewView.parent?.requestDisallowInterceptTouchEvent(true)
                         applyPanDelta(dx, dy)
                         requestPreviewRender()
                     }
@@ -938,15 +1001,51 @@ class CollageActivity : AppCompatActivity() {
                 val wasPan = panActive && panMovedDist > ViewConfiguration.get(this).scaledTouchSlop
                 panActive = false
                 panWindow = null
+                // The gesture is over: give the ScrollView its
+                // interception back (onScaleEnd deliberately does not
+                // do this — a finger can still be down then).
+                previewView.parent?.requestDisallowInterceptTouchEvent(false)
                 // A pinch is not a tap: never open the add menu or
                 // reselect after pinching.
                 if (!wasPan && !pinchUsed && event.actionMasked == MotionEvent.ACTION_UP) {
-                    handlePreviewTap(event.x, event.y)
+                    val now = SystemClock.uptimeMillis()
+                    val isDoubleTap = now - lastTapUpTime <
+                        ViewConfiguration.getDoubleTapTimeout() &&
+                        hypot(event.x - lastTapX, event.y - lastTapY) <
+                        ViewConfiguration.get(this).scaledDoubleTapSlop
+                    lastTapUpTime = now
+                    lastTapX = event.x
+                    lastTapY = event.y
+                    // Double-tap a zoomed photo resets its zoom back
+                    // to fit (same pattern as the Crop screen); a
+                    // double-tap on a fitted or empty photo is just
+                    // a tap.
+                    if (!isDoubleTap || !resetCellCropAt(event.x, event.y)) {
+                        handlePreviewTap(event.x, event.y)
+                    }
                 } else {
                     requestPreviewRender()
                 }
             }
         }
+        return true
+    }
+
+    /**
+     * Reset the photo under a preview-view point to fit (zoom 1x, no
+     * pan). Returns false when there is nothing to reset (empty slot,
+     * or the photo is already fitted), so the caller can treat the tap
+     * normally instead.
+     */
+    private fun resetCellCropAt(x: Float, y: Float): Boolean {
+        val index = cellIndexAtPoint(x, y)
+        val cell = cells.getOrNull(index) ?: return false
+        if (cell.zoom <= 1.01f && cell.panX == 0f && cell.panY == 0f) return false
+        cells[index] = cell.copy(zoom = 1f, panX = 0f, panY = 0f)
+        if (index == selectedIndex) syncZoomUi(1f)
+        // Same confirmation as the Crop screen's double-tap reset.
+        Toast.makeText(this, R.string.crop_zoom_reset, Toast.LENGTH_SHORT).show()
+        requestPreviewRender()
         return true
     }
 
@@ -992,6 +1091,10 @@ class CollageActivity : AppCompatActivity() {
         val window = panWindow ?: return
         val rect = panCellRect ?: return
         val cell = selectedCell() ?: return
+        // At 1x the whole photo is visible: there is nothing to pan,
+        // and panning here would only store a stale offset that snaps
+        // the photo sideways on the next zoom-in.
+        if (cell.zoom <= 1f) return
         val s = min(
             previewView.width.toFloat() / bmp.width,
             previewView.height.toFloat() / bmp.height,

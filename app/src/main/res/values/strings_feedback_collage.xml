@@ -4,6 +4,7 @@
      shared strings in strings.xml. Never add strings here that already
      exist in head. -->
 <resources>
-    <!-- Replaces the old drag-only pan hint: pinch is now the way to zoom. -->
-    <string name="collage_pinch_hint">Tip: pinch the preview to zoom a photo, then drag it to move it.</string>
+    <!-- Replaces the old drag-only pan hint: pinch is now the way to zoom.
+         Double-tap resets the zoom, like on the Crop screen. -->
+    <string name="collage_pinch_hint">Tip: pinch the preview to zoom a photo, then drag it to move it. Double-tap a photo to reset its zoom.</string>
 </resources>

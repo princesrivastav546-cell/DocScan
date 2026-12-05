@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the round-4 user-feedback fixes (2026-12-05): crop header /
+     saved-page corners and the Review "1 page" grammar. New strings live
+     here — strings.xml is never edited by feedback fixes. -->
+<resources>
+    <!-- Round-4 fix #2: action first, document name second — the page
+         number is never the part that gets ellipsised away, and the
+         subtitle stays short enough for one line. -->
+    <string name="crop_subtitle_replace_doc">Replacing page %2$d · %1$s</string>
+    <string name="crop_subtitle_new_doc">New page · %1$s</string>
+
+    <!-- Round-4 fix #3: "1 page", "2 pages". -->
+    <plurals name="review_title_pages">
+        <item quantity="one">%1$s · %2$d page</item>
+        <item quantity="other">%1$s · %2$d pages</item>
+    </plurals>
+</resources>

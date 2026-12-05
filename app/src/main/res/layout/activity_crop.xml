@@ -9,11 +9,15 @@
     android:background="@color/screen_black"
     android:orientation="vertical">
 
+    <!-- Round-4 fix #2: wrap_content (min. one action-bar height) so the
+         title + subtitle always fit — at a large system font the fixed
+         56dp height clipped the subtitle's top half. -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         style="@style/Widget.DocScan.Toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
         android:background="@color/screen_black"
         android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
 
@@ -46,16 +50,25 @@
             android:layout_gravity="bottom|center_horizontal"
             android:layout_marginBottom="@dimen/spacing_medium"
             android:text="@string/crop_preview_close"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:backgroundTint="@color/card" />
 
         <!-- Pinch-to-zoom hint: the crop screen (corner editor + preview)
-             supports pinch zoom, pan and double-tap reset. -->
+             supports pinch zoom, pan and double-tap reset.
+             Round-4 fix #2: pill on a dark scrim so the hint stays readable
+             over any image, clear of the toolbar subtitle and the corner
+             handles (centred; the handles sit at the image corners). -->
         <TextView
             android:id="@+id/zoom_hint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
             android:layout_marginTop="@dimen/spacing_small"
+            android:background="@drawable/bg_hint_pill"
+            android:paddingStart="@dimen/spacing_medium"
+            android:paddingEnd="@dimen/spacing_medium"
+            android:paddingTop="@dimen/spacing_xs"
+            android:paddingBottom="@dimen/spacing_xs"
             android:text="@string/crop_zoom_hint"
             android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
