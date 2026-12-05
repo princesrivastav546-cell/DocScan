@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Bottom navigation (4 tabs). All labels are always visible
+     (labelVisibilityMode=labeled — the AUTO default would hide the
+     labels of unselected tabs with 4 items) and the bar is a fixed
+     80dp, so every tab is a 48dp+ touch target. The bar is the last
+     child of activity_main's vertical LinearLayout, so tab content
+     can never slide under it; every tab list also carries 16dp
+     bottom padding (round-3 fix). -->
 <com.google.android.material.bottomnavigation.BottomNavigationView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bottom_nav"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="@dimen/bottom_nav_height"
     android:background="?attr/colorSurface"
+    app:labelVisibilityMode="labeled"
     app:menu="@menu/bottom_nav_menu" />

@@ -102,6 +102,12 @@ class MainActivity : AppCompatActivity() {
         outState.putInt(KEY_TAB, currentTab)
     }
 
+    /** Switch to the Settings tab (used by the Home header's settings
+     *  shortcut). Public so fragments can request a tab switch. */
+    fun openSettingsTab() {
+        showTab(R.id.nav_settings)
+    }
+
     /** Show [tabId] by showing its fragment and hiding the current one. */
     private fun showTab(tabId: Int) {
         if (tabId == currentTab) return
@@ -119,7 +125,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Home has its own in-fragment "Welcome back" header, so the native
+     * Home has its own in-fragment "Welcome" header, so the native
      * toolbar is hidden there to leave exactly one header on screen.
      * The other three tabs keep the toolbar with their title.
      */

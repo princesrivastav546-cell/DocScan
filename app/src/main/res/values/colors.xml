@@ -25,6 +25,9 @@
     <color name="border">#E5EAF2</color>
     <color name="divider">#E5EAF2</color>
     <color name="success">#16A085</color>
+    <!-- Bottom-nav selected pill: light blue tint of the primary, so the
+         primary-coloured icon + label read clearly on top of it. -->
+    <color name="nav_active_indicator">#DBEAFE</color>
     <color name="error">#DC2626</color>
     <color name="on_primary">#FFFFFF</color>
     <color name="scrim">#80000000</color>

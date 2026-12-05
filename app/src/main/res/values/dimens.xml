@@ -45,6 +45,9 @@
     <dimen name="card_elevation">2dp</dimen>
     <dimen name="bottom_sheet_corner_radius">24dp</dimen>
     <dimen name="bottom_nav_icon_size">24dp</dimen>
+    <!-- Bottom-nav bar height: 80dp is the Material3 labelled-nav height,
+         and it guarantees every tab is a 48dp+ touch target. -->
+    <dimen name="bottom_nav_height">80dp</dimen>
     <dimen name="tool_card_min_height">88dp</dimen>
     <dimen name="icon_size_large">24dp</dimen>
     <dimen name="icon_size_medium">20dp</dimen>

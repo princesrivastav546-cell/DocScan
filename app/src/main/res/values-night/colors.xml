@@ -21,6 +21,9 @@
     <color name="border">#293751</color>
     <color name="divider">#293751</color>
     <color name="success">#34D399</color>
+    <!-- Bottom-nav selected pill: deep navy tint, so the bright primary
+         icon + label read clearly on top of it. -->
+    <color name="nav_active_indicator">#1E3A5F</color>
     <color name="error">#F87171</color>
     <!-- Dark text on the bright #4D8DFF primary: white text would be
          ~3.4:1; dark navy is ~5.3:1 (Material 3 dark-theme convention). -->

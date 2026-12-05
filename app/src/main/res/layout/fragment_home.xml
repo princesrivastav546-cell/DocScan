@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home tab, Dark Professional redesign (2026-12-05): compact welcome,
-     big Scan button, Import below it, quick tools as a 3-column card grid,
-     then recent documents with real thumbnails. The toolbar and bottom nav
-     live in the MainActivity host layout. Every button/card is wired in
-     HomeFragment; there are no decorative views. 360dp-safe: labels are
-     short or capped at 2 lines, touch targets are >= 48dp. -->
+<!-- Home tab, Dark Professional redesign (2026-12-05) + Ultra Premium
+     Phase 3 (2026-12-05): compact welcome with a settings shortcut,
+     big Scan button, Import below it, quick tools as a 4-column card
+     grid, then recent documents with real thumbnails. The toolbar and
+     bottom nav live in the MainActivity host layout. Every button/card
+     is wired in HomeFragment; there are no decorative views. 360dp-safe:
+     labels are short or capped at 2 lines, touch targets are >= 48dp. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -12,26 +13,54 @@
     android:orientation="vertical"
     android:padding="@dimen/spacing_large">
 
-    <!-- Compact welcome: one title line + one subtitle line, no decoration. -->
-    <TextView
-        android:layout_width="wrap_content"
+    <!-- Compact welcome: DocScan title + subtitle + tagline on the left,
+         settings shortcut (48dp) on the right — the toolbar stays hidden
+         on Home, so this row is the only Home header. -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/home_welcome_title"
-        android:textAppearance="@style/TextAppearance.DocScan.ScreenTitle" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_xs"
-        android:text="@string/home_welcome_subtitle"
-        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_xs"
-        android:text="@string/brand_tagline"
-        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/home_welcome_title"
+                android:textAppearance="@style/TextAppearance.DocScan.ScreenTitle" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:text="@string/home_welcome_subtitle"
+                android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:text="@string/brand_tagline"
+                android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_home_settings"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/settings_title"
+            android:scaleType="center"
+            android:src="@drawable/ic_settings"
+            app:tint="?attr/colorOnSurface" />
+
+    </LinearLayout>
 
     <!-- Primary action: full-width filled blue button with a camera icon. -->
     <com.google.android.material.button.MaterialButton
@@ -46,7 +75,7 @@
         app:iconGravity="textStart"
         app:iconPadding="@dimen/spacing_small"
         app:iconSize="@dimen/icon_size_large"
-        app:iconTint="@android:color/white" />
+        app:iconTint="?attr/colorOnPrimary" />
 
     <!-- Secondary action: full-width outlined button with a gallery icon. -->
     <com.google.android.material.button.MaterialButton
@@ -68,9 +97,11 @@
         android:text="@string/quick_tools"
         android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-    <!-- Quick tools: 3-column card grid. Every card is a real action wired
-         in HomeFragment (Convert image, PDF tools, Collage) — these are all
-         the quick tools the previous layout had, restyled as cards. -->
+    <!-- Quick tools: 4-column card grid. Every card is a real action wired
+         in HomeFragment (Convert image, PDF tools, Collage, OCR) — the
+         OCR card picks a document and opens it in Review, exactly like
+         the Tools dashboard's OCR card. At 360dp each card is ~76dp wide,
+         so labels stay short and capped at 2 lines. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -98,7 +129,7 @@
                     android:layout_height="@dimen/icon_size_large"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_convert"
-                    app:tint="@color/primary_light" />
+                    app:tint="?attr/colorPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -136,7 +167,7 @@
                     android:layout_height="@dimen/icon_size_large"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_pdf"
-                    app:tint="@color/primary_light" />
+                    app:tint="?attr/colorPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -174,7 +205,7 @@
                     android:layout_height="@dimen/icon_size_large"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_collage"
-                    app:tint="@color/primary_light" />
+                    app:tint="?attr/colorPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -184,6 +215,44 @@
                     android:gravity="center"
                     android:maxLines="2"
                     android:text="@string/tool_collage"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurface" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/btn_ocr"
+            style="@style/Widget.DocScan.Card"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/tool_card_min_height"
+            android:layout_marginStart="@dimen/spacing_small"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_small">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_large"
+                    android:layout_height="@dimen/icon_size_large"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_tool_ocr"
+                    app:tint="?attr/colorPrimary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:text="@string/tools_ocr"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurface" />
 

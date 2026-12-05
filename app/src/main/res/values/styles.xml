@@ -82,11 +82,19 @@
         <item name="android:background">@drawable/bg_skeleton</item>
     </style>
 
-    <!-- Bottom navigation: blue when selected, muted grey-blue otherwise. -->
+    <!-- Bottom navigation: blue when selected, muted grey-blue otherwise.
+         The selected tab also gets the active-indicator pill behind its
+         icon (Material3), tinted with the on-palette nav_active_indicator
+         token so the selected state is unmistakable in both themes. -->
     <style name="Widget.DocScan.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
         <item name="itemIconTint">@color/bottom_nav_item_color</item>
         <item name="itemTextColor">@color/bottom_nav_item_color</item>
         <item name="itemIconSize">@dimen/bottom_nav_icon_size</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.DocScan.BottomNavigation.ActiveIndicator</item>
+    </style>
+
+    <style name="Widget.DocScan.BottomNavigation.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/nav_active_indicator</item>
     </style>
 
     <!-- Compact professional toolbar for every screen. -->

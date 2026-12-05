@@ -9,6 +9,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -223,6 +224,11 @@ class HomeFragment : Fragment() {
         view.findViewById<MaterialButton>(R.id.btn_import).setOnClickListener {
             importLauncher.launch(arrayOf("image/*"))
         }
+        // Header settings shortcut: the toolbar stays hidden on Home, so
+        // this gear is the only way to reach Settings from this tab.
+        view.findViewById<ImageButton>(R.id.btn_home_settings).setOnClickListener {
+            (requireActivity() as MainActivity).openSettingsTab()
+        }
         // Quick tools are MaterialCardViews now (redesign 2026-12-05),
         // not MaterialButtons — same ids, same destinations.
         view.findViewById<View>(R.id.btn_convert).setOnClickListener {
@@ -233,6 +239,14 @@ class HomeFragment : Fragment() {
         }
         view.findViewById<View>(R.id.btn_collage).setOnClickListener {
             startActivity(CollageActivity.intent(requireActivity()))
+        }
+        // OCR is not a standalone screen: pick a document and open it in
+        // Review, exactly like the Tools dashboard's OCR card — the user
+        // then taps Review's OCR button to extract the text.
+        view.findViewById<View>(R.id.btn_ocr).setOnClickListener {
+            pickDocument { docId ->
+                startActivity(ReviewActivity.intent(requireActivity(), docId))
+            }
         }
     }
 
@@ -292,6 +306,28 @@ class HomeFragment : Fragment() {
             } finally {
                 if (gen == loadGen) loadingVersion = null
             }
+        }
+    }
+
+    /** Small document picker for tools that need a document first
+     *  (OCR). Same pattern as ToolsFragment's picker: list the
+     *  documents by name + page count, open the picked one. */
+    private fun pickDocument(onPick: (String) -> Unit) {
+        val ctx = requireContext()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val docs = withContext(Dispatchers.IO) {
+                DocumentStore.listDocuments(ctx.applicationContext)
+            }
+            if (!isAdded) return@launch
+            if (docs.isEmpty()) {
+                Toast.makeText(ctx, R.string.empty_docs_text, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val names = docs.map { "${it.name} (${it.pages.size})" }.toTypedArray()
+            AlertDialog.Builder(ctx)
+                .setTitle(R.string.pick_document_title)
+                .setItems(names) { _, which -> onPick(docs[which].id) }
+                .show()
         }
     }
 
