@@ -21,6 +21,8 @@ object Settings {
     private const val KEY_PDF_COMPRESS_QUALITY = "pdf_compress_quality"
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_ACCENT_COLOR = "accent_color"
+    private const val KEY_RECENT_TOOLS = "recent_tools"
+    private const val MAX_RECENT_TOOLS = 4
 
     /** App theme: follow the system, or force light / dark. */
     enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -126,5 +128,23 @@ object Settings {
 
     fun setAccentColor(context: Context, accent: AccentColor) {
         prefs(context).edit().putString(KEY_ACCENT_COLOR, accent.name).apply()
+    }
+
+    /**
+     * Recently used tools, most recent first, capped at [MAX_RECENT_TOOLS].
+     * Stored as a comma-separated list of stable tool keys (the keys in
+     * ToolsFragment's ToolDef + "pdf_tools" for Home's PDF-tools card).
+     * SharedPreferences only — no new database.
+     */
+    fun recentTools(context: Context): List<String> {
+        val stored = prefs(context).getString(KEY_RECENT_TOOLS, "") ?: ""
+        return stored.split(",").filter { it.isNotEmpty() }.take(MAX_RECENT_TOOLS)
+    }
+
+    /** Record a tool launch: most recent first, de-duplicated, capped. */
+    fun recordRecentTool(context: Context, key: String) {
+        if (key.isEmpty()) return
+        val updated = (listOf(key) + recentTools(context)).distinct().take(MAX_RECENT_TOOLS)
+        prefs(context).edit().putString(KEY_RECENT_TOOLS, updated.joinToString(",")).apply()
     }
 }

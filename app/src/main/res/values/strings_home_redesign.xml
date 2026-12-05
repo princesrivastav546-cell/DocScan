@@ -9,4 +9,10 @@
     <!-- Brand tagline (Phase 2): shown under the Home welcome subtitle
          and under the version in the About card in Settings. -->
     <string name="brand_tagline">Scan. Organize. Create.</string>
+
+    <!-- Home sections (Ultra Premium Phase 3): both sections are hidden
+         entirely when empty, so these titles only ever appear with
+         content below them. -->
+    <string name="home_favorites_title">Favorites</string>
+    <string name="home_recent_tools_title">Recently used tools</string>
 </resources>

@@ -10,19 +10,29 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import coil.load
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Home tab: big Scan button, Import from gallery, and the list of recent
@@ -40,6 +50,10 @@ class HomeFragment : Fragment() {
     private lateinit var recycler: RecyclerView
     private lateinit var emptyState: View
     private lateinit var adapter: DocListAdapter
+    private lateinit var favSection: View
+    private lateinit var favAdapter: FavoritesAdapter
+    private lateinit var recentSection: View
+    private lateinit var recentAdapter: RecentToolsAdapter
 
     /** [DocumentStore.version] the list was last loaded at (-1 = never). */
     private var lastLoadedVersion = -1L
@@ -195,6 +209,29 @@ class HomeFragment : Fragment() {
         )
         recycler.adapter = adapter
 
+        // Favorites (Phase 3): horizontal row of favourited documents,
+        // reusing the grid card + Coil thumbnails. Hidden when empty.
+        favSection = view.findViewById(R.id.favorites_section)
+        favAdapter = FavoritesAdapter(
+            onOpen = { doc -> startActivity(ReviewActivity.intent(requireActivity(), doc.id)) },
+            onLongPress = { doc -> showDocMenu(doc) },
+        )
+        view.findViewById<RecyclerView>(R.id.fav_list).apply {
+            layoutManager =
+                LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+            adapter = favAdapter
+        }
+
+        // Recently used tools (Phase 3): horizontal row of ToolTiles,
+        // most recent first. Hidden when empty.
+        recentSection = view.findViewById(R.id.recent_tools_section)
+        recentAdapter = RecentToolsAdapter { entry -> entry.launch() }
+        view.findViewById<RecyclerView>(R.id.recent_tools_list).apply {
+            layoutManager =
+                LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+            adapter = recentAdapter
+        }
+
         // Per-row overflow menu (R.id.doc_overflow): the button lives in
         // the shared row layouts but is GONE unless wired here, so the
         // Documents tab is unaffected. Wiring happens on attach because
@@ -230,20 +267,26 @@ class HomeFragment : Fragment() {
             (requireActivity() as MainActivity).openSettingsTab()
         }
         // Quick tools are MaterialCardViews now (redesign 2026-12-05),
-        // not MaterialButtons — same ids, same destinations.
+        // not MaterialButtons — same ids, same destinations. Each launch
+        // is recorded, so the Recently-used-tools section learns from
+        // Home launches too (the dashboard records its own).
         view.findViewById<View>(R.id.btn_convert).setOnClickListener {
+            Settings.recordRecentTool(requireContext(), "convert")
             startActivity(ConvertActivity.intent(requireActivity()))
         }
         view.findViewById<View>(R.id.btn_pdf_tools).setOnClickListener {
+            Settings.recordRecentTool(requireContext(), "pdf_tools")
             startActivity(PdfToolsActivity.intent(requireActivity()))
         }
         view.findViewById<View>(R.id.btn_collage).setOnClickListener {
+            Settings.recordRecentTool(requireContext(), "collage")
             startActivity(CollageActivity.intent(requireActivity()))
         }
         // OCR is not a standalone screen: pick a document and open it in
         // Review, exactly like the Tools dashboard's OCR card — the user
         // then taps Review's OCR button to extract the text.
         view.findViewById<View>(R.id.btn_ocr).setOnClickListener {
+            Settings.recordRecentTool(requireContext(), "ocr")
             pickDocument { docId ->
                 startActivity(ReviewActivity.intent(requireActivity(), docId))
             }
@@ -252,12 +295,16 @@ class HomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        refreshRecentTools()
         reloadIfDirty()
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
-        if (!hidden) reloadIfDirty()
+        if (!hidden) {
+            refreshRecentTools()
+            reloadIfDirty()
+        }
     }
 
     /** Reload only when the store changed since the last load. */
@@ -294,6 +341,12 @@ class HomeFragment : Fragment() {
                 // version behind, so the next check reloads again.
                 lastLoadedVersion = loadVersion
                 adapter.submitList(items)
+                // Favourites are the favourited subset of this same load
+                // (DocumentStore.listFavorites is exactly this filter) —
+                // no second manifest read. The section hides when empty.
+                val favItems = items.filter { it.doc.favorite }
+                favAdapter.submitList(favItems)
+                favSection.visibility = if (favItems.isEmpty()) View.GONE else View.VISIBLE
                 if (items.isEmpty()) {
                     EmptyState.show(
                         emptyState,
@@ -305,6 +358,219 @@ class HomeFragment : Fragment() {
                 }
             } finally {
                 if (gen == loadGen) loadingVersion = null
+            }
+        }
+    }
+
+    /**
+     * Recently used tools live in Settings, not in the document store,
+     * so a tool launch never bumps [DocumentStore.version] — this
+     * refresh runs on every resume, not only on a version change.
+     * Cheap: one SharedPreferences read.
+     */
+    private fun refreshRecentTools() {
+        if (!::recentAdapter.isInitialized) return
+        val entries = Settings.recentTools(requireContext()).mapNotNull { recentToolEntry(it) }
+        recentAdapter.submitList(entries)
+        recentSection.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    /** One recently-used tool: display data + the launch that
+     *  ToolsFragment performs for the same key. Unknown keys (e.g. from
+     *  a newer build) resolve to null and are skipped, never shown as a
+     *  dead tile. */
+    private data class RecentToolEntry(
+        @StringRes val titleRes: Int,
+        @StringRes val descRes: Int,
+        @DrawableRes val iconRes: Int,
+        val launch: () -> Unit,
+    )
+
+    private fun recentToolEntry(key: String): RecentToolEntry? = when (key) {
+        "convert" -> RecentToolEntry(
+            R.string.tools_convert, R.string.tools_convert_desc, R.drawable.ic_tool_convert,
+        ) { startActivity(ConvertActivity.intent(requireActivity())) }
+        "resize" -> RecentToolEntry(
+            R.string.tools_resize, R.string.tools_resize_desc, R.drawable.ic_tool_resize,
+        ) { startActivity(ConvertActivity.intent(requireActivity(), preselectResize = true)) }
+        "compress_image" -> RecentToolEntry(
+            R.string.tools_compress_image, R.string.tools_compress_image_desc,
+            R.drawable.ic_tool_compress,
+        ) { startActivity(ConvertActivity.intent(requireActivity())) }
+        "image_to_pdf" -> RecentToolEntry(
+            R.string.tools_image_to_pdf, R.string.tools_image_to_pdf_desc,
+            R.drawable.ic_tool_image_pdf,
+        ) { startActivity(ConvertActivity.intent(requireActivity())) }
+        "collage" -> RecentToolEntry(
+            R.string.tool_collage, R.string.tools_collage_desc, R.drawable.ic_tool_collage,
+        ) { startActivity(CollageActivity.intent(requireActivity())) }
+        "merge_pdf" -> RecentToolEntry(
+            R.string.merge_pdfs, R.string.tools_merge_pdf_desc, R.drawable.ic_tool_merge,
+        ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_MERGE)) }
+        "split_pdf" -> RecentToolEntry(
+            R.string.split_pdf, R.string.tools_split_pdf_desc, R.drawable.ic_tool_split,
+        ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_SPLIT)) }
+        "rotate_pdf" -> RecentToolEntry(
+            R.string.tools_rotate_pdf, R.string.tools_rotate_pdf_desc, R.drawable.ic_tool_rotate,
+        ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_REORDER)) }
+        "compress_pdf" -> RecentToolEntry(
+            R.string.compress_pdf, R.string.tools_compress_pdf_desc,
+            R.drawable.ic_tool_compress_pdf,
+        ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_COMPRESS)) }
+        "reorder_pages" -> RecentToolEntry(
+            R.string.tools_reorder_pages, R.string.tools_reorder_pages_desc,
+            R.drawable.ic_tool_reorder,
+        ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_REORDER)) }
+        "watermark_pdf" -> RecentToolEntry(
+            R.string.watermark_pdf, R.string.tools_watermark_pdf_desc,
+            R.drawable.ic_tool_watermark,
+        ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_WATERMARK)) }
+        "pdf_export" -> RecentToolEntry(
+            R.string.tools_pdf_export, R.string.tools_pdf_export_desc,
+            R.drawable.ic_tool_export_pdf,
+        ) { pickDocument { docId -> startActivity(PdfExportActivity.intent(requireActivity(), docId)) } }
+        "ocr" -> RecentToolEntry(
+            R.string.tools_ocr, R.string.tools_ocr_desc, R.drawable.ic_tool_ocr,
+        ) { pickDocument { docId -> startActivity(ReviewActivity.intent(requireActivity(), docId)) } }
+        "batch" -> RecentToolEntry(
+            R.string.tools_batch, R.string.tools_batch_desc, R.drawable.ic_tool_batch,
+        ) { startActivity(BatchActivity.intent(requireActivity())) }
+        // Home-only key (not a dashboard card): the PDF-tools card opens
+        // PdfToolsActivity with no tool, i.e. all sections.
+        "pdf_tools" -> RecentToolEntry(
+            R.string.tool_pdf, R.string.tools_pdf_desc, R.drawable.ic_pdf,
+        ) { startActivity(PdfToolsActivity.intent(requireActivity())) }
+        else -> null
+    }
+
+    /**
+     * Favourites row: one [DocItem] per favourite, reusing the grid card
+     * (item_document_grid) and the same Coil thumbnail loading as
+     * [DocListAdapter]. The grid card is match_parent by design, so each
+     * item is fixed to [R.dimen.fav_card_width] here. Tap opens Review;
+     * long-press opens the same document menu as the Recent list.
+     */
+    private class FavoritesAdapter(
+        private val onOpen: (ScannedDocument) -> Unit,
+        private val onLongPress: (ScannedDocument) -> Unit,
+    ) : ListAdapter<DocItem, FavoritesAdapter.Holder>(DIFF) {
+
+        class Holder(view: View) : RecyclerView.ViewHolder(view) {
+            val thumb: ImageView = view.findViewById(R.id.doc_thumb)
+            val name: TextView = view.findViewById(R.id.doc_name)
+            val meta: TextView = view.findViewById(R.id.doc_meta)
+            val star: ImageView = view.findViewById(R.id.doc_star)
+            val folder: TextView = view.findViewById(R.id.doc_folder)
+            val trashBadge: TextView = view.findViewById(R.id.doc_trash_badge)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_document_grid, parent, false)
+            // Fixed card width: the grid card is match_parent, which in a
+            // horizontal list would make every card full-width.
+            view.layoutParams.width =
+                parent.resources.getDimensionPixelSize(R.dimen.fav_card_width)
+            return Holder(view)
+        }
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val item = getItem(position)
+            val doc = item.doc
+            val thumbFile = item.thumbFile
+            if (thumbFile != null && thumbFile.exists()) {
+                holder.thumb.load(thumbFile) {
+                    // Same path, new content must not reuse the old cached
+                    // bitmap — same key as DocListAdapter.
+                    memoryCacheKey(thumbFile.absolutePath + "|" + thumbFile.lastModified())
+                }
+            } else {
+                holder.thumb.setImageDrawable(null)
+            }
+            holder.name.text = doc.name
+            val date = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
+                .format(Date(doc.updatedAt))
+            holder.meta.text = holder.itemView.context.getString(
+                R.string.doc_meta, doc.pages.size, date,
+            )
+            // Every row here is a favourite; the star is always on.
+            holder.star.visibility = View.VISIBLE
+            if (doc.folder.isNotBlank()) {
+                holder.folder.visibility = View.VISIBLE
+                holder.folder.text = doc.folder
+            } else {
+                holder.folder.visibility = View.GONE
+            }
+            // Favourites are never trashed (listFavorites excludes them).
+            holder.trashBadge.visibility = View.GONE
+            holder.itemView.setOnClickListener { onOpen(doc) }
+            holder.itemView.setOnLongClickListener {
+                onLongPress(doc)
+                true
+            }
+        }
+
+        companion object {
+            private val DIFF = object : DiffUtil.ItemCallback<DocItem>() {
+                override fun areItemsTheSame(oldItem: DocItem, newItem: DocItem): Boolean =
+                    oldItem.doc.id == newItem.doc.id
+
+                override fun areContentsTheSame(oldItem: DocItem, newItem: DocItem): Boolean {
+                    if (oldItem.doc != newItem.doc) return false
+                    val oldFile = oldItem.thumbFile
+                    val newFile = newItem.thumbFile
+                    if (oldFile == null || newFile == null) return oldFile == newFile
+                    return oldFile.absolutePath == newFile.absolutePath &&
+                        oldFile.lastModified() == newFile.lastModified()
+                }
+            }
+        }
+    }
+
+    /**
+     * Recently-used-tools row: one ToolTile per tool, reusing item_tool.
+     * The tile is match_parent by design, so each tile is fixed to
+     * [R.dimen.recent_tool_card_width] here.
+     */
+    private class RecentToolsAdapter(
+        private val onClick: (RecentToolEntry) -> Unit,
+    ) : ListAdapter<RecentToolEntry, RecentToolsAdapter.Holder>(DIFF) {
+
+        class Holder(view: View) : RecyclerView.ViewHolder(view) {
+            val icon: ImageView = view.findViewById(R.id.tool_icon)
+            val title: TextView = view.findViewById(R.id.tool_title)
+            val desc: TextView = view.findViewById(R.id.tool_desc)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_tool, parent, false)
+            view.layoutParams.width =
+                parent.resources.getDimensionPixelSize(R.dimen.recent_tool_card_width)
+            return Holder(view)
+        }
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val entry = getItem(position)
+            holder.icon.setImageResource(entry.iconRes)
+            holder.title.setText(entry.titleRes)
+            holder.desc.setText(entry.descRes)
+            holder.itemView.setOnClickListener { onClick(entry) }
+        }
+
+        companion object {
+            private val DIFF = object : DiffUtil.ItemCallback<RecentToolEntry>() {
+                override fun areItemsTheSame(
+                    oldItem: RecentToolEntry,
+                    newItem: RecentToolEntry,
+                ): Boolean = oldItem.titleRes == newItem.titleRes
+
+                override fun areContentsTheSame(
+                    oldItem: RecentToolEntry,
+                    newItem: RecentToolEntry,
+                ): Boolean = oldItem.titleRes == newItem.titleRes &&
+                    oldItem.descRes == newItem.descRes &&
+                    oldItem.iconRes == newItem.iconRes
             }
         }
     }

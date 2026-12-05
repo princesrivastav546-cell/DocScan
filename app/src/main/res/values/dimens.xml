@@ -22,6 +22,10 @@
     <dimen name="doc_thumb_width">64dp</dimen>
     <dimen name="doc_thumb_height">84dp</dimen>
     <dimen name="grid_thumb_height">120dp</dimen>
+    <!-- Favourites row card width (Home, Phase 3): the grid card is
+         match_parent by design, so the horizontal row fixes the width
+         per card in the adapter instead. -->
+    <dimen name="fav_card_width">168dp</dimen>
     <dimen name="page_thumb_height">150dp</dimen>
 
     <!-- Dividers and badges -->
@@ -49,6 +53,10 @@
          and it guarantees every tab is a 48dp+ touch target. -->
     <dimen name="bottom_nav_height">80dp</dimen>
     <dimen name="tool_card_min_height">88dp</dimen>
+    <!-- Recently-used-tools row tile width (Home, Phase 3): the tool
+         tile is match_parent by design, so the horizontal row fixes the
+         width per tile in the adapter instead. -->
+    <dimen name="recent_tool_card_width">140dp</dimen>
     <dimen name="icon_size_large">24dp</dimen>
     <dimen name="icon_size_medium">20dp</dimen>
 

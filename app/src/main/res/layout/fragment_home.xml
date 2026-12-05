@@ -261,6 +261,64 @@
 
     </LinearLayout>
 
+    <!-- Favorites (Phase 3): horizontal row of favourited documents,
+         newest first. Hidden entirely when there are no favourites, so
+         the layout below is exactly today's layout until one exists.
+         Reuses the grid card + Coil thumbnails (DocListAdapter's grid
+         item); the adapter fixes each card's width (fav_card_width)
+         because the grid card is match_parent by design. -->
+    <LinearLayout
+        android:id="@+id/favorites_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xlarge"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/home_favorites_title"
+            android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/fav_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/spacing_small" />
+
+    </LinearLayout>
+
+    <!-- Recently used tools (Phase 3): horizontal row of tool tiles,
+         most recent first, capped at 4. Hidden entirely when empty.
+         Reuses the ToolTile style (item_tool); the adapter fixes each
+         tile's width (recent_tool_card_width). -->
+    <LinearLayout
+        android:id="@+id/recent_tools_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xlarge"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/home_recent_tools_title"
+            android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recent_tools_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/spacing_small" />
+
+    </LinearLayout>
+
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

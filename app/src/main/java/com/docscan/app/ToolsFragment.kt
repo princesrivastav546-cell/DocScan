@@ -115,6 +115,7 @@ class ToolsFragment : Fragment() {
             R.string.tools_section_image,
             listOf(
                 ToolDef(
+                    "convert",
                     R.string.tools_convert,
                     R.string.tools_convert_desc,
                     R.drawable.ic_tool_convert,
@@ -122,6 +123,7 @@ class ToolsFragment : Fragment() {
                     startActivity(ConvertActivity.intent(requireActivity()))
                 },
                 ToolDef(
+                    "resize",
                     R.string.tools_resize,
                     R.string.tools_resize_desc,
                     R.drawable.ic_tool_resize,
@@ -129,6 +131,7 @@ class ToolsFragment : Fragment() {
                     startActivity(ConvertActivity.intent(requireActivity(), preselectResize = true))
                 },
                 ToolDef(
+                    "compress_image",
                     R.string.tools_compress_image,
                     R.string.tools_compress_image_desc,
                     R.drawable.ic_tool_compress,
@@ -136,6 +139,7 @@ class ToolsFragment : Fragment() {
                     startActivity(ConvertActivity.intent(requireActivity()))
                 },
                 ToolDef(
+                    "image_to_pdf",
                     R.string.tools_image_to_pdf,
                     R.string.tools_image_to_pdf_desc,
                     R.drawable.ic_tool_image_pdf,
@@ -143,6 +147,7 @@ class ToolsFragment : Fragment() {
                     startActivity(ConvertActivity.intent(requireActivity()))
                 },
                 ToolDef(
+                    "collage",
                     R.string.tool_collage,
                     R.string.tools_collage_desc,
                     R.drawable.ic_tool_collage,
@@ -155,6 +160,7 @@ class ToolsFragment : Fragment() {
             R.string.tools_section_pdf,
             listOf(
                 ToolDef(
+                    "merge_pdf",
                     R.string.merge_pdfs,
                     R.string.tools_merge_pdf_desc,
                     R.drawable.ic_tool_merge,
@@ -162,6 +168,7 @@ class ToolsFragment : Fragment() {
                     startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_MERGE))
                 },
                 ToolDef(
+                    "split_pdf",
                     R.string.split_pdf,
                     R.string.tools_split_pdf_desc,
                     R.drawable.ic_tool_split,
@@ -169,6 +176,7 @@ class ToolsFragment : Fragment() {
                     startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_SPLIT))
                 },
                 ToolDef(
+                    "rotate_pdf",
                     R.string.tools_rotate_pdf,
                     R.string.tools_rotate_pdf_desc,
                     R.drawable.ic_tool_rotate,
@@ -176,6 +184,7 @@ class ToolsFragment : Fragment() {
                     startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_REORDER))
                 },
                 ToolDef(
+                    "compress_pdf",
                     R.string.compress_pdf,
                     R.string.tools_compress_pdf_desc,
                     R.drawable.ic_tool_compress_pdf,
@@ -183,6 +192,7 @@ class ToolsFragment : Fragment() {
                     startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_COMPRESS))
                 },
                 ToolDef(
+                    "reorder_pages",
                     R.string.tools_reorder_pages,
                     R.string.tools_reorder_pages_desc,
                     R.drawable.ic_tool_reorder,
@@ -190,6 +200,7 @@ class ToolsFragment : Fragment() {
                     startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_REORDER))
                 },
                 ToolDef(
+                    "watermark_pdf",
                     R.string.watermark_pdf,
                     R.string.tools_watermark_pdf_desc,
                     R.drawable.ic_tool_watermark,
@@ -197,6 +208,7 @@ class ToolsFragment : Fragment() {
                     startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_WATERMARK))
                 },
                 ToolDef(
+                    "pdf_export",
                     R.string.tools_pdf_export,
                     R.string.tools_pdf_export_desc,
                     R.drawable.ic_tool_export_pdf,
@@ -211,6 +223,7 @@ class ToolsFragment : Fragment() {
             R.string.tools_section_document,
             listOf(
                 ToolDef(
+                    "ocr",
                     R.string.tools_ocr,
                     R.string.tools_ocr_desc,
                     R.drawable.ic_tool_ocr,
@@ -220,6 +233,7 @@ class ToolsFragment : Fragment() {
                     }
                 },
                 ToolDef(
+                    "batch",
                     R.string.tools_batch,
                     R.string.tools_batch_desc,
                     R.drawable.ic_tool_batch,
@@ -281,6 +295,7 @@ class ToolsFragment : Fragment() {
     )
 
     private data class ToolDef(
+        val key: String,
         @StringRes val titleRes: Int,
         @StringRes val descRes: Int,
         @DrawableRes val iconRes: Int,
@@ -340,7 +355,13 @@ class ToolsFragment : Fragment() {
             private var tool: ToolDef? = null
 
             init {
-                card.setOnClickListener { tool?.onClick?.invoke() }
+                // Record the launch before opening the tool, so the Home
+                // Recently-used-tools section learns from every dashboard
+                // launch (including launches from a search result).
+                card.setOnClickListener {
+                    tool?.let { Settings.recordRecentTool(itemView.context, it.key) }
+                    tool?.onClick?.invoke()
+                }
             }
 
             fun bind(tool: ToolDef) {
