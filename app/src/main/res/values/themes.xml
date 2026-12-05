@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- DocScan Ultra Premium theme (2026-12-05). DayNight: the LIGHT
          palette lives in values/colors.xml, the DARK palette in
          values-night/colors.xml; the system setting / user preference
@@ -24,7 +24,10 @@
              Resolved per configuration via @bool/window_light_bars
              (true in values/, false in values-night/). -->
         <item name="android:windowLightStatusBar">@bool/window_light_bars</item>
-        <item name="android:windowLightNavigationBar">@bool/window_light_bars</item>
+        <!-- windowLightNavigationBar needs API 27 (min is 24): the
+             attribute is ignored on older platforms, and tools:targetApi
+             tells Lint this is intentional. -->
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/window_light_bars</item>
         <!-- Roboto (system sans-serif) everywhere. The app previously set
              no font at all, so it inherited the device font — on some
              phones a handwritten decorative face. Forcing sans-serif
