@@ -119,7 +119,7 @@ class PdfToolsActivity : AppCompatActivity() {
                 getString(R.string.picked_pdf, file.name, pages)
             // One adapter for the life of this pick: moves/rotations notify
             // in place (U-29) instead of rebuilding the adapter per tap.
-            reorderAdapter = ReorderAdapter(reorderPages) { busy }
+            reorderAdapter = ReorderAdapter(reorderPages, { busy })
             findViewById<RecyclerView>(R.id.reorder_list).adapter = reorderAdapter
         }
     }
