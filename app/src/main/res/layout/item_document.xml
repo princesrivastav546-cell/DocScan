@@ -21,13 +21,33 @@
         android:orientation="horizontal"
         android:padding="@dimen/spacing_medium">
 
-        <ImageView
-            android:id="@+id/doc_thumb"
+        <!-- Thumbnail with selection badge (Phase 4 Push 3): the badge
+             shows on selected rows while the Documents tab is in
+             selection mode; it is GONE everywhere else (Home never
+             enters selection mode, so it never shows there). -->
+        <FrameLayout
             android:layout_width="@dimen/doc_thumb_width"
-            android:layout_height="@dimen/doc_thumb_height"
-            android:background="@color/thumb_placeholder"
-            android:contentDescription="@string/doc_thumb_desc"
-            android:scaleType="centerCrop" />
+            android:layout_height="@dimen/doc_thumb_height">
+
+            <ImageView
+                android:id="@+id/doc_thumb"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/thumb_placeholder"
+                android:contentDescription="@string/doc_thumb_desc"
+                android:scaleType="centerCrop" />
+
+            <ImageView
+                android:id="@+id/doc_selected"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="top|start"
+                android:layout_margin="@dimen/spacing_xs"
+                android:contentDescription="@string/docs_selected_desc"
+                android:src="@drawable/ic_check_circle"
+                android:visibility="gone" />
+
+        </FrameLayout>
 
         <!-- Text column: 16dp clear of the thumbnail (was 12dp). The
              12dp gap left the meta line's first glyph visually tucked

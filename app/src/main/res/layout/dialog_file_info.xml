@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- File-info dialog content (Phase 4 Push 3): label + value rows filled
+     in by DocumentsFragment.showFileInfo. Values come from DocumentStore
+     (name, page count, size, earliest page creation, updatedAt, folder,
+     on-disk document directory). The location value ellipsizes in the
+     middle so the folder name and the document id stay visible. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/docs_info_name"
+        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+        android:textColor="@color/text_secondary" />
+
+    <TextView
+        android:id="@+id/info_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:text="@string/docs_info_pages"
+        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+        android:textColor="@color/text_secondary" />
+
+    <TextView
+        android:id="@+id/info_pages"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:text="@string/docs_info_size"
+        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+        android:textColor="@color/text_secondary" />
+
+    <TextView
+        android:id="@+id/info_size"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:text="@string/docs_info_created"
+        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+        android:textColor="@color/text_secondary" />
+
+    <TextView
+        android:id="@+id/info_created"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:text="@string/docs_info_modified"
+        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+        android:textColor="@color/text_secondary" />
+
+    <TextView
+        android:id="@+id/info_modified"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:text="@string/docs_info_folder"
+        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+        android:textColor="@color/text_secondary" />
+
+    <TextView
+        android:id="@+id/info_folder"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:text="@string/docs_info_location"
+        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+        android:textColor="@color/text_secondary" />
+
+    <TextView
+        android:id="@+id/info_location"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:ellipsize="middle"
+        android:maxLines="2"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface" />
+
+</LinearLayout>

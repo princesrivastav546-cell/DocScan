@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phase 4 Push 3 — Documents multi-select + file-info view.
+         Selection state lives in DocumentsFragment only (no store change);
+         file info is read from DocumentStore at dialog-open time. -->
+    <plurals name="docs_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="docs_select_all">Select all</string>
+    <string name="docs_clear_selection">Clear</string>
+    <string name="docs_file_info">File info</string>
+    <string name="docs_selected_desc">Selected</string>
+    <string name="docs_info_name">Name</string>
+    <string name="docs_info_pages">Pages</string>
+    <string name="docs_info_size">Size</string>
+    <string name="docs_info_created">Created</string>
+    <string name="docs_info_modified">Modified</string>
+    <string name="docs_info_folder">Folder</string>
+    <string name="docs_info_location">Location</string>
+    <string name="docs_info_no_folder">No folder</string>
+    <string name="docs_info_no_date">—</string>
+    <plurals name="docs_info_pages_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="docs_delete_title">Delete %1$d documents?</string>
+    <string name="docs_delete_message">The selected documents will be moved to trash.</string>
+    <plurals name="docs_exported_count">
+        <item quantity="one">Exported %1$d PDF</item>
+        <item quantity="other">Exported %1$d PDFs</item>
+    </plurals>
+    <string name="docs_share_title">Share documents</string>
+</resources>

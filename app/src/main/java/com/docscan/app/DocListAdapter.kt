@@ -30,6 +30,24 @@ class DocListAdapter(
     private val onLongPress: (ScannedDocument) -> Unit,
 ) : ListAdapter<DocItem, DocListAdapter.Holder>(DIFF) {
 
+    /** Selection state (Phase 4 Push 3): owned by DocumentsFragment,
+     *  shown as a check badge on selected rows. Home reuses this adapter
+     *  without selection — it never calls [setSelection], so the badge
+     *  stays hidden there. Selection is visual only: it is NOT part of
+     *  [DocItem], so [setSelection] refreshes with notifyDataSetChanged
+     *  instead of going through DiffUtil. */
+    var selectionMode: Boolean = false
+        private set
+    var selectedIds: Set<String> = emptySet()
+        private set
+
+    fun setSelection(mode: Boolean, ids: Set<String>) {
+        if (selectionMode == mode && selectedIds == ids) return
+        selectionMode = mode
+        selectedIds = ids
+        notifyDataSetChanged()
+    }
+
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
         val thumb: ImageView = view.findViewById(R.id.doc_thumb)
         val name: TextView = view.findViewById(R.id.doc_name)
@@ -37,6 +55,7 @@ class DocListAdapter(
         val star: ImageView = view.findViewById(R.id.doc_star)
         val folder: TextView = view.findViewById(R.id.doc_folder)
         val trashBadge: TextView = view.findViewById(R.id.doc_trash_badge)
+        val selected: ImageView = view.findViewById(R.id.doc_selected)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -74,6 +93,10 @@ class DocListAdapter(
         holder.trashBadge.visibility = if (doc.trashed) View.VISIBLE else View.GONE
         // Trashed rows are visually distinct (U-18): dimmed + "Trash" badge.
         holder.itemView.alpha = if (doc.trashed) 0.55f else 1f
+        // Selection badge (Phase 4 Push 3): only in selection mode and
+        // only on selected rows; GONE everywhere else.
+        holder.selected.visibility =
+            if (selectionMode && selectedIds.contains(doc.id)) View.VISIBLE else View.GONE
         holder.itemView.setOnClickListener { onOpen(doc) }
         holder.itemView.setOnLongClickListener {
             onLongPress(doc)
