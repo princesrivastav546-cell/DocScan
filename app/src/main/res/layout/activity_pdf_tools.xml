@@ -458,6 +458,128 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_pdf_to_image"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_large">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_large">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/tools_pdf_to_image"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/tools_pdf_to_image_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                    <TextView
+                        android:id="@+id/tv_pdf_to_image_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <RadioGroup
+                        android:id="@+id/rg_pdf_to_image_format"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:orientation="horizontal">
+
+                        <RadioButton
+                            android:id="@+id/rb_pdf_to_image_jpg"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:checked="true"
+                            android:fontFamily="sans-serif"
+                            android:text="@string/pdf_to_image_format_jpg"
+                            android:textColor="@color/text_primary" />
+
+                        <RadioButton
+                            android:id="@+id/rb_pdf_to_image_png"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="@dimen/spacing_large"
+                            android:fontFamily="sans-serif"
+                            android:text="@string/pdf_to_image_format_png"
+                            android:textColor="@color/text_primary" />
+
+                    </RadioGroup>
+
+                    <TextView
+                        android:id="@+id/tv_pdf_to_image_dpi"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:labelFor="@+id/seek_pdf_to_image_dpi"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <SeekBar
+                        android:id="@+id/seek_pdf_to_image_dpi"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:max="228"
+                        android:progress="78" />
+
+                    <TextView
+                        android:id="@+id/tv_pdf_to_image_quality"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:fontFamily="sans-serif"
+                        android:labelFor="@+id/seek_pdf_to_image_quality"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <SeekBar
+                        android:id="@+id/seek_pdf_to_image_quality"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:max="90"
+                        android:progress="80" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_pdf_to_image"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/rotate_reorder_pick" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pdf_to_image_run"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_small"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="@string/apply" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
         </LinearLayout>
     </ScrollView>
 

@@ -240,6 +240,14 @@ class ToolsFragment : Fragment() {
                     startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_WATERMARK))
                 },
                 ToolDef(
+                    "pdf_to_image",
+                    R.string.tools_pdf_to_image,
+                    R.string.tools_pdf_to_image_desc,
+                    R.drawable.ic_tool_pdf_to_image,
+                ) {
+                    startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_PDF_TO_IMAGE))
+                },
+                ToolDef(
                     "pdf_export",
                     R.string.tools_pdf_export,
                     R.string.tools_pdf_export_desc,

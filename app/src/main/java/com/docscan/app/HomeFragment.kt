@@ -425,6 +425,10 @@ class HomeFragment : Fragment() {
             R.string.watermark_pdf, R.string.tools_watermark_pdf_desc,
             R.drawable.ic_tool_watermark,
         ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_WATERMARK)) }
+        "pdf_to_image" -> RecentToolEntry(
+            R.string.tools_pdf_to_image, R.string.tools_pdf_to_image_desc,
+            R.drawable.ic_tool_pdf_to_image,
+        ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_PDF_TO_IMAGE)) }
         "pdf_export" -> RecentToolEntry(
             R.string.tools_pdf_export, R.string.tools_pdf_export_desc,
             R.drawable.ic_tool_export_pdf,

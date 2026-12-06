@@ -15,6 +15,8 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -48,6 +50,7 @@ class PdfToolsActivity : AppCompatActivity() {
         const val TOOL_REORDER = "reorder"
         const val TOOL_COMPRESS = "compress"
         const val TOOL_WATERMARK = "watermark"
+        const val TOOL_PDF_TO_IMAGE = "pdf_to_image"
 
         fun intent(activity: Activity, tool: String? = null): Intent =
             Intent(activity, PdfToolsActivity::class.java).apply {
@@ -61,6 +64,7 @@ class PdfToolsActivity : AppCompatActivity() {
     private var compressFile: File? = null
     private var watermarkFile: File? = null
     private var rotateFile: File? = null
+    private var pdfToImageFile: File? = null
     private val reorderPages = mutableListOf<ReorderItem>()
     private val rotatePages = mutableListOf<ReorderItem>()
     private var reorderAdapter: ReorderAdapter? = null
@@ -180,6 +184,24 @@ class PdfToolsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * PDF to Image (Phase 5 Push 2): mirrors the other single-file pick
+     * launchers — copy to cache, count pages, show the picked summary.
+     */
+    private val pickPdfToImageLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val file = withContext(Dispatchers.IO) { copyUriToCache(uri, "pdftoimage") }
+            if (file == null) return@launch
+            pdfToImageFile = file
+            val pages = withContext(Dispatchers.IO) { PdfTools.pdfPageCount(this@PdfToolsActivity, file) }
+            findViewById<TextView>(R.id.tv_pdf_to_image_info).text =
+                getString(R.string.picked_pdf, file.name, pages)
+        }
+    }
+
     private fun copyUriToCache(uri: Uri, prefix: String): File? {
         return try {
             val out = File(cacheDir, "${prefix}_${System.currentTimeMillis()}_${(0..9999).random()}.pdf")
@@ -209,6 +231,7 @@ class PdfToolsActivity : AppCompatActivity() {
             TOOL_REORDER -> showOnlyTool(R.id.card_reorder, R.string.rotate_reorder)
             TOOL_COMPRESS -> showOnlyTool(R.id.card_compress, R.string.compress_pdf)
             TOOL_WATERMARK -> showOnlyTool(R.id.card_watermark, R.string.watermark_pdf)
+            TOOL_PDF_TO_IMAGE -> showOnlyTool(R.id.card_pdf_to_image, R.string.tools_pdf_to_image)
             else -> { /* null or unknown key: show all sections as before */ }
         }
 
@@ -258,6 +281,43 @@ class PdfToolsActivity : AppCompatActivity() {
             pickWatermarkLauncher.launch(arrayOf("application/pdf"))
         }
         findViewById<MaterialButton>(R.id.btn_watermark_run).setOnClickListener { runWatermark() }
+
+        // PDF to Image: format radio + DPI/quality sliders + pick/run.
+        // DPI = progress + 72 (72–300, default 150); quality = progress + 10
+        // (10–100, default 90) — the same progress+offset pattern as the
+        // compress quality slider above.
+        val tvPdfToImageDpi = findViewById<TextView>(R.id.tv_pdf_to_image_dpi)
+        val seekPdfToImageDpi = findViewById<SeekBar>(R.id.seek_pdf_to_image_dpi)
+        val tvPdfToImageQuality = findViewById<TextView>(R.id.tv_pdf_to_image_quality)
+        val seekPdfToImageQuality = findViewById<SeekBar>(R.id.seek_pdf_to_image_quality)
+        val rgPdfToImageFormat = findViewById<RadioGroup>(R.id.rg_pdf_to_image_format)
+        fun showPdfToImageDpi() {
+            tvPdfToImageDpi.text = getString(R.string.pdf_to_image_dpi, seekPdfToImageDpi.progress + 72)
+        }
+        fun showPdfToImageQuality() {
+            tvPdfToImageQuality.text =
+                getString(R.string.pdf_to_image_quality, seekPdfToImageQuality.progress + 10)
+        }
+        showPdfToImageDpi()
+        showPdfToImageQuality()
+        seekPdfToImageDpi.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) = showPdfToImageDpi()
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+        seekPdfToImageQuality.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) = showPdfToImageQuality()
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+        // JPEG quality only applies to JPG — PNG is lossless.
+        rgPdfToImageFormat.setOnCheckedChangeListener { _, checkedId ->
+            seekPdfToImageQuality.isEnabled = checkedId == R.id.rb_pdf_to_image_jpg
+        }
+        findViewById<MaterialButton>(R.id.btn_pick_pdf_to_image).setOnClickListener {
+            pickPdfToImageLauncher.launch(arrayOf("application/pdf"))
+        }
+        findViewById<MaterialButton>(R.id.btn_pdf_to_image_run).setOnClickListener { runPdfToImage() }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -278,6 +338,7 @@ class PdfToolsActivity : AppCompatActivity() {
             R.id.card_reorder,
             R.id.card_compress,
             R.id.card_watermark,
+            R.id.card_pdf_to_image,
         ).forEach { id ->
             findViewById<View>(id).visibility =
                 if (id == cardId) View.VISIBLE else View.GONE
@@ -301,6 +362,7 @@ class PdfToolsActivity : AppCompatActivity() {
             R.id.btn_pick_reorder, R.id.btn_reorder_run,
             R.id.btn_pick_compress, R.id.btn_compress_run,
             R.id.btn_pick_watermark, R.id.btn_watermark_run,
+            R.id.btn_pick_pdf_to_image, R.id.btn_pdf_to_image_run,
         ).forEach { id -> findViewById<MaterialButton>(id).isEnabled = !running }
         if (running) {
             progressDialog = ProgressDialog.show(
@@ -388,7 +450,7 @@ class PdfToolsActivity : AppCompatActivity() {
             .setTitle(getString(R.string.split_result_title, parts.size))
             .setAdapter(adapter) { _, which -> showSplitPart(parts[which], which) }
             .setNeutralButton(R.string.save_all_downloads) { _, _ ->
-                saveAllSplitToDownloads(parts)
+                saveAllToDownloads(parts)
             }
             .setNegativeButton(R.string.close, null)
             .create()
@@ -478,12 +540,14 @@ class PdfToolsActivity : AppCompatActivity() {
     }
 
     /**
-     * Save one PDF [file] to Downloads/DocScan via MediaStore (Android 10+).
+     * Save one [file] to Downloads/DocScan via MediaStore (Android 10+).
      * Shared by the split per-part dialog and the merge/reorder/compress/
      * watermark result dialog. The copy runs off the main thread and the
      * dialog stays open, so the user can then Open / Share / Close.
+     * [mimeType] defaults to PDF; the PDF-to-Image results pass the image
+     * MIME type instead.
      */
-    private fun saveFileToDownloads(file: File) {
+    private fun saveFileToDownloads(file: File, mimeType: String = "application/pdf") {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Toast.makeText(this, R.string.downloads_unsupported, Toast.LENGTH_LONG).show()
             return
@@ -491,7 +555,7 @@ class PdfToolsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val saved = withContext(Dispatchers.IO) {
                 ShareHelper.saveToDownloads(
-                    this@PdfToolsActivity, file, file.name, "application/pdf",
+                    this@PdfToolsActivity, file, file.name, mimeType,
                 )
             } != null
             Toast.makeText(
@@ -503,7 +567,7 @@ class PdfToolsActivity : AppCompatActivity() {
         }
     }
 
-    private fun saveAllSplitToDownloads(parts: List<File>) {
+    private fun saveAllToDownloads(files: List<File>, mimeType: String = "application/pdf") {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Toast.makeText(this, R.string.downloads_unsupported, Toast.LENGTH_LONG).show()
             return
@@ -511,9 +575,9 @@ class PdfToolsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             var saved = 0
             withContext(Dispatchers.IO) {
-                parts.forEach { file ->
+                files.forEach { file ->
                     if (ShareHelper.saveToDownloads(
-                            this@PdfToolsActivity, file, file.name, "application/pdf",
+                            this@PdfToolsActivity, file, file.name, mimeType,
                         ) != null
                     ) {
                         saved++
@@ -522,8 +586,8 @@ class PdfToolsActivity : AppCompatActivity() {
             }
             Toast.makeText(
                 this@PdfToolsActivity,
-                if (saved == parts.size) getString(R.string.saved_downloads)
-                else getString(R.string.error_save_failed, "$saved/${parts.size}"),
+                if (saved == files.size) getString(R.string.saved_downloads)
+                else getString(R.string.error_save_failed, "$saved/${files.size}"),
                 Toast.LENGTH_LONG,
             ).show()
         }
@@ -682,6 +746,74 @@ class PdfToolsActivity : AppCompatActivity() {
                 setBusy(false)
             }
         }
+    }
+
+    /**
+     * PDF to Image (Phase 5 Push 2): render every page to JPG/PNG at the
+     * chosen DPI into a timestamped folder under exports/, then list the
+     * images with Open / Save-all-to-Downloads, mirroring the split flow.
+     */
+    private fun runPdfToImage() {
+        val input = pdfToImageFile ?: run {
+            Toast.makeText(this, R.string.no_pdf_picked, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (busy) return
+        val isPng = findViewById<RadioButton>(R.id.rb_pdf_to_image_png).isChecked
+        val format = if (isPng) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+        val mimeType = if (isPng) "image/png" else "image/jpeg"
+        val dpi = (findViewById<SeekBar>(R.id.seek_pdf_to_image_dpi).progress + 72).toFloat()
+        val quality = findViewById<SeekBar>(R.id.seek_pdf_to_image_quality).progress + 10
+        setBusy(true, getString(R.string.pdf_working_pdf_to_image))
+        lifecycleScope.launch {
+            try {
+                val files = withContext(Dispatchers.IO) {
+                    val dir = File(
+                        DocumentStore.exportsDir(this@PdfToolsActivity),
+                        "pdf_to_image_${System.currentTimeMillis()}",
+                    )
+                    PdfTools.pdfToImages(this@PdfToolsActivity, input, dir, format, dpi, quality)
+                }
+                showPdfToImageResult(files, mimeType)
+            } catch (e: Exception) {
+                showError(e)
+            } finally {
+                setBusy(false)
+            }
+        }
+    }
+
+    /**
+     * PDF-to-Image results: one "Page N · size" row per image; tapping a
+     * row opens that image, and Save all copies every image to Downloads.
+     */
+    private fun showPdfToImageResult(files: List<File>, mimeType: String) {
+        val totalSize = files.sumOf { it.length() }
+        findViewById<TextView>(R.id.tv_pdf_to_image_info).text =
+            getString(R.string.pdf_to_image_saved, files.size, FormatUtils.formatSize(totalSize))
+        if (files.isEmpty()) {
+            Toast.makeText(
+                this,
+                getString(R.string.pdf_to_image_saved, 0, FormatUtils.formatSize(0)),
+                Toast.LENGTH_LONG,
+            ).show()
+            return
+        }
+        val labels = files.mapIndexed { index, file ->
+            getString(R.string.pdf_to_image_page, index + 1, FormatUtils.formatSize(file.length()))
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.pdf_to_image_result_title, files.size))
+            .setAdapter(
+                android.widget.ArrayAdapter(this, android.R.layout.simple_list_item_1, labels),
+            ) { _, which ->
+                ShareHelper.openFile(this, files[which], mimeType)
+            }
+            .setNeutralButton(R.string.save_all_downloads) { _, _ ->
+                saveAllToDownloads(files, mimeType)
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
     }
 
     /**

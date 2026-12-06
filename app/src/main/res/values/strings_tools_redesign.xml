@@ -38,4 +38,16 @@
     <string name="rotate_saved">Rotated PDF saved (%1$s)</string>
     <string name="rotate_nothing">Rotate at least one page before applying</string>
     <string name="pdf_working_rotate">Rotating PDF…</string>
+
+    <!-- PDF to Image (Phase 5 Push 2): render every PDF page to JPG/PNG. -->
+    <string name="tools_pdf_to_image">PDF to Image</string>
+    <string name="tools_pdf_to_image_desc">Turn PDF pages into JPG or PNG images</string>
+    <string name="pdf_to_image_format_jpg">JPG</string>
+    <string name="pdf_to_image_format_png">PNG</string>
+    <string name="pdf_to_image_dpi">Resolution: %1$d DPI</string>
+    <string name="pdf_to_image_quality">JPEG quality: %1$d</string>
+    <string name="pdf_working_pdf_to_image">Converting PDF to images…</string>
+    <string name="pdf_to_image_saved">Saved %1$d images (%2$s)</string>
+    <string name="pdf_to_image_result_title">Images saved (%1$d)</string>
+    <string name="pdf_to_image_page">Page %1$d · %2$s</string>
 </resources>

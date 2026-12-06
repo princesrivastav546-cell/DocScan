@@ -18,6 +18,7 @@ import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
+import com.tom_roush.pdfbox.rendering.PDFRenderer
 import com.tom_roush.pdfbox.util.Matrix
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -289,6 +290,63 @@ object PdfTools {
         } catch (e: Exception) {
             -1
         }
+    }
+
+    /**
+     * Render every page of [input] to an image file inside [outDir]
+     * (created if needed). [format] is JPEG or PNG; [dpi] is the render
+     * resolution (72–300, default 150); [jpegQuality] applies to JPEG
+     * only (10–100). Returns the created files in page order, named
+     * `<name>_page01.jpg` etc. On any failure the partial files are
+     * deleted and the exception is rethrown — callers never see a
+     * half-converted folder. Pages render one at a time and every
+     * rendered bitmap is recycled on all paths, so peak memory is one
+     * page. The 2-argument renderImageWithDPI renders RGB onto a white
+     * background (never ARGB), so JPEGs never go black.
+     */
+    fun pdfToImages(
+        context: Context,
+        input: File,
+        outDir: File,
+        format: Bitmap.CompressFormat,
+        dpi: Float = 150f,
+        jpegQuality: Int = 90,
+    ): List<File> {
+        require(format == Bitmap.CompressFormat.JPEG || format == Bitmap.CompressFormat.PNG) {
+            "Format must be JPEG or PNG"
+        }
+        require(dpi in 72f..300f) { "DPI must be 72–300" }
+        ensurePdfBox(context)
+        outDir.mkdirs()
+        val base = input.nameWithoutExtension
+        val ext = if (format == Bitmap.CompressFormat.PNG) "png" else "jpg"
+        val created = mutableListOf<File>()
+        try {
+            PDDocument.load(input).use { doc ->
+                val renderer = PDFRenderer(doc)
+                for (i in 0 until doc.numberOfPages) {
+                    val bitmap = renderer.renderImageWithDPI(i, dpi)
+                    try {
+                        val out = File(outDir, "%s_page%02d.%s".format(base, i + 1, ext))
+                        FileOutputStream(out).use { fos ->
+                            bitmap.compress(
+                                format,
+                                if (format == Bitmap.CompressFormat.PNG) 100
+                                else jpegQuality.coerceIn(10, 100),
+                                fos,
+                            )
+                        }
+                        created.add(out)
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            created.forEach { it.delete() }
+            throw e
+        }
+        return created
     }
 
     /**
