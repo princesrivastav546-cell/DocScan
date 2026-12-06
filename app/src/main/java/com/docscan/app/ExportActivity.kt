@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
@@ -277,6 +278,10 @@ class ExportActivity : AppCompatActivity() {
             findViewById<MaterialButton>(R.id.btn_export_downloads).visibility = View.VISIBLE
             findViewById<MaterialButton>(R.id.btn_export_open).visibility =
                 if (outputs.size == 1) View.VISIBLE else View.GONE
+            // Reveal the result line: it sits at the bottom of the scroll
+            // content and could otherwise sit half-clipped below the fold.
+            val scrollView = findViewById<ScrollView>(R.id.scroll_export)
+            scrollView.post { scrollView.fullScroll(View.FOCUS_DOWN) }
             if (failures.isNotEmpty()) {
                 AlertDialog.Builder(this@ExportActivity)
                     .setTitle(R.string.export_title)

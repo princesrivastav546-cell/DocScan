@@ -456,6 +456,9 @@ class CropActivity : AppCompatActivity() {
         setBusy(true, progress)
         val docId = intent.getStringExtra(EXTRA_DOC_ID)
         val replaceIndex = intent.getIntExtra(EXTRA_REPLACE_INDEX, -1)
+        // Id of a document created by this save (null when adding to an
+        // existing one): a failed save must not leave it behind empty.
+        var createdDocId: String? = null
         lifecycleScope.launch {
             var cropped: Bitmap? = null
             try {
@@ -465,7 +468,8 @@ class CropActivity : AppCompatActivity() {
                 cropped = fresh
                 val doc = withContext(Dispatchers.IO) {
                     val existing = docId?.let { DocumentStore.loadDocument(this@CropActivity, it) }
-                    val target = existing ?: DocumentStore.createDocument(this@CropActivity)
+                    val target = existing
+                        ?: DocumentStore.createDocument(this@CropActivity).also { createdDocId = it.id }
                     if (replaceIndex >= 0) {
                         require(replaceIndex < target.pages.size) {
                             getString(R.string.error_replace_index)
@@ -479,6 +483,17 @@ class CropActivity : AppCompatActivity() {
                 setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_RESULT_DOC_ID, doc.id))
                 finish()
             } catch (e: Exception) {
+                // A failed first-page save must not leave an empty document
+                // behind: it would show as a "0 pages" row with no
+                // thumbnail. Only a document created by this save, still
+                // with no pages, is removed — an existing document is
+                // never touched.
+                createdDocId?.let { id ->
+                    val saved = DocumentStore.loadDocument(this@CropActivity, id)
+                    if (saved != null && saved.pages.isEmpty()) {
+                        DocumentStore.deleteDocument(this@CropActivity, id)
+                    }
+                }
                 setBusy(false, progress)
                 Toast.makeText(
                     this@CropActivity,

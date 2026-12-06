@@ -402,6 +402,15 @@ class DocumentsFragment : Fragment() {
                 lastLoadedVersion = loadVersion
                 currentItems = sortedItems(items)
                 adapter.submitList(currentItems)
+                // A store mutation that landed while this load was reading
+                // (a page saved by the multi-page scan loop between
+                // createDocument and addPage) can leave these items a step
+                // behind — a "0 pages" row for a document that already has
+                // pages. Reload at once instead of leaving the stale list
+                // on screen until the next resume or tab switch.
+                if (DocumentStore.version != loadVersion) {
+                    reload()
+                }
                 if (::skeletonView.isInitialized) skeletonView.visibility = View.GONE
                 // Prune the selection to documents still in the list: a
                 // search, a trash/restore or a delete during selection

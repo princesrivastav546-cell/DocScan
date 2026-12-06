@@ -232,11 +232,12 @@
                 android:layout_gravity="center_vertical"
                 android:layout_weight="1"
                 android:checkable="true"
+                android:contentDescription="@string/autoscan"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:maxWidth="120dp"
                 android:minWidth="0dp"
-                android:text="@string/autoscan"
+                android:text="@string/autoscan_short"
                 android:textSize="12sp" />
 
         </LinearLayout>

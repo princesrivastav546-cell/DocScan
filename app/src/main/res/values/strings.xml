@@ -26,6 +26,7 @@
     <string name="capture">Capture</string>
     <string name="flash">Flash</string>
     <string name="autoscan">Auto-scan</string>
+    <string name="autoscan_short">Auto</string>
 
     <!-- Crop -->
     <string name="crop_title">Adjust corners</string>
@@ -46,6 +47,7 @@
     <string name="empty_pages_title">No pages yet</string>
     <string name="empty_pages_message">Tap “Add page” to scan one.</string>
     <string name="add_page">Add page</string>
+    <string name="add_page_short">Add</string>
     <string name="ocr_text">OCR text</string>
     <string name="done">Done</string>
     <string name="page_number">Page %1$d</string>
@@ -188,6 +190,7 @@
     <string name="pdf_created">PDF saved (%1$s)</string>
     <string name="open">Open</string>
     <string name="save_to_downloads">Save to Downloads</string>
+    <string name="save_to_downloads_short">Save</string>
     <string name="saved_downloads">Saved to Downloads</string>
     <string name="downloads_unsupported">Downloads saving needs Android 10+. Use Share instead.</string>
 
