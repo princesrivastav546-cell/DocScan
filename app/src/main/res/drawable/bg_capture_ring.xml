@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glow ring behind the cream capture disc (redesign 2026-12-06,
+     definitive reference): a thin cream ring, a few dp larger than
+     the disc, so the dark gap between ring and disc reads as a glow. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@android:color/transparent" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/scanner_frame_cream" />
+</shape>

@@ -63,4 +63,11 @@
     <color name="camera_divider">#4A4234</color>
     <color name="camera_text_primary">#F5F0E6</color>
     <color name="camera_text_secondary">#C2B9A6</color>
+    <!-- Scanner redesign (definitive dark-warm reference, 2026-12-06):
+         warm cream for the detection-frame brackets and the capture
+         disc; translucent warm cream for the glassy circular buttons.
+         Fixed values in BOTH palettes — the camera preview is always
+         dark, so the chrome never follows the theme. -->
+    <color name="scanner_frame_cream">#F5F0E6</color>
+    <color name="scanner_circle_bg">#B3EFE6D2</color>
 </resources>

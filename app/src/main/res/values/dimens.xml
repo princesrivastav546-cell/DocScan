@@ -20,6 +20,9 @@
     <!-- Scanner pill radius (redesign 2026-12-06): a 44dp pill is a
          full capsule at 22dp. -->
     <dimen name="scanner_pill_corner_radius">22dp</dimen>
+    <!-- Scanner circle radius (redesign 2026-12-06, definitive
+         reference): a 48dp circular button is a full circle at 24dp. -->
+    <dimen name="scanner_circle_corner_radius">24dp</dimen>
     <!-- Scanner pill sizing (round-10 re-fix): the four top-bar pills
          still overflowed at 360dp after the round-7 tightening — the
          Material3 parent style's 16dp side padding was still in

@@ -1,342 +1,422 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Camera scanner, LANDSCAPE (redesign 2026-12-06, reference image):
-     the same dark-warm bars as the portrait layout, compressed so the
-     preview keeps room on a ~360dp-tall screen: the top bar is one row
-     (Close | level circle | Grid, Flash, Done) and the bottom bar is
-     one controls row (gallery / capture / AUTO switch). Every id
-     matches activity_scanner.xml — ScannerActivity binds the same
-     views in both orientations. -->
+<!-- Camera scanner, LANDSCAPE (redesign 2026-12-06, definitive
+     dark-warm reference): the same floating chrome as the portrait
+     layout, compressed so the preview keeps room on a ~360dp-tall
+     screen. The top row holds everything (back | title | level |
+     Grid / Flash | Done | history) because landscape is wide; the
+     zoom pill and guidance pill share one row under it; the bottom
+     panel holds the loop strip (when pages exist) and the controls
+     (gallery tile / cream capture circle with glow ring / AUTO).
+     Every id matches activity_scanner.xml — ScannerActivity binds
+     the same views in both orientations. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/screen_black">
 
+    <androidx.camera.view.PreviewView
+        android:id="@+id/preview_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <com.akylas.documentscanner.CropView
+        android:id="@+id/crop_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Floating top chrome: no background — the preview shows through. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/spacing_medium"
+        android:paddingEnd="@dimen/spacing_medium"
+        android:paddingTop="@dimen/spacing_small">
 
-        <!-- Top bar, one row: Close left, the level circle centred,
-             Grid / Flash / Done right. Done stays GONE until the first
-             page is captured. The level is small here (48dp) so the
-             bar stays one row tall. -->
-        <!-- Round-10 re-fix: same as portrait — the top row is a
-             HorizontalScrollView (no scrollbar) so the pills can never
-             clip at any font scale; fillViewport keeps the row exactly
-             viewport-wide when the content fits, so the two weight-1
-             spacers still centre the level circle and push the pills
-             right. Pills tightened the same way (12sp, 6dp padding,
-             14dp icons). -->
+        <!-- One row: back | centred title (flexes) | level | Grid /
+             Flash | Done | history. Landscape is wide, so everything
+             fits — Done is GONE until the first page is captured, and
+             the title flexes, so the row can never clip. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/camera_card"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="@dimen/scanner_bar_padding"
-            android:paddingEnd="@dimen/scanner_bar_padding"
-            android:paddingTop="@dimen/spacing_small"
-            android:paddingBottom="@dimen/spacing_small">
+            android:orientation="horizontal">
 
-            <HorizontalScrollView
-                android:id="@+id/pill_scroll"
-                android:layout_width="match_parent"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_back"
+                style="@style/Widget.DocScan.Button.Circle"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:contentDescription="@string/scanner_back_desc"
+                app:icon="@drawable/ic_arrow_back"
+                app:iconSize="@dimen/icon_size_large" />
+
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fillViewport="true"
-                android:overScrollMode="never"
-                android:scrollbars="none">
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/docscan_sans"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/app_name"
+                android:textColor="@color/camera_text_primary"
+                android:textSize="@dimen/text_size_title" />
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+            <com.docscan.app.LevelView
+                android:id="@+id/level_view"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:contentDescription="@string/scanner_level_desc"
+                android:visibility="gone" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_close"
-                        style="@style/Widget.DocScan.Button.ScannerPill"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:minHeight="40dp"
-                        android:paddingStart="@dimen/scanner_pill_padding"
-                        android:paddingEnd="@dimen/scanner_pill_padding"
-                        android:text="@string/close"
-                        android:textSize="@dimen/text_size_scanner_pill" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_grid"
+                style="@style/Widget.DocScan.Button.CircleToggle"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:checkable="true"
+                android:contentDescription="@string/scanner_grid"
+                app:icon="@drawable/ic_grid"
+                app:iconSize="@dimen/icon_size_medium" />
 
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="0dp"
-                        android:layout_weight="1" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_flash"
+                style="@style/Widget.DocScan.Button.CircleToggle"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:checkable="true"
+                android:contentDescription="@string/flash"
+                app:icon="@drawable/ic_flash"
+                app:iconSize="@dimen/icon_size_medium" />
 
-                    <com.docscan.app.LevelView
-                        android:id="@+id/level_view"
-                        android:layout_width="@dimen/touch_target_min"
-                        android:layout_height="@dimen/touch_target_min"
-                        android:contentDescription="@string/scanner_level_desc"
-                        android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_done"
+                style="@style/Widget.DocScan.Button.ScannerPill"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minHeight="40dp"
+                android:paddingStart="@dimen/scanner_pill_padding"
+                android:paddingEnd="@dimen/scanner_pill_padding"
+                android:text="@string/done"
+                android:textColor="?attr/colorOnPrimary"
+                android:textSize="@dimen/text_size_scanner_pill"
+                android:visibility="gone"
+                app:backgroundTint="?attr/colorPrimary"
+                app:iconTint="?attr/colorOnPrimary" />
 
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="0dp"
-                        android:layout_weight="1" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_grid"
-                        style="@style/Widget.DocScan.Button.ScannerPill"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:checkable="true"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:minHeight="40dp"
-                        android:paddingStart="@dimen/scanner_pill_padding"
-                        android:paddingEnd="@dimen/scanner_pill_padding"
-                        android:text="@string/scanner_grid"
-                        android:textSize="@dimen/text_size_scanner_pill"
-                        app:icon="@drawable/ic_grid"
-                        app:iconPadding="@dimen/scanner_pill_icon_padding"
-                        app:iconSize="@dimen/scanner_pill_icon_size" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_flash"
-                        style="@style/Widget.DocScan.Button.ScannerPill"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:layout_marginStart="@dimen/scanner_pill_gap"
-                        android:checkable="true"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:minHeight="40dp"
-                        android:paddingStart="@dimen/scanner_pill_padding"
-                        android:paddingEnd="@dimen/scanner_pill_padding"
-                        android:text="@string/flash"
-                        android:textSize="@dimen/text_size_scanner_pill"
-                        app:icon="@drawable/ic_flash"
-                        app:iconPadding="@dimen/scanner_pill_icon_padding"
-                        app:iconSize="@dimen/scanner_pill_icon_size" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_done"
-                        style="@style/Widget.DocScan.Button.ScannerPill"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:layout_marginStart="@dimen/scanner_pill_gap"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:minHeight="40dp"
-                        android:paddingStart="@dimen/scanner_pill_padding"
-                        android:paddingEnd="@dimen/scanner_pill_padding"
-                        android:text="@string/done"
-                        android:textSize="@dimen/text_size_scanner_pill"
-                        android:visibility="gone" />
-
-                </LinearLayout>
-
-            </HorizontalScrollView>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_history"
+                style="@style/Widget.DocScan.Button.Circle"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:contentDescription="@string/scanner_history_desc"
+                app:icon="@drawable/ic_history"
+                app:iconSize="@dimen/icon_size_large" />
 
         </LinearLayout>
 
-        <!-- Live preview between the bars: CameraX preview + native quad
-             overlay, both FIT_CENTER so the quad tracks the preview.
-             The zoom pill and guidance pill float over the preview top;
-             the page counter + thumbnail strip float over its bottom
-             edge once a page is captured. -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="@color/screen_black">
-
-            <androidx.camera.view.PreviewView
-                android:id="@+id/preview_view"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-            <com.akylas.documentscanner.CropView
-                android:id="@+id/crop_view"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="top"
-                android:orientation="vertical"
-                android:paddingStart="@dimen/spacing_medium"
-                android:paddingEnd="@dimen/spacing_medium"
-                android:paddingTop="@dimen/spacing_small">
-
-                <TextView
-                    android:id="@+id/tv_zoom"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="start"
-                    android:background="@drawable/bg_olive_pill"
-                    android:fontFamily="@font/docscan_sans"
-                    android:paddingStart="@dimen/spacing_small"
-                    android:paddingEnd="@dimen/spacing_small"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:textAppearance="@style/TextAppearance.DocScan.Caption"
-                    android:textColor="?attr/colorOnPrimary"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/tv_hint"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="@dimen/spacing_small"
-                    android:background="@drawable/bg_hint_pill"
-                    android:fontFamily="@font/docscan_sans"
-                    android:gravity="center"
-                    android:padding="@dimen/spacing_small"
-                    android:text="@string/scanner_hint"
-                    android:textAppearance="@style/TextAppearance.DocScan.Body"
-                    android:textColor="@android:color/white" />
-
-            </LinearLayout>
-
-            <!-- Multi-page loop bar (Phase 4): page counter + thumbnail
-                 strip, shown once at least one page is captured. An
-                 overlay on the preview's bottom edge, like the
-                 portrait layout. -->
-            <LinearLayout
-                android:id="@+id/loop_bar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom"
-                android:background="@color/camera_card"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/spacing_large"
-                android:paddingEnd="@dimen/spacing_large"
-                android:paddingTop="@dimen/spacing_small"
-                android:paddingBottom="@dimen/spacing_small"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/tv_page_count"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/docscan_sans"
-                    android:textAppearance="@style/TextAppearance.DocScan.Body"
-                    android:textColor="@color/camera_text_primary" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/page_strip"
-                    android:layout_width="0dp"
-                    android:layout_height="72dp"
-                    android:layout_marginStart="@dimen/spacing_medium"
-                    android:layout_weight="1"
-                    android:clipToPadding="false" />
-
-            </LinearLayout>
-
-        </FrameLayout>
-
-        <!-- Bottom bar: gallery (left), big sage capture circle
-             (centre), AUTO switch (right) — the three columns share
-             the width equally, so Capture stays centred. -->
+        <!-- Zoom + guidance on one row (landscape is short): the zoom
+             pill at the start, the guidance pill flexing beside it.
+             The guidance follows the detection / auto-scan state
+             (ScannerActivity.updateHint). -->
         <LinearLayout
-            android:id="@+id/bottom_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/camera_card"
-            android:orientation="vertical">
+            android:layout_marginTop="@dimen/spacing_small"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <View
+            <TextView
+                android:id="@+id/tv_zoom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_olive_pill"
+                android:fontFamily="@font/docscan_sans"
+                android:paddingStart="@dimen/spacing_small"
+                android:paddingEnd="@dimen/spacing_small"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:textAppearance="@style/TextAppearance.DocScan.Caption"
+                android:textColor="?attr/colorOnPrimary"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_hint"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:layout_weight="1"
+                android:background="@drawable/bg_hint_pill"
+                android:fontFamily="@font/docscan_sans"
+                android:gravity="center"
+                android:maxLines="2"
+                android:padding="@dimen/spacing_small"
+                android:text="@string/scanner_hint"
+                android:textAppearance="@style/TextAppearance.DocScan.Body"
+                android:textColor="@android:color/white" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Floating bottom chrome: one bottom-anchored dark rounded panel
+         holding the loop strip (when pages exist) and the controls. -->
+    <LinearLayout
+        android:id="@+id/bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_scanner_bottom_bar"
+        android:orientation="vertical">
+
+        <!-- Multi-page loop bar (Phase 4): thumbnail strip, shown once
+             at least one page is captured. Shorter here (56dp) so the
+             panel stays compact on a short screen; the page count
+             lives on the gallery tile below. -->
+        <LinearLayout
+            android:id="@+id/loop_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/spacing_large"
+            android:paddingEnd="@dimen/spacing_large"
+            android:paddingTop="@dimen/spacing_small"
+            android:paddingBottom="@dimen/spacing_small"
+            android:visibility="gone">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/page_strip"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/divider_height"
-                android:background="@color/camera_divider" />
+                android:layout_height="56dp"
+                android:clipToPadding="false" />
+
+        </LinearLayout>
+
+        <!-- Bottom controls (definitive reference): gallery tile with
+             page count (left), big cream capture circle with glow ring
+             (centre), AUTO switch (right). -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/spacing_large"
+            android:paddingEnd="@dimen/spacing_large"
+            android:paddingTop="@dimen/spacing_small"
+            android:paddingBottom="@dimen/spacing_medium">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/spacing_large"
-                android:paddingEnd="@dimen/spacing_large"
-                android:paddingTop="@dimen/spacing_small"
-                android:paddingBottom="@dimen/spacing_medium">
+                android:layout_weight="1"
+                android:gravity="start|center_vertical"
+                android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="start|center_vertical"
-                    android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_gallery"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:contentDescription="@string/scanner_gallery"
+                    android:ellipsize="end"
+                    android:insetLeft="0dp"
+                    android:insetRight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="6dp"
+                    android:text="@string/scanner_gallery"
+                    android:textColor="@color/camera_text_primary"
+                    android:textSize="@dimen/text_size_caption"
+                    app:backgroundTint="@color/camera_divider"
+                    app:cornerRadius="@dimen/card_corner_radius"
+                    app:icon="@drawable/ic_image"
+                    app:iconGravity="top"
+                    app:iconPadding="2dp"
+                    app:iconSize="@dimen/icon_size_large"
+                    app:iconTint="@color/camera_text_primary" />
 
-                    <ImageButton
-                        android:id="@+id/btn_gallery"
-                        android:layout_width="@dimen/touch_target_min"
-                        android:layout_height="@dimen/touch_target_min"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/scanner_gallery"
-                        android:padding="@dimen/spacing_medium"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_image" />
+            </LinearLayout>
 
-                </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                <!-- Glow ring (definitive reference): a cream ring
+                     behind the cream capture disc. -->
+                <FrameLayout
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:background="@drawable/bg_capture_ring">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_capture"
                         android:layout_width="@dimen/button_height_large"
                         android:layout_height="@dimen/button_height_large"
+                        android:layout_gravity="center"
                         android:contentDescription="@string/capture"
                         android:minWidth="0dp"
                         android:minHeight="0dp"
-                        app:backgroundTint="@color/primary"
+                        app:backgroundTint="@color/scanner_frame_cream"
                         app:cornerRadius="32dp" />
 
-                </LinearLayout>
+                </FrameLayout>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end|center_vertical"
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="end|center_vertical"
-                    android:orientation="horizontal">
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
 
-                    <LinearLayout
+                    <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
+                        android:fontFamily="@font/docscan_sans"
+                        android:text="@string/scanner_auto_label"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption"
+                        android:textColor="@color/camera_text_primary" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/docscan_sans"
-                            android:text="@string/scanner_auto_label"
-                            android:textAppearance="@style/TextAppearance.DocScan.Caption"
-                            android:textColor="@color/camera_text_secondary" />
-
-                        <com.google.android.material.switchmaterial.SwitchMaterial
-                            style="@style/Widget.DocScan.Switch"
-                            android:id="@+id/switch_autoscan"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:contentDescription="@string/autoscan" />
-
-                    </LinearLayout>
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        style="@style/Widget.DocScan.Switch"
+                        android:id="@+id/switch_autoscan"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:contentDescription="@string/autoscan" />
 
                 </LinearLayout>
 
             </LinearLayout>
 
         </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Intro empty state (approved preview): same as portrait, with
+         a smaller icon/title so it fits a short screen. -->
+    <LinearLayout
+        android:id="@+id/intro_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/card"
+        android:clickable="true"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/spacing_medium"
+            android:paddingEnd="@dimen/spacing_medium"
+            android:paddingTop="@dimen/spacing_small">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_intro_back"
+                style="@style/Widget.DocScan.Button.Circle"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:contentDescription="@string/scanner_back_desc"
+                app:backgroundTint="@color/surface_elevated"
+                app:icon="@drawable/ic_arrow_back"
+                app:iconSize="@dimen/icon_size_large"
+                app:iconTint="?attr/colorOnSurface" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/docscan_sans"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/app_name"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="@dimen/text_size_title" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_intro_history"
+                style="@style/Widget.DocScan.Button.Circle"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:contentDescription="@string/scanner_history_desc"
+                app:backgroundTint="@color/surface_elevated"
+                app:icon="@drawable/ic_history"
+                app:iconSize="@dimen/icon_size_large"
+                app:iconTint="?attr/colorOnSurface" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/spacing_xlarge"
+            android:paddingEnd="@dimen/spacing_xlarge">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_phone_outline"
+                app:tint="?attr/colorPrimary" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_medium"
+                android:gravity="center"
+                android:text="@string/scanner_intro_title"
+                android:textAppearance="@style/TextAppearance.DocScan.ScreenTitle"
+                android:textSize="@dimen/text_size_title" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:gravity="center"
+                android:text="@string/scanner_intro_subtitle"
+                android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_intro_start"
+            style="@style/Widget.DocScan.Button"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height"
+            android:layout_marginStart="@dimen/spacing_xlarge"
+            android:layout_marginEnd="@dimen/spacing_xlarge"
+            android:layout_marginBottom="@dimen/spacing_large"
+            android:text="@string/scanner_intro_start" />
 
     </LinearLayout>
 

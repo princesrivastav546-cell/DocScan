@@ -16,8 +16,6 @@ import android.provider.Settings as SystemSettings
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
-import android.widget.HorizontalScrollView
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -75,6 +73,9 @@ class ScannerActivity : AppCompatActivity() {
          *  a rotation never resets them to the Settings defaults. */
         private const val STATE_AUTO_SCAN = "auto_scan_on"
         private const val STATE_FLASH = "flash_on"
+        /** Rotation state: whether the intro empty state was showing,
+         *  so a rotation on the intro does not start the camera. */
+        private const val STATE_INTRO_VISIBLE = "intro_visible"
 
         fun intent(activity: Activity, docId: String? = null, replaceIndex: Int = -1): Intent =
             Intent(activity, ScannerActivity::class.java).apply {
@@ -88,14 +89,15 @@ class ScannerActivity : AppCompatActivity() {
     private lateinit var hintView: TextView
     private lateinit var captureProgress: View
     private lateinit var loopBar: View
-    private lateinit var pageCountView: TextView
+    private lateinit var galleryButton: MaterialButton
     private lateinit var pageStrip: RecyclerView
     private lateinit var zoomView: TextView
     private lateinit var doneButton: MaterialButton
-    /** Round-10 fix: the horizontally scrollable top pill row (see
-        activity_scanner.xml) — auto-scrolled to Done when it appears,
-        so Done can never be clipped off-screen at any font scale. */
-    private lateinit var pillScrollView: HorizontalScrollView
+    /** Intro empty state (scanner redesign, approved preview): the
+     *  "Use your camera to scan document" overlay. Shown only on a
+     *  fresh launch; the camera starts on "Start scanning". */
+    private lateinit var introOverlay: View
+    private var introVisible = false
     private lateinit var gridButton: MaterialButton
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
@@ -162,7 +164,10 @@ class ScannerActivity : AppCompatActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) startCamera() else showPermissionDeniedDialog()
+        if (granted) {
+            hideIntro()
+            startCamera()
+        } else showPermissionDeniedDialog()
     }
 
     private val cropLauncher = registerForActivityResult(
@@ -363,12 +368,12 @@ class ScannerActivity : AppCompatActivity() {
         hintView = findViewById(R.id.tv_hint)
         captureProgress = findViewById(R.id.capture_progress)
         loopBar = findViewById(R.id.loop_bar)
-        pageCountView = findViewById(R.id.tv_page_count)
+        galleryButton = findViewById(R.id.btn_gallery)
         pageStrip = findViewById(R.id.page_strip)
         zoomView = findViewById(R.id.tv_zoom)
         doneButton = findViewById(R.id.btn_done)
-        pillScrollView = findViewById(R.id.pill_scroll)
         gridButton = findViewById(R.id.btn_grid)
+        introOverlay = findViewById(R.id.intro_overlay)
         levelView = findViewById(R.id.level_view)
         previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
         cropView.scaleType = PreviewView.ScaleType.FIT_CENTER
@@ -377,6 +382,12 @@ class ScannerActivity : AppCompatActivity() {
         // Resolved from the theme token so it stays visible on the
         // always-black camera preview in both themes.
         cropView.colors = listOf(ContextCompat.getColor(this, R.color.success))
+        // Scanner redesign (definitive reference): cream corner
+        // brackets at the detected quad's corners instead of the full
+        // outline. The auto-scan progress fill keeps the sage colour
+        // (it still uses [colors]).
+        cropView.drawCornerBrackets = true
+        cropView.bracketColor = ContextCompat.getColor(this, R.color.scanner_frame_cream)
         analysisExecutor = Executors.newSingleThreadExecutor()
         // The hint follows the live detection state (U-07).
         cropView.onScanStateChanged = { quadFound, progress ->
@@ -386,10 +397,17 @@ class ScannerActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialButton>(R.id.btn_capture).setOnClickListener { takePhoto() }
-        findViewById<ImageButton>(R.id.btn_gallery).setOnClickListener {
+        galleryButton.setOnClickListener {
             importLauncher.launch(arrayOf("image/*"))
         }
-        findViewById<MaterialButton>(R.id.btn_close).setOnClickListener { finish() }
+        // Redesign: the Close pill is a circular back arrow (top-left).
+        findViewById<MaterialButton>(R.id.btn_back).setOnClickListener { finish() }
+        // Redesign: the clock/history circle opens the Documents tab
+        // (recent scans) — a real destination, never a dead button.
+        findViewById<MaterialButton>(R.id.btn_history).setOnClickListener { openDocuments() }
+        findViewById<MaterialButton>(R.id.btn_intro_back).setOnClickListener { finish() }
+        findViewById<MaterialButton>(R.id.btn_intro_history).setOnClickListener { openDocuments() }
+        findViewById<MaterialButton>(R.id.btn_intro_start).setOnClickListener { startFromIntro() }
         // Phase 4 loop: Done ends the scan — back to Review when this
         // scanner was launched from Review, straight into Review on
         // the new document when launched fresh (e.g. from Home). The
@@ -447,6 +465,15 @@ class ScannerActivity : AppCompatActivity() {
             cropView.showGrid = gridOn
             if (loopDocId != null) refreshLoopBar()
         }
+        // Scanner redesign: the intro overlay shows only on a fresh
+        // launch (no loop document, no Add-page target, no
+        // retake/replace) — never mid-loop, never on an Add-page or
+        // retake launch. Its visibility survives a rotation via saved
+        // state, so rotating on the intro does not start the camera
+        // behind it.
+        introVisible = savedInstanceState?.getBoolean(STATE_INTRO_VISIBLE)
+            ?: (loopDocId == null && replaceIndex < 0)
+        introOverlay.visibility = if (introVisible) View.VISIBLE else View.GONE
         // Start in the user's preferred state from Settings; the toggles
         // below still change auto-scan / flash for this session only.
         // Restored across a rotation (redesign 2026-12-06: the scanner
@@ -476,6 +503,17 @@ class ScannerActivity : AppCompatActivity() {
             updateHint()
         }
 
+        // The intro overlay owns the first camera start: nothing starts
+        // (and no permission prompt appears) until "Start scanning".
+        if (!introVisible) {
+            maybeStartCamera()
+        }
+    }
+
+    /** Start the camera now, asking for the permission first when
+     *  needed. Used from onCreate (no intro) and from the intro's
+     *  "Start scanning" tap. */
+    private fun maybeStartCamera() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
         ) {
@@ -483,6 +521,25 @@ class ScannerActivity : AppCompatActivity() {
         } else {
             permissionLauncher.launch(Manifest.permission.CAMERA)
         }
+    }
+
+    /** Intro "Start scanning": hide the overlay, then start the camera
+     *  (permission prompt first when needed). */
+    private fun startFromIntro() {
+        hideIntro()
+        maybeStartCamera()
+    }
+
+    private fun hideIntro() {
+        introVisible = false
+        introOverlay.visibility = View.GONE
+    }
+
+    /** Clock/history button: leave the scanner for the Documents tab
+     *  (recent scans) — a real destination, never a dead button. */
+    private fun openDocuments() {
+        startActivity(MainActivity.intentToDocuments(this))
+        finish()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -494,6 +551,7 @@ class ScannerActivity : AppCompatActivity() {
         outState.putBoolean(STATE_GRID_ON, gridOn)
         outState.putBoolean(STATE_AUTO_SCAN, autoScanOn)
         outState.putBoolean(STATE_FLASH, flashOn)
+        outState.putBoolean(STATE_INTRO_VISIBLE, introVisible)
     }
 
     override fun onResume() {
@@ -506,6 +564,7 @@ class ScannerActivity : AppCompatActivity() {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
                 PackageManager.PERMISSION_GRANTED
             ) {
+                hideIntro()
                 startCamera()
             } else {
                 showPermissionDeniedDialog()
@@ -728,27 +787,26 @@ class ScannerActivity : AppCompatActivity() {
     }
 
     /**
-     * Phase 4 loop bar: page counter ("1 page" / "3 pages") + the
-     * thumbnail strip of the loop document's pages. Called after every
-     * confirmed capture and once at launch when the scanner was opened
-     * on an existing document (Review → Add page → Scan shows its
-     * pages immediately). A null [loopDocId] hides the whole bar and
-     * Done — no pages captured yet. Reads the manifest, never the
-     * in-memory page list, so the strip always matches the store.
+     * Phase 4 loop bar: thumbnail strip of the loop document's pages.
+     * Called after every confirmed capture and once at launch when
+     * the scanner was opened on an existing document (Review → Add
+     * page → Scan shows its pages immediately). A null [loopDocId]
+     * hides the whole bar and Done — no pages captured yet. The page
+     * count lives on the gallery tile ("1 page" / "3 pages",
+     * definitive reference), not in this bar. Reads the manifest,
+     * never the in-memory page list, so the strip always matches the
+     * store.
      */
     private fun refreshLoopBar() {
         val docId = loopDocId
         if (docId == null) {
             loopBar.visibility = View.GONE
             doneButton.visibility = View.GONE
+            galleryButton.setText(R.string.scanner_gallery)
             return
         }
         loopBar.visibility = View.VISIBLE
         doneButton.visibility = View.VISIBLE
-        // Round-10 fix: if the four pills ever overflow at a huge font
-        // scale, the pill row scrolls instead of clipping — reveal Done
-        // so it is always visible. No-op when the pills fit.
-        pillScrollView.post { pillScrollView.fullScroll(HorizontalScrollView.FOCUS_RIGHT) }
         lifecycleScope.launch {
             val files = withContext(Dispatchers.IO) {
                 val doc = DocumentStore.loadDocument(this@ScannerActivity, docId)
@@ -758,7 +816,7 @@ class ScannerActivity : AppCompatActivity() {
             pageFiles.clear()
             pageFiles.addAll(files)
             stripAdapter.notifyDataSetChanged()
-            pageCountView.text = resources.getQuantityString(
+            galleryButton.text = resources.getQuantityString(
                 R.plurals.scanner_pages_count, files.size, files.size,
             )
             if (files.isNotEmpty()) pageStrip.scrollToPosition(files.size - 1)

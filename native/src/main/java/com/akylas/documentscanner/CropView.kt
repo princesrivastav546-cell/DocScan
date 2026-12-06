@@ -11,6 +11,7 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.annotation.UiThread
 import androidx.camera.view.PreviewView
+import kotlin.math.sqrt
 
 class CropView
 @JvmOverloads
@@ -89,6 +90,26 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             invalidate()
         }
 
+    /**
+     * Rounded corner brackets at the detected quad's corners (scanner
+     * redesign 2026-12-06, definitive reference): cream brackets
+     * hugging the document instead of the full quad outline, like the
+     * reference's frame. Default off — the crop screen (CropActivity)
+     * uses CornerEditView, not this view, so it is unaffected either
+     * way. The auto-scan progress fill still uses [colors].
+     */
+    var drawCornerBrackets = false
+    /** Bracket colour (warm cream on the always-dark preview). Set from
+     *  the app theme token by the caller; this default only covers a
+     *  caller that never sets it. */
+    var bracketColor: Int = 0xFFF5F0E6.toInt()
+
+    private val bracketPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+        strokeCap = Paint.Cap.ROUND
+    }
+
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = 0x99FFFFFF.toInt()
@@ -103,6 +124,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         linePaint.strokeJoin = Paint.Join.ROUND
         linePaint.strokeCap = Paint.Cap.ROUND
         gridPaint.strokeWidth = resources.displayMetrics.density
+        bracketPaint.strokeWidth = resources.displayMetrics.density * 3.5f
         setWillNotDraw(false)
     }
 //    val imagePreviewBounds: RectF
@@ -268,11 +290,33 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                         )
                     }
                 }
-                // draw 4 corners and connecting lines
-                canvas.drawQuadSimple(
-                    quad,
-                    linePaint
-                )
+                // Scanner redesign: cream corner brackets hugging the
+                // detected document (definitive reference) instead of
+                // the full outline. The auto-scan progress fill above
+                // is untouched. Each arm is 20% of the shortest quad
+                // edge, capped at 56dp on screen — the canvas is
+                // scaled to the image, so the cap is divided by the
+                // scale to stay 56dp on screen.
+                if (drawCornerBrackets && quad.size == 4) {
+                    bracketPaint.color = bracketColor
+                    val density = resources.displayMetrics.density
+                    val capPx = 56f * density / scale.coerceAtLeast(0.01f)
+                    var minEdge = Float.MAX_VALUE
+                    for (i in quad.indices) {
+                        val a = quad[i]
+                        val b = quad[(i + 1) % 4]
+                        val dx = (b.x - a.x).toFloat()
+                        val dy = (b.y - a.y).toFloat()
+                        minEdge = minOf(minEdge, sqrt(dx * dx + dy * dy))
+                    }
+                    canvas.drawCornerBrackets(quad, bracketPaint, minOf(minEdge * 0.2f, capPx))
+                } else {
+                    // draw 4 corners and connecting lines
+                    canvas.drawQuadSimple(
+                        quad,
+                        linePaint
+                    )
+                }
 
             }
         }

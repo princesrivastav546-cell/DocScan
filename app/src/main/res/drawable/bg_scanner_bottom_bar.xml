@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scanner bottom bar (redesign 2026-12-06, definitive reference):
+     dark panel with rounded TOP corners only — it sits on the screen's
+     bottom edge, so the bottom corners stay square. The loop strip
+     lives inside the same panel when pages exist. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/camera_card" />
+    <corners
+        android:topLeftRadius="@dimen/corner_radius_dialog"
+        android:topRightRadius="@dimen/corner_radius_dialog" />
+</shape>

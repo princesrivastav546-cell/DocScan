@@ -1,5 +1,7 @@
 package com.docscan.app
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
@@ -34,6 +36,21 @@ class MainActivity : AppCompatActivity() {
         private const val TAG_TOOLS = "tab_tools"
         private const val TAG_SETTINGS = "tab_settings"
         private const val KEY_TAB = "current_tab"
+
+        /** Deep-link extra: the tab to show on launch (one of the
+         *  R.id.nav_* ids). The scanner's clock/history button uses it
+         *  to open the Documents tab (recent scans). */
+        const val EXTRA_TAB = "tab"
+
+        /** Intent that opens MainActivity on the Documents tab — the
+         *  scanner history button's destination. singleTop + CLEAR_TOP
+         *  so the existing MainActivity is reused, never duplicated
+         *  (MainActivity is singleTop in the manifest). */
+        fun intentToDocuments(activity: Activity): Intent =
+            Intent(activity, MainActivity::class.java).apply {
+                putExtra(EXTRA_TAB, R.id.nav_documents)
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
     }
 
     private var currentTab = R.id.nav_home
@@ -95,6 +112,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.fab_scan).setOnClickListener {
             startActivity(ScannerActivity.intent(this))
         }
+        // Scanner history button deep-link (redesign 2026-12-06): open
+        // on the Documents tab when launched with EXTRA_TAB.
+        handleTabExtra(intent)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -108,6 +128,26 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleTabExtra(intent)
+    }
+
+    /** Honour [EXTRA_TAB] (scanner history button): show the requested
+     *  tab. In onCreate the fragments are only added by commit(), so
+     *  run pending transactions first — showTab looks the fragment up
+     *  by tag and would miss it otherwise. */
+    private fun handleTabExtra(intent: Intent) {
+        val tab = intent.getIntExtra(EXTRA_TAB, -1)
+        if (tab == R.id.nav_home || tab == R.id.nav_documents ||
+            tab == R.id.nav_tools || tab == R.id.nav_settings
+        ) {
+            supportFragmentManager.executePendingTransactions()
+            showTab(tab)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

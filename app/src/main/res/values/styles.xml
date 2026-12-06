@@ -67,6 +67,37 @@
         <item name="iconTint">@color/scanner_pill_text</item>
     </style>
 
+    <!-- Scanner circular buttons (redesign 2026-12-06, definitive
+         dark-warm reference): 48dp translucent warm-cream glass
+         circles with a white icon — back arrow and clock/history on
+         the live preview. The insets and padding are pinned to 0dp
+         (same lesson as the round-10 pill fix: the Material3 parent's
+         defaults would offset the icon), so the icon stays centred.
+         The intro overlay overrides the fill/icon with surface
+         colours in its own layout, so the same style works on the
+         cream overlay too. -->
+    <style name="Widget.DocScan.Button.Circle" parent="Widget.Material3.Button">
+        <item name="cornerRadius">@dimen/scanner_circle_corner_radius</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingLeft">0dp</item>
+        <item name="android:paddingRight">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">@color/scanner_circle_bg</item>
+        <item name="iconTint">@android:color/white</item>
+    </style>
+
+    <!-- Scanner circular toggles (Grid / Flash): same glass circle,
+         filled with the theme primary + on-primary icon when checked
+         (toggle_circle_bg / toggle_circle_icon state lists). -->
+    <style name="Widget.DocScan.Button.CircleToggle" parent="Widget.DocScan.Button.Circle">
+        <item name="backgroundTint">@color/toggle_circle_bg</item>
+        <item name="iconTint">@color/toggle_circle_icon</item>
+    </style>
+
     <!-- Switch (round-7 fix, app-wide): the Material3 default switch
          resolved its checked track through a baseline Material token the
          app theme never overrides (measured #4F378B purple), so every

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Circular toggle icon (redesign 2026-12-06, definitive reference):
+     the on-primary colour on the primary fill when toggled on, white
+     on the translucent glass when off. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/colorOnPrimary" android:state_checked="true" />
+    <item android:color="@android:color/white" />
+</selector>

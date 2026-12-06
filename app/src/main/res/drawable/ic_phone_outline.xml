@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone outline for the scanner intro empty state (redesign
+     2026-12-06, approved preview). White fill — the intro ImageView
+     tints it with ?attr/colorPrimary. The outline is an even-odd
+     rounded rect (outer minus inner); the small dash sits in the
+     bottom bezel. fillType needs API 24+; minSdk is 24. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M6,2h12c1.1,0 2,0.9 2,2v16c0,1.1 -0.9,2 -2,2H6c-1.1,0 -2,-0.9 -2,-2V4c0,-1.1 0.9,-2 2,-2zM6.5,4.5v15h11v-15h-11z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.5,20.3h3v1h-3z" />
+</vector>

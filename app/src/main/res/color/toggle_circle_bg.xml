@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Circular toggle fill (redesign 2026-12-06, definitive reference):
+     the theme primary when the toggle is on (Grid / Flash), the
+     translucent warm-cream glass when off — same pattern as the
+     scanner pill state lists. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/primary" android:state_checked="true" />
+    <item android:color="@color/scanner_circle_bg" />
+</selector>
