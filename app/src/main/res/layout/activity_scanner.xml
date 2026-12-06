@@ -70,7 +70,7 @@
                 android:padding="@dimen/scanner_circle_icon_padding"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_arrow_back"
-                android:tint="@android:color/white" />
+                app:tint="@android:color/white" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -110,7 +110,7 @@
                             android:padding="@dimen/scanner_circle_icon_padding"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_grid"
-                            android:tint="@color/toggle_circle_icon" />
+                            app:tint="@color/toggle_circle_icon" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -140,7 +140,7 @@
                             android:padding="@dimen/scanner_circle_icon_padding"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_flash"
-                            android:tint="@color/toggle_circle_icon" />
+                            app:tint="@color/toggle_circle_icon" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -175,7 +175,7 @@
                             android:padding="@dimen/scanner_circle_icon_padding"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_check"
-                            android:tint="@android:color/white" />
+                            app:tint="@android:color/white" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -201,7 +201,7 @@
                 android:padding="@dimen/scanner_circle_icon_padding"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_history"
-                android:tint="@android:color/white" />
+                app:tint="@android:color/white" />
 
         </LinearLayout>
 
