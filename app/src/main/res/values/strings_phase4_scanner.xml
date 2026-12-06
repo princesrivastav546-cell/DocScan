@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phase 4 Push 1 — multi-page scan loop, live-preview pinch zoom,
+         gridlines framing aid. Camera screens stay always-black, so every
+         string here is used on the black scanner / crop screens only. -->
+    <string name="scanner_grid">Grid</string>
+    <string name="scanner_confirm_loop">Save &amp; scan next</string>
+    <string name="scanner_zoom_label">%1$.1f×</string>
+    <string name="scanner_thumb_desc">Page %1$d</string>
+    <plurals name="scanner_pages_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+</resources>

@@ -75,6 +75,25 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     var animationDuration = 200L
     var drawFill = true
 
+    /**
+     * Rule-of-thirds gridlines (Phase 4 framing aid). Drawn in plain
+     * view coordinates over the whole preview — independent of the
+     * detection quads and their FIT_CENTER scaling, so toggling the grid
+     * can never disturb quad tracking or the auto-scan progress fill.
+     * White at 60% alpha: readable on the always-black camera preview
+     * in both themes, and over any document.
+     */
+    var showGrid = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = 0x99FFFFFF.toInt()
+    }
+
     init {
         // set cropper style
         progressFillPaint.style = Paint.Style.FILL
@@ -83,6 +102,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         linePaint.strokeWidth = resources.displayMetrics.density * strokeWidth
         linePaint.strokeJoin = Paint.Join.ROUND
         linePaint.strokeCap = Paint.Cap.ROUND
+        gridPaint.strokeWidth = resources.displayMetrics.density
         setWillNotDraw(false)
     }
 //    val imagePreviewBounds: RectF
@@ -201,6 +221,17 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
      */
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        // Gridlines first, in view coordinates: the quads below are
+        // drawn translated + scaled to the FIT_CENTER image bounds, so
+        // the grid must not share that transform.
+        if (showGrid) {
+            val thirdW = width / 3f
+            val thirdH = height / 3f
+            for (i in 1..2) {
+                canvas.drawLine(thirdW * i, 0f, thirdW * i, height.toFloat(), gridPaint)
+                canvas.drawLine(0f, thirdH * i, width.toFloat(), thirdH * i, gridPaint)
+            }
+        }
         val actualQuads = if (animationQuads != null)   animationQuads else  mQuads
         if (actualQuads !== null) {
             val verticalOffset = ((height - imageHeight*scale) / 2)

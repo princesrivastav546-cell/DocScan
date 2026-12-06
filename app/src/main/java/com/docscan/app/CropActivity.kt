@@ -42,6 +42,14 @@ class CropActivity : AppCompatActivity() {
         const val EXTRA_DOC_ID = "doc_id"
         const val EXTRA_REPLACE_INDEX = "replace_index"
         const val EXTRA_RESULT_DOC_ID = "result_doc_id"
+        /**
+         * Phase 4 multi-page loop: when true, confirming this crop saves
+         * the page and returns to the scanner for the next page instead
+         * of finishing the flow. Only the scanner passes true (and only
+         * when it is not a retake/replace); every other caller leaves
+         * the default false and sees the unchanged "Confirm" button.
+         */
+        const val EXTRA_LOOP_MODE = "loop_mode"
         /** The user wants to retake the photo instead of this crop. */
         const val RESULT_RETAKE = 2
 
@@ -50,10 +58,12 @@ class CropActivity : AppCompatActivity() {
             imagePath: String,
             docId: String? = null,
             replaceIndex: Int = -1,
+            loopMode: Boolean = false,
         ): Intent = Intent(activity, CropActivity::class.java).apply {
             putExtra(EXTRA_IMAGE_PATH, imagePath)
             putExtra(EXTRA_DOC_ID, docId)
             putExtra(EXTRA_REPLACE_INDEX, replaceIndex)
+            putExtra(EXTRA_LOOP_MODE, loopMode)
         }
     }
 
@@ -156,6 +166,13 @@ class CropActivity : AppCompatActivity() {
             finish()
         }
         btnConfirm.setOnClickListener { confirm(progress) }
+
+        // Phase 4 loop: confirming returns to the scanner for the next
+        // page, so say so on the button. Every other caller keeps the
+        // plain "Confirm" label (loopMode defaults to false).
+        if (intent.getBooleanExtra(EXTRA_LOOP_MODE, false)) {
+            btnConfirm.text = getString(R.string.scanner_confirm_loop)
+        }
 
         val imagePath = intent.getStringExtra(EXTRA_IMAGE_PATH)
         if (imagePath.isNullOrEmpty()) {

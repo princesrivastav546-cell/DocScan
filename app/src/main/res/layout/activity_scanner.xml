@@ -46,6 +46,15 @@
                 android:layout_weight="1" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_grid"
+                style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:maxLines="1"
+                android:text="@string/scanner_grid" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_flash"
                 style="@style/Widget.DocScan.Button.Outlined.OnDark"
                 android:layout_width="wrap_content"
@@ -54,7 +63,34 @@
                 android:maxLines="1"
                 android:text="@string/flash" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_done"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/done"
+                android:visibility="gone" />
+
         </LinearLayout>
+
+        <!-- Live zoom level (Phase 4): pinch the preview to zoom; shown
+             once the camera is bound. Small pill on the same dark scrim
+             as the hint, so it reads over any preview. -->
+        <TextView
+            android:id="@+id/tv_zoom"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:background="@color/hint_scrim"
+            android:fontFamily="sans-serif"
+            android:paddingStart="@dimen/spacing_small"
+            android:paddingEnd="@dimen/spacing_small"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:textAppearance="@style/TextAppearance.DocScan.Caption"
+            android:textColor="@android:color/white"
+            android:visibility="gone" />
 
         <!-- Live guidance: follows the detection / auto-scan state
              (ScannerActivity.updateHint); centred, wraps to two lines
@@ -75,66 +111,105 @@
 
     </LinearLayout>
 
-    <!-- Bottom controls: gallery import, large centred Capture, auto-scan.
-         The bar sits on a translucent scrim so the row reads over any
-         preview, with extra bottom padding for gesture navigation. The
-         side buttons share the remaining width (max 120dp each, fixed
-         52dp height) and Capture is a wide pill sized by its label —
-         never a fixed square — so "Capture" fits on one line. -->
+    <!-- Bottom area: the multi-page loop bar (page counter + thumbnail
+         strip, Phase 4 — shown once at least one page is captured) above
+         the controls. The bar sits on a translucent scrim so the row
+         reads over any preview, with extra bottom padding for gesture
+         navigation. The side buttons share the remaining width (max
+         120dp each, fixed 52dp height) and Capture is a wide pill sized
+         by its label — never a fixed square — so "Capture" fits on one
+         line. -->
     <LinearLayout
+        android:id="@+id/bottom_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:background="@color/hint_scrim"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/spacing_large"
-        android:paddingEnd="@dimen/spacing_large"
-        android:paddingTop="@dimen/spacing_medium"
-        android:paddingBottom="@dimen/spacing_xlarge">
+        android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_gallery"
-            style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="0dp"
-            android:layout_height="@dimen/button_height"
-            android:layout_gravity="center_vertical"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:maxWidth="120dp"
-            android:minWidth="0dp"
-            android:text="@string/scanner_gallery"
-            android:textSize="12sp" />
+        <LinearLayout
+            android:id="@+id/loop_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_capture"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/capture_button_size"
-            android:layout_gravity="center_vertical"
-            android:layout_marginStart="@dimen/spacing_small"
-            android:layout_marginEnd="@dimen/spacing_small"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:minWidth="104dp"
-            android:text="@string/capture"
-            android:textSize="@dimen/text_size_button_small"
-            app:cornerRadius="@dimen/capture_corner_radius" />
+            <TextView
+                android:id="@+id/tv_page_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_large"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:fontFamily="sans-serif"
+                android:textAppearance="@style/TextAppearance.DocScan.Body"
+                android:textColor="@color/camera_text_primary" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_autoscan"
-            style="@style/Widget.DocScan.Button.Outlined.OnDark"
-            android:layout_width="0dp"
-            android:layout_height="@dimen/button_height"
-            android:layout_gravity="center_vertical"
-            android:layout_weight="1"
-            android:checkable="true"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:maxWidth="120dp"
-            android:minWidth="0dp"
-            android:text="@string/autoscan"
-            android:textSize="12sp" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/page_strip"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:layout_marginBottom="@dimen/spacing_small"
+                android:clipToPadding="false"
+                android:paddingStart="@dimen/spacing_large"
+                android:paddingEnd="@dimen/spacing_large" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/spacing_large"
+            android:paddingEnd="@dimen/spacing_large"
+            android:paddingTop="@dimen/spacing_medium"
+            android:paddingBottom="@dimen/spacing_xlarge">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_gallery"
+                style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/button_height"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="120dp"
+                android:minWidth="0dp"
+                android:text="@string/scanner_gallery"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_capture"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/capture_button_size"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:layout_marginEnd="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minWidth="104dp"
+                android:text="@string/capture"
+                android:textSize="@dimen/text_size_button_small"
+                app:cornerRadius="@dimen/capture_corner_radius" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_autoscan"
+                style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/button_height"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:checkable="true"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="120dp"
+                android:minWidth="0dp"
+                android:text="@string/autoscan"
+                android:textSize="12sp" />
+
+        </LinearLayout>
 
     </LinearLayout>
 
