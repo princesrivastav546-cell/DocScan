@@ -89,6 +89,13 @@
     <!-- Bottom-nav bar height: 80dp is the Material3 labelled-nav height,
          and it guarantees every tab is a 48dp+ touch target. -->
     <dimen name="bottom_nav_height">80dp</dimen>
+    <!-- Home redesign (2026-12-06, definitive reference): the Scan /
+         Import pills are full capsules at 32dp; the floating bottom
+         nav is a 28dp rounded bar; the central Scan circle is 72dp. -->
+    <dimen name="home_pill_corner_radius">32dp</dimen>
+    <dimen name="bottom_nav_corner_radius">28dp</dimen>
+    <dimen name="home_scan_circle_size">72dp</dimen>
+    <dimen name="home_scan_circle_corner_radius">36dp</dimen>
     <dimen name="tool_card_min_height">88dp</dimen>
     <!-- Tool-tile floor (round-8 fix): the Tools dashboard tiles (and
          Home's recent-tools tiles, which reuse item_tool) need room for

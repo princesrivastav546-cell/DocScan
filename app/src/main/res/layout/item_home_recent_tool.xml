@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One recently-used tool card on Home (Home redesign 2026-12-06,
+     definitive reference): icon + title + description + a chevron.
+     Same ids as item_tool (tool_icon / tool_title / tool_desc) so
+     HomeFragment's RecentToolsAdapter binds it unchanged. Shown in a
+     2-column grid inside the Recently-used-tools section card — the
+     tile is match_parent by design, the grid fixes its width. The
+     card fill is surfaceVariant so the tile reads against the
+     section card's surface fill. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.DocScan.ToolTile"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/tool_tile_min_height"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardBackgroundColor="?attr/colorSurfaceVariant">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/spacing_small">
+
+            <ImageView
+                android:id="@+id/tool_icon"
+                android:layout_width="@dimen/icon_size_large"
+                android:layout_height="@dimen/icon_size_large"
+                android:contentDescription="@null"
+                app:tint="@color/primary_light" />
+
+            <TextView
+                android:id="@+id/tool_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:fontFamily="@font/docscan_sans"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="@color/text_primary" />
+
+            <TextView
+                android:id="@+id/tool_desc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="@dimen/icon_size_medium"
+            android:layout_height="@dimen/icon_size_medium"
+            android:layout_gravity="top|end"
+            android:layout_margin="@dimen/spacing_small"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+    </FrameLayout>
+
+</com.google.android.material.card.MaterialCardView>

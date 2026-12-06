@@ -20,11 +20,11 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
-import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,8 +54,6 @@ class HomeFragment : Fragment() {
     private lateinit var favAdapter: FavoritesAdapter
     private lateinit var recentSection: View
     private lateinit var recentAdapter: RecentToolsAdapter
-    /** Warm Home stats row ("N Documents · M Folders", Theme Push 2). */
-    private lateinit var statsView: TextView
     /** Skeleton placeholder rows while the first load runs (Phase 7). */
     private lateinit var skeletonView: View
 
@@ -206,7 +204,6 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         recycler = view.findViewById(R.id.doc_list)
         emptyState = view.findViewById(R.id.empty_state)
-        statsView = view.findViewById(R.id.tv_home_stats)
         skeletonView = view.findViewById(R.id.skeleton_list)
         recycler.layoutManager = LinearLayoutManager(requireContext())
         adapter = DocListAdapter(false,
@@ -228,8 +225,9 @@ class HomeFragment : Fragment() {
             adapter = favAdapter
         }
 
-        // Recently used tools (Phase 3): horizontal row of ToolTiles,
-        // most recent first. Hidden when empty.
+        // Recently used tools (Phase 3): a 2-column grid inside the
+        // section card (Home redesign 2026-12-06, definitive
+        // reference), most recent first. Hidden when empty.
         recentSection = view.findViewById(R.id.recent_tools_section)
         recentAdapter = RecentToolsAdapter { entry ->
             // Re-record on launch so the most-recently-used order stays
@@ -238,8 +236,7 @@ class HomeFragment : Fragment() {
             entry.launch()
         }
         view.findViewById<RecyclerView>(R.id.recent_tools_list).apply {
-            layoutManager =
-                LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+            layoutManager = GridLayoutManager(requireContext(), 2)
             adapter = recentAdapter
         }
 
@@ -266,10 +263,13 @@ class HomeFragment : Fragment() {
             },
         )
 
-        view.findViewById<MaterialButton>(R.id.btn_scan).setOnClickListener {
+        // The Scan / Import pills are MaterialCardViews now (Home
+        // redesign 2026-12-06: icon + label + chevron), not
+        // MaterialButtons — same ids, same destinations.
+        view.findViewById<View>(R.id.btn_scan).setOnClickListener {
             startActivity(ScannerActivity.intent(requireActivity()))
         }
-        view.findViewById<MaterialButton>(R.id.btn_import).setOnClickListener {
+        view.findViewById<View>(R.id.btn_import).setOnClickListener {
             importLauncher.launch(arrayOf("image/*"))
         }
         // Header settings shortcut: the toolbar stays hidden on Home, so
@@ -366,16 +366,6 @@ class HomeFragment : Fragment() {
                 val favItems = items.filter { it.doc.favorite }
                 favAdapter.submitList(favItems)
                 favSection.visibility = if (favItems.isEmpty()) View.GONE else View.VISIBLE
-                // Warm Home stats (Theme Push 2): real counts from this
-                // same load — folders are the distinct non-empty folder
-                // names of the live (non-trashed) documents.
-                val folderCount = items.map { it.doc.folder.trim() }
-                    .filter { it.isNotEmpty() }.distinct().size
-                statsView.text = resources.getQuantityString(
-                    R.plurals.home_stats_documents, items.size, items.size,
-                ) + " · " + resources.getQuantityString(
-                    R.plurals.home_stats_folders, folderCount, folderCount,
-                )
                 if (items.isEmpty()) {
                     EmptyState.show(
                         emptyState,
@@ -569,9 +559,9 @@ class HomeFragment : Fragment() {
     }
 
     /**
-     * Recently-used-tools row: one ToolTile per tool, reusing item_tool.
-     * The tile is match_parent by design, so each tile is fixed to
-     * [R.dimen.recent_tool_card_width] here.
+     * Recently-used-tools grid: one Home card (item_home_recent_tool,
+     * chevron included) per tool, in a 2-column grid. The tile is
+     * match_parent by design, so the grid fixes its width.
      */
     private class RecentToolsAdapter(
         private val onClick: (RecentToolEntry) -> Unit,
@@ -584,10 +574,10 @@ class HomeFragment : Fragment() {
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            // Home-only card (chevron included); the 2-column grid
+            // fixes the width — unlike item_tool's horizontal row.
             val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_tool, parent, false)
-            view.layoutParams.width =
-                parent.resources.getDimensionPixelSize(R.dimen.recent_tool_card_width)
+                .inflate(R.layout.item_home_recent_tool, parent, false)
             return Holder(view)
         }
 

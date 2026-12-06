@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Floating bottom-nav bar (Home redesign 2026-12-06, definitive
+     reference): a rounded bar floating over the activity background.
+     Solid @color/card is the same token the theme maps colorSurface
+     to, so the bar matches the cards in both palettes. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/card" />
+    <corners android:radius="@dimen/bottom_nav_corner_radius" />
+</shape>

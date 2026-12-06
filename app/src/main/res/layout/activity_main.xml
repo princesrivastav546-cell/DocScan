@@ -31,10 +31,15 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- Bottom nav + central Scan FAB. The FAB is 64dp, olive (primary),
-         raised 20dp above the bar's top edge; it draws over the fragment
-         container above, so the wrapper and the root both allow children
-         to draw outside their bounds. -->
+    <!-- Bottom nav + central Scan circle. The nav bar is a floating
+         rounded bar (Home redesign 2026-12-06, definitive reference);
+         the Scan circle is 72dp, sage (primary), raised 24dp above
+         the bar's top edge, with a camera icon and a "Scan" label.
+         It draws over the fragment container above, so the wrapper
+         and the root both allow children to draw outside their
+         bounds; the tab lists keep their 16dp bottom padding
+         (round-3 fix), so the last row only ever loses its
+         bottom-centre edge under the circle. -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -42,17 +47,44 @@
 
         <include layout="@layout/bottom_nav" />
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/fab_scan"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/home_scan_circle_size"
+            android:layout_height="@dimen/home_scan_circle_size"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="-20dp"
+            android:layout_marginTop="-24dp"
+            android:clickable="true"
+            android:focusable="true"
             android:contentDescription="@string/scan_document"
-            app:backgroundTint="?attr/colorPrimary"
-            app:fabCustomSize="64dp"
-            app:srcCompat="@drawable/ic_camera"
-            app:tint="?attr/colorOnPrimary" />
+            android:foreground="?attr/selectableItemBackground"
+            app:cardBackgroundColor="?attr/colorPrimary"
+            app:cardCornerRadius="@dimen/home_scan_circle_corner_radius"
+            app:cardElevation="@dimen/elevation_large">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="@dimen/scanner_circle_icon_size"
+                    android:layout_height="@dimen/scanner_circle_icon_size"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_camera"
+                    app:tint="?attr/colorOnPrimary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/docscan_sans"
+                    android:text="@string/home_scan_label"
+                    android:textColor="?attr/colorOnPrimary"
+                    android:textSize="@dimen/text_size_caption"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
     </FrameLayout>
 

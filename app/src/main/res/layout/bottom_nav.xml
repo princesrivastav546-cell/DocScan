@@ -4,16 +4,22 @@
      (labelVisibilityMode=labeled — the AUTO default would hide the
      labels of unselected tabs) and the bar is a fixed 80dp, so every
      tab is a 48dp+ touch target. The middle slot is a spacer for the
-     raised Scan FAB (activity_main.xml) — its icon sits behind the FAB
-     and its (empty) label area is tappable to scan. The bar is the last
-     child of activity_main's vertical LinearLayout, so tab content
-     can never slide under it; every tab list also carries 16dp
-     bottom padding (round-3 fix). -->
+     raised Scan circle (activity_main.xml) — its icon sits behind the
+     circle and its (empty) label area is tappable to scan. Home
+     redesign (2026-12-06, definitive reference): the bar FLOATS —
+     16dp side margins, 12dp bottom margin, rounded 28dp background —
+     instead of spanning the full width. The bar is the last child of
+     activity_main's vertical LinearLayout, so tab content can never
+     slide under it; every tab list also carries 16dp bottom padding
+     (round-3 fix). -->
 <com.google.android.material.bottomnavigation.BottomNavigationView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bottom_nav"
     android:layout_width="match_parent"
     android:layout_height="@dimen/bottom_nav_height"
-    android:background="?attr/colorSurface"
+    android:layout_marginStart="@dimen/spacing_large"
+    android:layout_marginEnd="@dimen/spacing_large"
+    android:layout_marginBottom="@dimen/spacing_medium"
+    android:background="@drawable/bg_bottom_nav"
     app:labelVisibilityMode="labeled"
     app:menu="@menu/bottom_nav_menu" />

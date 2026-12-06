@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings added by the Home redesign (2026-12-05). Kept in their own
-     file so strings.xml (which has unreviewed edits) is untouched. -->
+     file so strings.xml (which has unreviewed edits) is untouched.
+     2026-12-06 redesign (definitive reference): the old welcome
+     subtitle, scan hint and stats plurals are gone — the header now
+     shows only "Welcome" + the "Create • Edit • Share" tagline. -->
 <resources>
     <string name="home_welcome_title">Welcome</string>
-    <string name="home_welcome_subtitle">Scan, organise and share your documents.</string>
     <string name="home_more_options">More options</string>
 
-    <!-- Brand tagline (Phase 2): shown under the Home welcome subtitle
-         and under the version in the About card in Settings. -->
+    <!-- Brand tagline (Phase 2): shown under the version in the About
+         card in Settings. No longer used on Home since the 2026-12-06
+         redesign — the header now uses home_welcome_tagline. -->
     <string name="brand_tagline">Scan. Organize. Create.</string>
 
     <!-- Home sections (Ultra Premium Phase 3): both sections are hidden
@@ -16,15 +19,9 @@
     <string name="home_favorites_title">Favorites</string>
     <string name="home_recent_tools_title">Recently used tools</string>
 
-    <!-- Warm Home (Theme Push 2): hint under the Scan button, and the
-         stats row under the tagline — real counts, not decoration. -->
-    <string name="home_scan_hint">Tap to scan a document</string>
-    <plurals name="home_stats_documents">
-        <item quantity="one">%1$d Document</item>
-        <item quantity="other">%1$d Documents</item>
-    </plurals>
-    <plurals name="home_stats_folders">
-        <item quantity="one">%1$d Folder</item>
-        <item quantity="other">%1$d Folders</item>
-    </plurals>
+    <!-- Home redesign (2026-12-06, definitive reference): the subtitle
+         under "Welcome", and the label inside the central Scan circle
+         in the floating bottom nav. -->
+    <string name="home_welcome_tagline">Create • Edit • Share</string>
+    <string name="home_scan_label">Scan</string>
 </resources>
