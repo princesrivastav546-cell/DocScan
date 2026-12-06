@@ -72,7 +72,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_medium"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
                     <TextView
@@ -80,7 +80,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption"
                         android:visibility="gone" />
 
@@ -130,7 +130,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:gravity="center"
                             android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
@@ -170,7 +170,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
                     <TextView
@@ -178,7 +178,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption"
                         android:visibility="gone" />
 
@@ -220,7 +220,7 @@
                             android:id="@+id/tv_chevron_format"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="▲"
                             android:textColor="@color/text_secondary"
                             android:textSize="14sp" />
@@ -262,7 +262,7 @@
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:fontFamily="sans-serif"
+                                        android:fontFamily="@font/docscan_serif"
                                         android:text="JPG"
                                         android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
@@ -270,7 +270,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="@dimen/spacing_xs"
-                                        android:fontFamily="sans-serif"
+                                        android:fontFamily="@font/docscan_sans"
                                         android:text="@string/convert_format_jpg_sub"
                                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -299,7 +299,7 @@
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:fontFamily="sans-serif"
+                                        android:fontFamily="@font/docscan_serif"
                                         android:text="PNG"
                                         android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
@@ -307,7 +307,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="@dimen/spacing_xs"
-                                        android:fontFamily="sans-serif"
+                                        android:fontFamily="@font/docscan_sans"
                                         android:text="@string/convert_format_png_sub"
                                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -343,7 +343,7 @@
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:fontFamily="sans-serif"
+                                        android:fontFamily="@font/docscan_serif"
                                         android:text="WEBP"
                                         android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
@@ -351,7 +351,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="@dimen/spacing_xs"
-                                        android:fontFamily="sans-serif"
+                                        android:fontFamily="@font/docscan_sans"
                                         android:text="@string/convert_format_webp_sub"
                                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -380,7 +380,7 @@
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:fontFamily="sans-serif"
+                                        android:fontFamily="@font/docscan_serif"
                                         android:text="PDF"
                                         android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
@@ -388,7 +388,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="@dimen/spacing_xs"
-                                        android:fontFamily="sans-serif"
+                                        android:fontFamily="@font/docscan_sans"
                                         android:text="@string/convert_format_pdf_sub"
                                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -472,7 +472,7 @@
                             android:id="@+id/tv_chevron_resize"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="▲"
                             android:textColor="@color/text_secondary"
                             android:textSize="14sp" />
@@ -613,7 +613,7 @@
                             android:id="@+id/tv_chevron_quality"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="▲"
                             android:textColor="@color/text_secondary"
                             android:textSize="14sp" />
@@ -633,7 +633,7 @@
                             android:id="@+id/tv_quality_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:labelFor="@+id/seek_quality"
                             android:text="@string/quality"
                             android:textAppearance="@style/TextAppearance.DocScan.Body" />
@@ -651,7 +651,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_medium"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="@string/dpi"
                             android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
@@ -672,7 +672,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_medium"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="@string/target_size"
                             android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
@@ -727,7 +727,7 @@
                             android:id="@+id/tv_chevron_watermark"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="▼"
                             android:textColor="@color/text_secondary"
                             android:textSize="14sp" />

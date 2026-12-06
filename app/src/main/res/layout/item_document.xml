@@ -63,14 +63,16 @@
             android:orientation="vertical">
 
             <!-- Name uses the shared SectionTitle appearance (Phase 4
-                 Push 4): TitleMedium + on-surface colour + sans-serif,
-                 identical rendering to before — the hardcoded
-                 fontFamily/textAppearance/textColor trio is gone. -->
+                 Push 4): TitleMedium + on-surface colour — but the name
+                 itself is content, not a heading, so it keeps the
+                 bundled sans (@font/docscan_sans) instead of the
+                 appearance's serif. -->
             <TextView
                 android:id="@+id/doc_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fontFamily="@font/docscan_sans"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 

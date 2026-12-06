@@ -14,7 +14,7 @@
         android:id="@+id/result_status"
         android:layout_width="32dp"
         android:layout_height="wrap_content"
-        android:fontFamily="sans-serif"
+        android:fontFamily="@font/docscan_sans"
         android:gravity="center"
         android:textAppearance="?attr/textAppearanceTitleMedium"
         android:textColor="@color/secondary" />
@@ -31,7 +31,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="middle"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/docscan_sans"
             android:maxLines="1"
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="@color/text_primary" />
@@ -41,7 +41,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_xs"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/docscan_sans"
             android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
     </LinearLayout>

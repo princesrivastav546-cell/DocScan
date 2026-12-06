@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- DocScan Ultra Premium theme (2026-12-05). DayNight: the LIGHT
+    <!-- DocScan warm wellness theme (2026-12-06). DayNight: the LIGHT
          palette lives in values/colors.xml, the DARK palette in
          values-night/colors.xml; the system setting / user preference
          picks which one resolves (see ThemeHelper). The theme is defined
@@ -28,12 +28,13 @@
              attribute is ignored on older platforms, and tools:targetApi
              tells Lint this is intentional. -->
         <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/window_light_bars</item>
-        <!-- Roboto (system sans-serif) everywhere. The app previously set
-             no font at all, so it inherited the device font — on some
-             phones a handwritten decorative face. Forcing sans-serif
-             keeps the premium look on every device. -->
-        <item name="android:fontFamily">sans-serif</item>
-        <item name="fontFamily">sans-serif</item>
+        <!-- Bundled Roboto everywhere (@font/docscan_sans). The app used
+             to set system sans-serif here, so it inherited the device
+             font — on the user's phone a handwritten decorative face,
+             which made the WHOLE app render in cursive. A bundled font
+             resource can never be overridden by the device. -->
+        <item name="android:fontFamily">@font/docscan_sans</item>
+        <item name="fontFamily">@font/docscan_sans</item>
         <!-- App-wide defaults: every plain MaterialButton is filled,
              outlined/text variants are picked per button. -->
         <item name="materialButtonStyle">@style/Widget.DocScan.Button</item>
@@ -47,22 +48,22 @@
     <!-- Accent themes: applied by ThemeHelper (setTheme before
          super.onCreate) so the accent recolours the primary. The
          accent colours are night-qualified resources, so each accent
-         adapts to the light/dark theme. Blue is the default. -->
-    <style name="Theme.DocScan.Accent.Blue" parent="Theme.DocScan">
-        <item name="colorPrimary">@color/accent_blue</item>
-        <item name="colorSecondary">@color/accent_blue</item>
-        <item name="colorOnPrimary">@color/on_accent_blue</item>
+         adapts to the light/dark theme. Olive is the default. -->
+    <style name="Theme.DocScan.Accent.Olive" parent="Theme.DocScan">
+        <item name="colorPrimary">@color/accent_olive</item>
+        <item name="colorSecondary">@color/accent_olive</item>
+        <item name="colorOnPrimary">@color/on_accent_olive</item>
     </style>
 
-    <style name="Theme.DocScan.Accent.Teal" parent="Theme.DocScan">
-        <item name="colorPrimary">@color/accent_teal</item>
-        <item name="colorSecondary">@color/accent_teal</item>
-        <item name="colorOnPrimary">@color/on_accent_teal</item>
+    <style name="Theme.DocScan.Accent.Sage" parent="Theme.DocScan">
+        <item name="colorPrimary">@color/accent_sage</item>
+        <item name="colorSecondary">@color/accent_sage</item>
+        <item name="colorOnPrimary">@color/on_accent_sage</item>
     </style>
 
-    <style name="Theme.DocScan.Accent.Green" parent="Theme.DocScan">
-        <item name="colorPrimary">@color/accent_green</item>
-        <item name="colorSecondary">@color/accent_green</item>
-        <item name="colorOnPrimary">@color/on_accent_green</item>
+    <style name="Theme.DocScan.Accent.Terracotta" parent="Theme.DocScan">
+        <item name="colorPrimary">@color/accent_terracotta</item>
+        <item name="colorSecondary">@color/accent_terracotta</item>
+        <item name="colorOnPrimary">@color/on_accent_terracotta</item>
     </style>
 </resources>

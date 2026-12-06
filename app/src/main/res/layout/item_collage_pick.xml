@@ -27,7 +27,7 @@
             android:layout_gravity="top|end"
             android:layout_margin="@dimen/spacing_xs"
             android:background="@color/primary"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/docscan_sans"
             android:gravity="center"
             android:text="✓"
             android:textColor="@android:color/white"
@@ -40,7 +40,7 @@
         android:id="@+id/pick_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="sans-serif"
+        android:fontFamily="@font/docscan_sans"
         android:gravity="center"
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="@color/text_secondary" />

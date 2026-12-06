@@ -2,11 +2,11 @@
 <!-- DocScan launcher icon foreground (adaptive icon, 108x108dp viewport).
      Artwork is kept inside the central 66dp safe zone (radius 33dp around
      54,54) so it survives every launcher mask (circle, squircle, teardrop).
-     Motif: a white document page with a folded corner and blue text lines,
-     framed by white scanner corner marks, with a green scan line.
-     Colours come from the Phase 2 spec palette: primary #2563EB,
-     success #34D399, on_dark_primary #90CAF9. Motif unchanged — only
-     the two fills were recoloured to the new palette. -->
+     Motif: a white document page with a folded corner and olive text lines,
+     framed by white scanner corner marks, with a sage scan line.
+     Colours come from the warm palette (2026-12-06): olive #6B7C5E,
+     sage #8FA07E, light sage #C5D2AF. Motif unchanged — only
+     the three fills were recoloured to the new palette. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -50,25 +50,25 @@
         android:fillColor="#FFFFFF"
         android:pathData="M41,36 Q41,33 44,33 H58 L67,42 V72 Q67,75 64,75 H44 Q41,75 41,72 Z" />
 
-    <!-- Folded corner (light blue). -->
+    <!-- Folded corner (light sage). -->
     <path
-        android:fillColor="#90CAF9"
+        android:fillColor="#C5D2AF"
         android:pathData="M58,33 L67,42 H61 Q58,42 58,39 Z" />
 
-    <!-- Text lines on the page (primary blue). -->
+    <!-- Text lines on the page (olive). -->
     <path
-        android:fillColor="#2563EB"
+        android:fillColor="#6B7C5E"
         android:pathData="M45,48 H59 Q60.5,48 60.5,49.5 Q60.5,51 59,51 H45 Q43.5,51 43.5,49.5 Q43.5,48 45,48 Z" />
     <path
-        android:fillColor="#2563EB"
+        android:fillColor="#6B7C5E"
         android:pathData="M45,54 H63 Q64.5,54 64.5,55.5 Q64.5,57 63,57 H45 Q43.5,57 43.5,55.5 Q43.5,54 45,54 Z" />
     <path
-        android:fillColor="#2563EB"
+        android:fillColor="#6B7C5E"
         android:pathData="M45,60 H57 Q58.5,60 58.5,61.5 Q58.5,63 57,63 H45 Q43.5,63 43.5,61.5 Q43.5,60 45,60 Z" />
 
-    <!-- Green scan line (success). -->
+    <!-- Sage scan line (success). -->
     <path
-        android:fillColor="#34D399"
+        android:fillColor="#8FA07E"
         android:pathData="M45,68 H63 Q64.5,68 64.5,69.5 Q64.5,71 63,71 H45 Q43.5,71 43.5,69.5 Q43.5,68 45,68 Z" />
 
 </vector>

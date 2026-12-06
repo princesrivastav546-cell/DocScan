@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DocScan bundled heading font: Playfair Display (OFL, latin subset)
+     in 400/700 — the warm serif for Welcome, screen titles and section
+     titles. Same bundling reason as docscan_sans.xml: the app must
+     render in its own type, never the phone's system font. -->
+<font-family xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font app:font="@font/playfair_regular" app:fontStyle="normal" app:fontWeight="400" />
+    <font app:font="@font/playfair_bold" app:fontStyle="normal" app:fontWeight="700" />
+</font-family>

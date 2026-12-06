@@ -34,9 +34,9 @@ object ThemeHelper {
         AppCompatDelegate.setDefaultNightMode(mode)
         activity.setTheme(
             when (Settings.accentColor(activity)) {
-                Settings.AccentColor.TEAL -> R.style.Theme_DocScan_Accent_Teal
-                Settings.AccentColor.GREEN -> R.style.Theme_DocScan_Accent_Green
-                else -> R.style.Theme_DocScan_Accent_Blue
+                Settings.AccentColor.SAGE -> R.style.Theme_DocScan_Accent_Sage
+                Settings.AccentColor.TERRACOTTA -> R.style.Theme_DocScan_Accent_Terracotta
+                else -> R.style.Theme_DocScan_Accent_Olive
             }
         )
     }

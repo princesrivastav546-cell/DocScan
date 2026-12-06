@@ -90,7 +90,7 @@
             android:layout_gravity="end"
             android:layout_marginTop="@dimen/spacing_small"
             android:background="@drawable/bg_hint_pill"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/docscan_sans"
             android:paddingStart="@dimen/spacing_small"
             android:paddingEnd="@dimen/spacing_small"
             android:paddingTop="2dp"
@@ -109,7 +109,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/spacing_small"
             android:background="@drawable/bg_hint_pill"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/docscan_sans"
             android:gravity="center"
             android:padding="@dimen/spacing_small"
             android:text="@string/scanner_hint"
@@ -169,7 +169,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/spacing_large"
                 android:layout_marginTop="@dimen/spacing_small"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@font/docscan_sans"
                 android:textAppearance="@style/TextAppearance.DocScan.Body"
                 android:textColor="@color/camera_text_primary" />
 
@@ -268,7 +268,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_medium"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@font/docscan_sans"
                 android:text="@string/scanner_hint_capturing"
                 android:textAppearance="@style/TextAppearance.DocScan.Body"
                 android:textColor="@android:color/white" />

@@ -41,7 +41,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_small"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@font/docscan_sans"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
                 android:textColor="@color/text_primary" />
 

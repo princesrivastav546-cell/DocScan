@@ -59,7 +59,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/pdf_merge_desc"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -68,7 +68,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
                     <LinearLayout
@@ -123,7 +123,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/pdf_split_desc"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -132,7 +132,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
                     <EditText
@@ -140,7 +140,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:hint="@string/pages_per_file"
                         android:inputType="number"
                         android:minHeight="52dp"
@@ -200,7 +200,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/pdf_reorder_desc"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -209,7 +209,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
                     <com.google.android.material.button.MaterialButton
@@ -262,7 +262,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/tools_rotate_pdf_desc"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -271,7 +271,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
                     <com.google.android.material.button.MaterialButton
@@ -323,7 +323,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/pdf_compress_desc"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -332,7 +332,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
                     <TextView
@@ -340,7 +340,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_medium"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:labelFor="@+id/seek_compress_quality"
                         android:text="@string/compress_quality"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
@@ -404,7 +404,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/pdf_watermark_desc"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -413,7 +413,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
                     <EditText
@@ -421,7 +421,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:hint="@string/watermark_hint"
                         android:inputType="text"
                         android:minHeight="52dp"
@@ -480,7 +480,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/tools_pdf_to_image_desc"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
@@ -489,7 +489,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
                     <RadioGroup
@@ -504,7 +504,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="48dp"
                             android:checked="true"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="@string/pdf_to_image_format_jpg"
                             android:textColor="@color/text_primary" />
 
@@ -513,7 +513,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="48dp"
                             android:layout_marginStart="@dimen/spacing_large"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="@string/pdf_to_image_format_png"
                             android:textColor="@color/text_primary" />
 
@@ -524,7 +524,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:labelFor="@+id/seek_pdf_to_image_dpi"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
@@ -540,7 +540,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:labelFor="@+id/seek_pdf_to_image_quality"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 

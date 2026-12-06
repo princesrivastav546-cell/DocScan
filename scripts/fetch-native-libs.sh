@@ -57,6 +57,39 @@ fetch_tessdata() { # fetch_tessdata <lang> <sha256>
 fetch_tessdata eng 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
 fetch_tessdata hin 4c73ffc59d497c186b19d1e90f5d721d678ea6b2e277b719bee4e2af12271825
 
+# --- bundled fonts ------------------------------------------------------------
+# The app bundles its own fonts (Roboto body + Playfair Display headings) so
+# the phone's system font can never replace them — on some phones the system
+# sans is a handwritten face, which made the whole app render in cursive.
+# The .ttf files are binary and cannot go through the text-only push path,
+# so they are fetched here at build time — same pattern as the tessdata
+# above (fetched, never committed; md5-verified). Runs before the marker
+# early-exit below so it also runs when the native libs are already cached.
+# Fontsource 5.3.0, pinned (a floating @latest would silently change bytes).
+FONT_DIR="$ROOT/app/src/main/res/font"
+FONT_URL="https://cdn.jsdelivr.net/fontsource/fonts"
+fetch_font() { # fetch_font <url-path> <dest-name> <md5>
+    local url_path="$1" dest_name="$2" want_md5="$3"
+    local dest="$FONT_DIR/$dest_name"
+    if [[ -f "$dest" ]] && [[ "$(md5sum "$dest" | cut -d' ' -f1)" == "$want_md5" ]]; then
+        echo "font $dest_name already present ($dest)"
+        return 0
+    fi
+    mkdir -p "$FONT_DIR"
+    echo "downloading font $dest_name ..."
+    curl -fL --retry 3 -sS -o "$dest.part" "$FONT_URL/$url_path" \
+        || { echo "cannot download $FONT_URL/$url_path" >&2; return 1; }
+    [[ "$(md5sum "$dest.part" | cut -d' ' -f1)" == "$want_md5" ]] \
+        || { rm -f "$dest.part"; echo "checksum mismatch for $dest_name" >&2; return 1; }
+    mv "$dest.part" "$dest"
+    echo "installed font $dest_name into $dest"
+}
+fetch_font "roboto@5.3.0/latin-400-normal.ttf" roboto_regular.ttf 7dbcfc391ffee15d40ea65d7193141e6
+fetch_font "roboto@5.3.0/latin-500-normal.ttf" roboto_medium.ttf d814e31b41eb695fb9c8531c480da8cc
+fetch_font "roboto@5.3.0/latin-700-normal.ttf" roboto_bold.ttf cd892135ea659a8a8c5c2ecb4e0759dd
+fetch_font "playfair-display@5.3.0/latin-400-normal.ttf" playfair_regular.ttf dac8f03b8418b8cf65d2309847b3835f
+fetch_font "playfair-display@5.3.0/latin-700-normal.ttf" playfair_bold.ttf 6bfd9dfa1f6b2bdb2a205d3ef6678b54
+
 if [[ -f "$MARKER" && "$(cat "$MARKER")" == "$WANT" && -d "$CPP_DIR/opencv/include" && -d "$CPP_DIR/tesseract/include" ]]; then
     echo "native libs $WANT already installed in $CPP_DIR"
     exit 0

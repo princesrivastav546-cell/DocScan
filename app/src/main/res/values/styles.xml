@@ -27,7 +27,7 @@
     </style>
 
     <!-- Outlined buttons on the always-black scanner/crop screens: light
-         blue text and stroke so the contrast passes WCAG 4.5:1.
+         sage text and stroke so the contrast passes WCAG 4.5:1.
          INTENTIONALLY still @color/on_dark_primary — these screens never
          follow the theme or the accent. -->
     <style name="Widget.DocScan.Button.Outlined.OnDark" parent="Widget.DocScan.Button.Outlined">
@@ -82,7 +82,7 @@
         <item name="android:background">@drawable/bg_skeleton</item>
     </style>
 
-    <!-- Bottom navigation: blue when selected, muted grey-blue otherwise.
+    <!-- Bottom navigation: olive when selected, muted warm grey otherwise.
          The selected tab also gets the active-indicator pill behind its
          icon (Material3), tinted with the on-palette nav_active_indicator
          token so the selected state is unmistakable in both themes. -->
@@ -105,24 +105,25 @@
     </style>
 
     <!-- One section-title appearance, used for every in-layout section
-         heading (Home, Tools, Settings, Review). -->
+         heading (Home, Tools, Settings, Review). Serif (Playfair
+         Display) per the warm theme; body text stays bundled sans. -->
     <style name="TextAppearance.DocScan.SectionTitle" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/docscan_serif</item>
     </style>
 
     <style name="TextAppearance.DocScan.ScreenTitle" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/docscan_serif</item>
     </style>
 
     <style name="TextAppearance.DocScan.Body" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/docscan_sans</item>
     </style>
 
     <style name="TextAppearance.DocScan.Caption" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/docscan_sans</item>
     </style>
 </resources>

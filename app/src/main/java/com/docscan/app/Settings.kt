@@ -28,8 +28,9 @@ object Settings {
     /** App theme: follow the system, or force light / dark. */
     enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-    /** Accent colour: a small fixed set — no arbitrary colour picker. */
-    enum class AccentColor { BLUE, TEAL, GREEN }
+    /** Accent colour: a small fixed set — no arbitrary colour picker.
+         Warm accents (2026-12-06): Olive is the default. */
+    enum class AccentColor { OLIVE, SAGE, TERRACOTTA }
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -122,10 +123,12 @@ object Settings {
         prefs(context).edit().putString(KEY_THEME_MODE, mode.name).apply()
     }
 
-    /** Accent colour. Default BLUE (the spec primary in both themes). */
+    /** Accent colour. Default OLIVE (the warm primary in both themes).
+         A stored value from an older build (BLUE/TEAL/GREEN) falls back
+         to OLIVE via the runCatching default. */
     fun accentColor(context: Context): AccentColor = runCatching {
-        AccentColor.valueOf(prefs(context).getString(KEY_ACCENT_COLOR, "BLUE") ?: "BLUE")
-    }.getOrDefault(AccentColor.BLUE)
+        AccentColor.valueOf(prefs(context).getString(KEY_ACCENT_COLOR, "OLIVE") ?: "OLIVE")
+    }.getOrDefault(AccentColor.OLIVE)
 
     fun setAccentColor(context: Context, accent: AccentColor) {
         prefs(context).edit().putString(KEY_ACCENT_COLOR, accent.name).apply()

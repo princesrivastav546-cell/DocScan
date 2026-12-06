@@ -32,7 +32,7 @@
             android:id="@+id/search_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/docscan_sans"
             android:imeOptions="actionSearch"
             android:importantForAutofill="no"
             android:inputType="text"

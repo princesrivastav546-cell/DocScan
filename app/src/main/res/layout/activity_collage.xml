@@ -308,7 +308,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:labelFor="@+id/seek_spacing"
                         android:text="@string/collage_spacing"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
@@ -333,7 +333,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/spacing_small"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:textColor="@color/text_secondary" />
 
                     </LinearLayout>
@@ -343,7 +343,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:labelFor="@+id/seek_border"
                         android:text="@string/collage_border"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
@@ -367,7 +367,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/spacing_small"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:textColor="@color/text_secondary" />
 
                     </LinearLayout>
@@ -376,7 +376,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/collage_border_colour"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
                         android:textColor="@color/text_primary" />
@@ -399,7 +399,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/collage_background"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
                         android:textColor="@color/text_primary" />
@@ -440,6 +440,7 @@
                         android:id="@+id/tv_cell_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="@font/docscan_sans"
                         android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
                     <LinearLayout
@@ -525,7 +526,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_medium"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:labelFor="@+id/seek_zoom"
                         android:text="@string/collage_zoom_crop"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
@@ -549,7 +550,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/spacing_small"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:textColor="@color/text_secondary" />
 
                     </LinearLayout>
@@ -589,7 +590,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:hint="@string/collage_filename"
                         android:inputType="text"
                         android:maxLines="1"
@@ -611,7 +612,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="@dimen/spacing_large"
                             android:checked="true"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:minHeight="48dp"
                             android:text="JPG"
                             android:textColor="@color/text_primary" />
@@ -621,7 +622,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="@dimen/spacing_large"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:minHeight="48dp"
                             android:text="PNG"
                             android:textColor="@color/text_primary" />
@@ -630,7 +631,7 @@
                             android:id="@+id/rb_pdf"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:minHeight="48dp"
                             android:text="PDF"
                             android:textColor="@color/text_primary" />
@@ -642,7 +643,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:labelFor="@+id/seek_quality"
                         android:text="@string/quality"
                         android:textColor="@color/text_secondary" />

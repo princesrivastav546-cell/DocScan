@@ -52,7 +52,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_xs"
-        android:fontFamily="sans-serif"
+        android:fontFamily="@font/docscan_sans"
         android:gravity="center"
         android:maxLines="1"
         android:ellipsize="end"

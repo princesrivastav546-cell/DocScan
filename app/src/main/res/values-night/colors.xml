@@ -1,58 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- DocScan Ultra Premium palette — DARK theme (spec 2026-12-05).
-         Same token names as values/colors.xml (light); only the values
-         differ. The user chose this spec palette over the old dark look
-         (bg #101522, primary #3478F6, teal #20C9B0) on 2026-12-05. -->
-    <color name="primary">#4D8DFF</color>
-    <color name="primary_dark">#0B1020</color>
-    <color name="secondary">#34D399</color>
-    <color name="primary_light">#8FB4F8</color>
+    <!-- DocScan warm wellness palette — DARK theme (2026-12-06, user choice).
+         Deep warm brown background, light sage-olive primary, warm
+         off-white text. Same token names as values/colors.xml (light);
+         only the values differ. -->
+    <color name="primary">#93A582</color>
+    <color name="primary_dark">#241F18</color>
+    <color name="secondary">#8FA07E</color>
+    <color name="primary_light">#A8B89A</color>
 
     <!-- Surfaces and text. -->
-    <color name="background">#0B1020</color>
-    <color name="card">#151E32</color>
-    <color name="card_variant">#1C2942</color>
-    <color name="surface_elevated">#1C2942</color>
-    <color name="text_primary">#F1F5FC</color>
-    <color name="text_secondary">#A2AEC2</color>
+    <color name="background">#241F18</color>
+    <color name="card">#2E2820</color>
+    <color name="card_variant">#3A332A</color>
+    <color name="surface_elevated">#3A332A</color>
+    <color name="text_primary">#F5F0E6</color>
+    <color name="text_secondary">#C2B9A6</color>
 
     <!-- Semantic tokens. -->
-    <color name="border">#293751</color>
-    <color name="divider">#293751</color>
-    <color name="success">#34D399</color>
+    <color name="border">#4A4234</color>
+    <color name="divider">#4A4234</color>
+    <color name="success">#8FA07E</color>
     <!-- Amber state for the scanner level hint (Phase 4): the phone is
          slightly tilted — readable on the always-black camera preview
          in both themes (same value as values/colors.xml). -->
     <color name="warning">#F59E0B</color>
-    <!-- Bottom-nav selected pill: deep navy tint, so the bright primary
-         icon + label read clearly on top of it. -->
-    <color name="nav_active_indicator">#1E3A5F</color>
+    <!-- Bottom-nav selected pill: deep olive tint, so the light
+         primary-coloured icon + label read clearly on top of it. -->
+    <color name="nav_active_indicator">#3D4A35</color>
     <color name="error">#F87171</color>
-    <!-- Dark text on the bright #4D8DFF primary: white text would be
-         ~3.4:1; dark navy is ~5.3:1 (Material 3 dark-theme convention). -->
-    <color name="on_primary">#0B1020</color>
+    <!-- Dark text on the light sage-olive primary: white text would be
+         ~3.4:1; dark warm brown is ~6.2:1 (Material 3 dark-theme
+         convention, same as the old dark palette). -->
+    <color name="on_primary">#241F18</color>
     <color name="scrim">#80000000</color>
 
     <!-- Kept names (referenced by layouts and code). -->
-    <color name="on_dark_primary">#90CAF9</color>
-    <color name="thumb_placeholder">#FF424242</color>
-    <color name="divider_color">#293751</color>
+    <color name="on_dark_primary">#C5D2AF</color>
+    <color name="thumb_placeholder">#4A4234</color>
+    <color name="divider_color">#4A4234</color>
     <color name="favorite_star">#F9A825</color>
     <color name="screen_black">#FF000000</color>
     <color name="hint_scrim">#80000000</color>
 
-    <!-- Accent colours (night values for the tokens in values/colors.xml). -->
-    <color name="accent_blue">#4D8DFF</color>
-    <color name="accent_teal">#2DD4BF</color>
-    <color name="accent_green">#34D399</color>
-    <color name="on_accent_blue">#0B1020</color>
-    <color name="on_accent_teal">#0B1020</color>
-    <color name="on_accent_green">#0B1020</color>
+    <!-- Accent colours (night values for the tokens in values/colors.xml).
+         Warm accents: Olive (default), Sage, Terracotta. -->
+    <color name="accent_olive">#93A582</color>
+    <color name="accent_sage">#A8B89A</color>
+    <color name="accent_terracotta">#D08A5E</color>
+    <color name="on_accent_olive">#241F18</color>
+    <color name="on_accent_sage">#241F18</color>
+    <color name="on_accent_terracotta">#241F18</color>
 
     <!-- Always-dark camera surfaces (same values as values/colors.xml). -->
-    <color name="camera_card">#151E32</color>
-    <color name="camera_divider">#293751</color>
-    <color name="camera_text_primary">#F1F5FC</color>
-    <color name="camera_text_secondary">#A2AEC2</color>
+    <color name="camera_card">#2B251B</color>
+    <color name="camera_divider">#4A4234</color>
+    <color name="camera_text_primary">#F5F0E6</color>
+    <color name="camera_text_secondary">#C2B9A6</color>
 </resources>

@@ -30,7 +30,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_small"
-        android:fontFamily="sans-serif"
+        android:fontFamily="@font/docscan_sans"
         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
     <ScrollView
@@ -65,7 +65,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_medium"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/page_size"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
@@ -79,7 +79,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_medium"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/orientation"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
@@ -94,7 +94,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="48dp"
                             android:checked="true"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="@string/portrait"
                             android:textColor="@color/text_primary" />
 
@@ -103,7 +103,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="48dp"
                             android:layout_marginStart="@dimen/spacing_large"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/docscan_sans"
                             android:text="@string/landscape"
                             android:textColor="@color/text_primary" />
 
@@ -114,7 +114,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_medium"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:labelFor="@+id/et_margin"
                         android:text="@string/margin"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
@@ -123,7 +123,7 @@
                         android:id="@+id/et_margin"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:inputType="number"
                         android:minHeight="52dp"
                         android:padding="@dimen/spacing_medium"
@@ -155,7 +155,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_medium"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/password"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
@@ -163,7 +163,7 @@
                         android:id="@+id/et_password"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:hint="@string/password_hint"
                         android:inputType="textPassword"
                         android:minHeight="52dp"
@@ -175,7 +175,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_medium"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:text="@string/watermark"
                         android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
@@ -183,7 +183,7 @@
                         android:id="@+id/et_watermark"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/docscan_sans"
                         android:hint="@string/watermark_hint"
                         android:inputType="text"
                         android:minHeight="52dp"
@@ -199,7 +199,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_large"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@font/docscan_sans"
                 android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
         </LinearLayout>

@@ -19,3 +19,5 @@ native/src/main/cpp/zxingcpp/
 build/native-libs/
 # DocScan: Tesseract language data is fetched at build time, never committed
 app/src/main/assets/tessdata/
+# DocScan: bundled fonts are fetched at build time, never committed
+app/src/main/res/font/*.ttf
