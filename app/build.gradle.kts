@@ -12,8 +12,8 @@ android {
         applicationId = "com.docscan.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.0.0"
+        versionCode = 10
+        versionName = "2.0.0"
         // Multidex is REQUIRED: the counted method total of the declared
         // dependencies alone is ~90,700 (pdfbox-android ~9k, BouncyCastle
         // bcprov/bcpkix/bcutil ~32k, Material ~10k, kotlin-stdlib ~10k,
