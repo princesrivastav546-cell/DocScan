@@ -52,6 +52,15 @@ class CropActivity : AppCompatActivity() {
         const val EXTRA_LOOP_MODE = "loop_mode"
         /** The user wants to retake the photo instead of this crop. */
         const val RESULT_RETAKE = 2
+        /**
+         * Round-12: the user tapped "Done" on the Adjust-corners
+         * screen — the page is already saved by [confirm], but the
+         * caller must FINISH the document instead of looping for the
+         * next page, so one photo is enough to save. Only ever
+         * returned in loop mode; non-loop callers never see it
+         * (Done is hidden there and behaves like Confirm).
+         */
+        const val RESULT_DONE = 3
 
         fun intent(
             activity: Activity,
@@ -127,6 +136,7 @@ class CropActivity : AppCompatActivity() {
         val btnOriginal = findViewById<MaterialButton>(R.id.btn_enh_original)
         val btnEnhance = findViewById<MaterialButton>(R.id.btn_enh_enhance)
         val btnDocument = findViewById<MaterialButton>(R.id.btn_enh_document)
+        val btnDone = findViewById<MaterialButton>(R.id.btn_done)
 
         val enhanceButtons = listOf(btnOriginal to "", btnEnhance to "enhance", btnDocument to "whitepaper")
         fun markEnhance(selected: MaterialButton) {
@@ -170,9 +180,18 @@ class CropActivity : AppCompatActivity() {
         // Phase 4 loop: confirming returns to the scanner for the next
         // page, so say so on the button. Every other caller keeps the
         // plain "Confirm" label (loopMode defaults to false).
-        if (intent.getBooleanExtra(EXTRA_LOOP_MODE, false)) {
+        val loopMode = intent.getBooleanExtra(EXTRA_LOOP_MODE, false)
+        if (loopMode) {
             btnConfirm.text = getString(R.string.scanner_confirm_loop)
         }
+        // Round-12: "Done" saves this page and FINISHES the document,
+        // so one photo is enough — the loop's only exit used to be the
+        // scanner's Done pill, which the user never reaches from here.
+        // Only meaningful in loop mode: every other caller already
+        // finishes on Confirm, so Done stays hidden there instead of
+        // duplicating it.
+        btnDone.visibility = if (loopMode) View.VISIBLE else View.GONE
+        btnDone.setOnClickListener { confirm(progress, finishAfterSave = true) }
 
         val imagePath = intent.getStringExtra(EXTRA_IMAGE_PATH)
         if (imagePath.isNullOrEmpty()) {
@@ -445,7 +464,7 @@ class CropActivity : AppCompatActivity() {
         }
     }
 
-    private fun confirm(progress: View) {
+    private fun confirm(progress: View, finishAfterSave: Boolean = false) {
         val bmp = bitmap ?: return
         val quad = cornerView.getQuad() ?: return
         if (busy) return
@@ -480,7 +499,12 @@ class CropActivity : AppCompatActivity() {
                     }
                     target
                 }
-                setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_RESULT_DOC_ID, doc.id))
+                // Round-12: Done returns RESULT_DONE so the scanner
+                // finishes the loop instead of staying for the next
+                // page. The page itself is saved by exactly the same
+                // path as Confirm — only the result code differs.
+                val resultCode = if (finishAfterSave) RESULT_DONE else Activity.RESULT_OK
+                setResult(resultCode, Intent().putExtra(EXTRA_RESULT_DOC_ID, doc.id))
                 finish()
             } catch (e: Exception) {
                 // A failed first-page save must not leave an empty document

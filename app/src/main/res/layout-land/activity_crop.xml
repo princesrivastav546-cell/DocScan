@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Crop / confirm, LANDSCAPE (round-12 redesign): same screen as the
+     portrait layout, same ids — the corner editor on the left, the
+     control card in a scrolling column on the right. The card is taller
+     than a landscape screen once Done is added, so it scrolls instead
+     of clipping the bottom buttons. The editor keeps weight 1 and the
+     card a fixed 360dp, so the portrait fit math (312–320dp inner
+     width) holds here too. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/crop_screen_bg"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.DocScan.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
+        android:background="@color/crop_screen_bg"
+        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar"
+        app:navigationIconTint="@color/camera_text_primary"
+        app:subtitleTextColor="@color/on_dark_primary"
+        app:titleTextAppearance="@style/TextAppearance.DocScan.ScreenTitle"
+        app:titleTextColor="@color/camera_text_primary" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_height"
+        android:background="@color/camera_divider" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <!-- Corner editor + live enhancement preview (U-09): the preview image
+             overlays the corner view while a non-Original transform is selected. -->
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <com.docscan.app.CornerEditView
+                android:id="@+id/corner_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <com.docscan.app.ZoomableImageView
+                android:id="@+id/preview_image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/crop_screen_bg"
+                android:contentDescription="@string/crop_preview_desc"
+                android:scaleType="matrix"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_preview_close"
+                style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="@dimen/spacing_medium"
+                android:text="@string/crop_preview_close"
+                android:visibility="gone"
+                app:backgroundTint="@color/camera_card" />
+
+            <TextView
+                android:id="@+id/zoom_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:background="@drawable/bg_hint_pill"
+                android:paddingStart="@dimen/spacing_medium"
+                android:paddingEnd="@dimen/spacing_medium"
+                android:paddingTop="@dimen/spacing_xs"
+                android:paddingBottom="@dimen/spacing_xs"
+                android:text="@string/crop_zoom_hint"
+                android:textColor="@android:color/white"
+                android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+            <ProgressBar
+                android:id="@+id/crop_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+        <!-- Control card in a scrolling column: same content and ids as
+             the portrait card, so CropActivity binds identically. -->
+        <ScrollView
+            android:layout_width="360dp"
+            android:layout_height="match_parent"
+            android:scrollbars="none">
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.DocScan.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_xs"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:layout_marginEnd="@dimen/spacing_medium"
+                android:layout_marginBottom="@dimen/spacing_medium"
+                app:cardBackgroundColor="@color/camera_card"
+                app:cardCornerRadius="@dimen/bottom_sheet_corner_radius">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_medium">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:text="@string/scanner_crop_enhancement"
+                        android:textColor="@color/camera_text_primary"
+                        android:textAppearance="@style/TextAppearance.DocScan.Body" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_enh_original"
+                            style="@style/Widget.DocScan.Button.ScannerPill"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:checkable="true"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:minWidth="0dp"
+                            android:text="@string/enhance_original"
+                            android:textSize="11sp"
+                            app:autoSizeMaxTextSize="11sp"
+                            app:autoSizeMinTextSize="9sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_enh_enhance"
+                            style="@style/Widget.DocScan.Button.ScannerPill"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs"
+                            android:layout_weight="1"
+                            android:checkable="true"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:minWidth="0dp"
+                            android:text="@string/enhance_enhance"
+                            android:textSize="11sp"
+                            app:autoSizeMaxTextSize="11sp"
+                            app:autoSizeMinTextSize="9sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_enh_document"
+                            style="@style/Widget.DocScan.Button.ScannerPill"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs"
+                            android:layout_weight="1"
+                            android:checkable="true"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:minWidth="0dp"
+                            android:text="@string/enhance_document"
+                            android:textSize="11sp"
+                            app:autoSizeMaxTextSize="11sp"
+                            app:autoSizeMinTextSize="9sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/divider_height"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:layout_marginBottom="@dimen/spacing_medium"
+                        android:background="@color/camera_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_retake"
+                            style="@style/Widget.DocScan.Button.CropCream"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="0.8"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/retake"
+                            android:textSize="12sp"
+                            app:autoSizeMaxTextSize="12sp"
+                            app:autoSizeMinTextSize="8sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_rotate"
+                            style="@style/Widget.DocScan.Button.CropCream"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs"
+                            android:layout_weight="0.8"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/rotate"
+                            android:textSize="12sp"
+                            app:autoSizeMaxTextSize="12sp"
+                            app:autoSizeMinTextSize="8sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_confirm"
+                            style="@style/Widget.DocScan.Button.CropSage"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs"
+                            android:layout_weight="1.4"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/confirm"
+                            android:textSize="12sp"
+                            app:autoSizeMaxTextSize="12sp"
+                            app:autoSizeMinTextSize="8sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_reset_corners"
+                            style="@style/Widget.DocScan.Button.CropCream"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/crop_reset_corners"
+                            android:textSize="12sp"
+                            app:autoSizeMaxTextSize="12sp"
+                            app:autoSizeMinTextSize="8sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_zoom"
+                            style="@style/Widget.DocScan.Button.CropCream"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs"
+                            android:layout_weight="1"
+                            android:checkable="true"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/crop_zoom"
+                            android:textSize="12sp"
+                            app:autoSizeMaxTextSize="12sp"
+                            app:autoSizeMinTextSize="8sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
+
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_detect_edges"
+                        style="@style/Widget.DocScan.Button.CropSage"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/crop_detect_edges"
+                        android:textSize="12sp"
+                        app:autoSizeMaxTextSize="12sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="1sp"
+                        app:autoSizeTextType="uniform" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_done"
+                        style="@style/Widget.DocScan.Button.CropSage"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/done"
+                        android:textSize="12sp"
+                        android:visibility="gone"
+                        app:autoSizeMaxTextSize="12sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="1sp"
+                        app:autoSizeTextType="uniform" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+        </ScrollView>
+
+    </LinearLayout>
+
+</LinearLayout>

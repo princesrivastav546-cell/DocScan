@@ -195,6 +195,25 @@ class ScannerActivity : AppCompatActivity() {
             CropActivity.RESULT_RETAKE -> {
                 // User is back at the scanner — let them shoot again.
             }
+            CropActivity.RESULT_DONE -> {
+                // Round-12: "Done" on the Adjust-corners screen — the
+                // page is already saved by CropActivity.confirm(), so
+                // finish the loop exactly like the scanner's own Done
+                // instead of staying for the next page. One photo is
+                // enough to save and finish.
+                val docId = result.data?.getStringExtra(CropActivity.EXTRA_RESULT_DOC_ID)
+                val replaceIndex = intent.getIntExtra(EXTRA_REPLACE_INDEX, -1)
+                if (replaceIndex >= 0 || docId == null) {
+                    // Retake/replace flow, or an unexpected result with
+                    // no document: same as RESULT_OK — hand the result
+                    // back to whoever launched the scanner and finish.
+                    setResult(Activity.RESULT_OK, result.data)
+                    finish()
+                } else {
+                    loopDocId = docId
+                    finishLoop()
+                }
+            }
             else -> {
                 // Cancelled crop — stay on the scanner.
             }

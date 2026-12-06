@@ -1,31 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Crop / confirm (Warm wellness theme): black editor area with
-     the corner editor + live enhancement preview, controls grouped in
-     one card panel below. -->
+<!-- Crop / confirm (round-12 redesign, approved preview 2026-12-06):
+     dark-warm editor (fixed #241F18, never theme-following) with the
+     corner editor + live enhancement preview, controls grouped in one
+     rounded card panel below. Enhancement pills reuse the scanner-pill
+     state lists (sage fill when selected — the old Material3 default
+     checked fill rendered PURPLE); action buttons are stadium pills,
+     cream for secondary actions, sage for primary ones. "Save & scan
+     next" and every other label fit on one line at a large system font
+     (12sp + auto-size + a wider Confirm column); "Done" saves this
+     page and finishes the document, so one photo is enough. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_black"
+    android:background="@color/crop_screen_bg"
     android:orientation="vertical">
 
     <!-- Round-4 fix #2: wrap_content (min. one action-bar height) so the
          title + subtitle always fit — at a large system font the fixed
-         56dp height clipped the subtitle's top half. -->
+         56dp height clipped the subtitle's top half. Round-12: warm
+         dark background + cream serif title + sage subtitle, like the
+         approved preview (the old black bar + white title belonged to
+         the pre-redesign screen). -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         style="@style/Widget.DocScan.Toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="?attr/actionBarSize"
-        android:background="@color/screen_black"
+        android:background="@color/crop_screen_bg"
         android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar"
-        app:navigationIconTint="@android:color/white"
-        app:subtitleTextColor="@color/camera_text_secondary"
-        app:titleTextColor="@android:color/white" />
+        app:navigationIconTint="@color/camera_text_primary"
+        app:subtitleTextColor="@color/on_dark_primary"
+        app:titleTextAppearance="@style/TextAppearance.DocScan.ScreenTitle"
+        app:titleTextColor="@color/camera_text_primary" />
 
-    <!-- Restyle (Phase 4 Push 2): a defined edge under the toolbar, so
-         the black editor area reads as a separate panel. -->
+    <!-- A defined edge under the toolbar, so the editor area reads as a
+         separate panel (Phase 4 Push 2). -->
     <View
         android:layout_width="match_parent"
         android:layout_height="@dimen/divider_height"
@@ -47,7 +58,7 @@
             android:id="@+id/preview_image"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/screen_black"
+            android:background="@color/crop_screen_bg"
             android:contentDescription="@string/crop_preview_desc"
             android:scaleType="matrix"
             android:visibility="gone" />
@@ -99,8 +110,7 @@
 
     <!-- All controls in one card panel: enhancement filters, the
          confirm / retake / rotate actions, and the corner tools.
-         Always-dark card: Widget.DocScan.Card would flip to white in
-         the light theme, which is wrong on this black screen. -->
+         Always-dark card (camera_card) on the darker warm screen. -->
     <com.google.android.material.card.MaterialCardView
         style="@style/Widget.DocScan.Card"
         android:layout_width="match_parent"
@@ -109,20 +119,22 @@
         android:layout_marginTop="@dimen/spacing_small"
         android:layout_marginEnd="@dimen/spacing_medium"
         android:layout_marginBottom="@dimen/spacing_medium"
-        app:cardBackgroundColor="@color/camera_card">
+        app:cardBackgroundColor="@color/camera_card"
+        app:cardCornerRadius="@dimen/bottom_sheet_corner_radius">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/spacing_small">
+            android:padding="@dimen/spacing_medium">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
                 android:text="@string/scanner_crop_enhancement"
-                android:textColor="@color/camera_text_secondary"
-                android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+                android:textColor="@color/camera_text_primary"
+                android:textAppearance="@style/TextAppearance.DocScan.Body" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -130,16 +142,20 @@
                 android:layout_marginTop="@dimen/spacing_small"
                 android:orientation="horizontal">
 
-                <!-- Feedback fix #5b: all three labels stay on one line.
-                     Each button is ~1/3 of a ~320dp row, and MaterialButton
-                     adds its own horizontal padding, so "Enhance" wrapped
-                     and "Document" truncated at the default 14sp. 12sp +
-                     auto-size down to 10sp + single-line + ellipsize +
-                     zero minWidth and tight padding keep every label whole
-                     even at a larger system font scale. -->
+                <!-- Round-12: these reuse the scanner-pill style, whose
+                     backgroundTint / textColor are state lists keyed on
+                     state_checked (sage fill when selected, dark fill
+                     otherwise). The old Outlined.OnDark style had no
+                     checked fill, so Material3 fell back to its
+                     baseline secondary-container PURPLE for the
+                     selected pill. 11sp + auto-size down to 9sp keeps
+                     "Document" whole at a large system font (measured:
+                     the old 12sp truncated to "Docume..." at 360dp with
+                     a 1.5x font scale); 4dp gaps give each pill ~101dp
+                     of a 312dp row. -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_enh_original"
-                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    style="@style/Widget.DocScan.Button.ScannerPill"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -147,52 +163,46 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:minWidth="0dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
                     android:text="@string/enhance_original"
-                    android:textSize="12sp"
-                    app:autoSizeMaxTextSize="12sp"
-                    app:autoSizeMinTextSize="10sp"
+                    android:textSize="11sp"
+                    app:autoSizeMaxTextSize="11sp"
+                    app:autoSizeMinTextSize="9sp"
                     app:autoSizeStepGranularity="1sp"
                     app:autoSizeTextType="uniform" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_enh_enhance"
-                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    style="@style/Widget.DocScan.Button.ScannerPill"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_marginStart="@dimen/spacing_xs"
                     android:layout_weight="1"
                     android:checkable="true"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:minWidth="0dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
                     android:text="@string/enhance_enhance"
-                    android:textSize="12sp"
-                    app:autoSizeMaxTextSize="12sp"
-                    app:autoSizeMinTextSize="10sp"
+                    android:textSize="11sp"
+                    app:autoSizeMaxTextSize="11sp"
+                    app:autoSizeMinTextSize="9sp"
                     app:autoSizeStepGranularity="1sp"
                     app:autoSizeTextType="uniform" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_enh_document"
-                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    style="@style/Widget.DocScan.Button.ScannerPill"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_marginStart="@dimen/spacing_xs"
                     android:layout_weight="1"
                     android:checkable="true"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:minWidth="0dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
                     android:text="@string/enhance_document"
-                    android:textSize="12sp"
-                    app:autoSizeMaxTextSize="12sp"
-                    app:autoSizeMinTextSize="10sp"
+                    android:textSize="11sp"
+                    app:autoSizeMaxTextSize="11sp"
+                    app:autoSizeMinTextSize="9sp"
                     app:autoSizeStepGranularity="1sp"
                     app:autoSizeTextType="uniform" />
 
@@ -210,30 +220,57 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
+                <!-- Round-12: Confirm gets the wide column (weight 1.4
+                     of 3.0) so "Save & scan next" fits on ONE line at a
+                     large system font — at 360dp with a 1.5x font scale
+                     it auto-sizes to 11sp in a ~138dp column; the old
+                     equal thirds wrapped it to 3 lines at 14sp. -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_retake"
-                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    style="@style/Widget.DocScan.Button.CropCream"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/retake" />
+                    android:layout_weight="0.8"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/retake"
+                    android:textSize="12sp"
+                    app:autoSizeMaxTextSize="12sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_rotate"
-                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    style="@style/Widget.DocScan.Button.CropCream"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_small"
-                    android:layout_weight="1"
-                    android:text="@string/rotate" />
+                    android:layout_marginStart="@dimen/spacing_xs"
+                    android:layout_weight="0.8"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/rotate"
+                    android:textSize="12sp"
+                    app:autoSizeMaxTextSize="12sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_confirm"
+                    style="@style/Widget.DocScan.Button.CropSage"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_small"
-                    android:layout_weight="1"
-                    android:text="@string/confirm" />
+                    android:layout_marginStart="@dimen/spacing_xs"
+                    android:layout_weight="1.4"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/confirm"
+                    android:textSize="12sp"
+                    app:autoSizeMaxTextSize="12sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
 
             </LinearLayout>
 
@@ -246,21 +283,35 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_reset_corners"
-                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    style="@style/Widget.DocScan.Button.CropCream"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/crop_reset_corners" />
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/crop_reset_corners"
+                    android:textSize="12sp"
+                    app:autoSizeMaxTextSize="12sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_zoom"
-                    style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                    style="@style/Widget.DocScan.Button.CropCream"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_marginStart="@dimen/spacing_xs"
                     android:layout_weight="1"
                     android:checkable="true"
-                    android:text="@string/crop_zoom" />
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/crop_zoom"
+                    android:textSize="12sp"
+                    app:autoSizeMaxTextSize="12sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
 
             </LinearLayout>
 
@@ -269,13 +320,40 @@
                  taps here to run it. Full width so the label never wraps. -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_detect_edges"
-                style="@style/Widget.DocScan.Button.Outlined.OnDark"
+                style="@style/Widget.DocScan.Button.CropSage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_small"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/crop_detect_edges" />
+                android:text="@string/crop_detect_edges"
+                android:textSize="12sp"
+                app:autoSizeMaxTextSize="12sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="1sp"
+                app:autoSizeTextType="uniform" />
+
+            <!-- Round-12: "Done" saves this page and FINISHES the
+                 document, so one photo is enough — the loop's only exit
+                 used to be the scanner's Done pill. Full width, same
+                 sage style as Detect edges. Hidden outside loop mode
+                 (CropActivity sets visibility): every other caller
+                 already finishes on Confirm. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_done"
+                style="@style/Widget.DocScan.Button.CropSage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/done"
+                android:textSize="12sp"
+                android:visibility="gone"
+                app:autoSizeMaxTextSize="12sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="1sp"
+                app:autoSizeTextType="uniform" />
 
         </LinearLayout>
 

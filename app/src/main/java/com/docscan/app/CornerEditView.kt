@@ -168,13 +168,19 @@ class CornerEditView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        // Round-12 (Adjust-corners redesign, approved preview): solid
+        // sage handles like the new scanner UI — the old white fill
+        // read as plain white dots. The white ring keeps them visible
+        // on a white document; the sage fill reads on dark images.
+        color = context.getColor(R.color.primary)
         style = Paint.Style.FILL
         setShadowLayer(6f, 0f, 0f, Color.BLACK)
     }
     private val handleRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        // Ring around the corner handles (was hardcoded old-blue #1565C0).
-        color = context.getColor(R.color.primary)
+        // Ring around the corner handles (was hardcoded old-blue #1565C0,
+        // then the theme primary) — now white, for contrast against the
+        // sage fill on dark images.
+        color = Color.WHITE
         style = Paint.Style.STROKE
         strokeWidth = 3f * resources.displayMetrics.density
     }

@@ -102,6 +102,43 @@
         <item name="iconTint">@color/toggle_circle_icon</item>
     </style>
 
+    <!-- Adjust-corners buttons (round-12 redesign, approved preview):
+         stadium pills (22dp radius, like the scanner pills) on the
+         always-dark crop screen. Cream = secondary actions
+         (Retake / Rotate / Reset corners / Zoom): fixed cream fill
+         with fixed dark-warm text, so they never follow the theme
+         or the accent. Padding and insets are pinned in the style —
+         the round-10 lesson: the Material3 parent's 16dp side
+         padding governs otherwise and the layout's padding never
+         takes effect. -->
+    <style name="Widget.DocScan.Button.CropCream" parent="Widget.Material3.Button">
+        <item name="cornerRadius">@dimen/scanner_pill_corner_radius</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">2dp</item>
+        <item name="android:paddingRight">2dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="backgroundTint">@color/scanner_frame_cream</item>
+        <item name="android:textColor">@color/camera_card</item>
+    </style>
+
+    <!-- Adjust-corners primary actions (round-12): Save & scan next,
+         Detect edges, Done — sage fill with on-primary text, the same
+         pair the plain filled button already renders, but with the
+         stadium radius and pinned padding of the cream style. -->
+    <style name="Widget.DocScan.Button.CropSage" parent="Widget.Material3.Button">
+        <item name="cornerRadius">@dimen/scanner_pill_corner_radius</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">2dp</item>
+        <item name="android:paddingRight">2dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+    </style>
+
     <!-- Switch (round-7 fix, app-wide): the Material3 default switch
          resolved its checked track through a baseline Material token the
          app theme never overrides (measured #4F378B purple), so every

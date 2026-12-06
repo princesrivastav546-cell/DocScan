@@ -64,4 +64,7 @@
          the old near-white sage rendered flat grey over black. -->
     <color name="scanner_frame_cream">#F5F0E6</color>
     <color name="scanner_circle_bg">#B3D1A97E</color>
+    <!-- Adjust-corners screen background (round-12 redesign): same fixed
+         value as values/colors.xml — this screen is always dark. -->
+    <color name="crop_screen_bg">#241F18</color>
 </resources>
