@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One page row in the PDF Rotate &amp; reorder list (PdfToolsActivity):
-     page label + rotation + up / down / rotate. Restyled to the dark
-     professional palette; ids and behaviour unchanged. -->
+     page thumbnail + page number + rotation + up / down / rotate.
+     Shared by the Rotate &amp; reorder list and the standalone Rotate
+     list (same ReorderAdapter, rotateOnly flag). The 56dp thumbnail is
+     the width the 360dp row can afford: with the three 48dp buttons
+     the "Page N" label cannot fit beside any wider thumb at 1.5x font
+     scale, so the label is just the number (TalkBack still hears
+     "Page N" via contentDescription) and the thumb does the
+     identifying. Restyled to the dark professional palette; ids and
+     behaviour unchanged. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -11,6 +18,21 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:padding="@dimen/spacing_medium">
+
+    <!-- Quick preview: the page itself, rendered by PdfRenderer
+         (see ReorderAdapter). 56x76dp is a readable page at 360dp and
+         fits the row height; the rounded card-variant background is
+         the placeholder while the thumb loads. Decorative for
+         TalkBack — the label next to it announces the page. -->
+    <ImageView
+        android:id="@+id/page_thumb"
+        android:layout_width="56dp"
+        android:layout_height="76dp"
+        android:layout_marginEnd="@dimen/spacing_xs"
+        android:background="@drawable/bg_thumb_rounded_card_variant"
+        android:clipToOutline="true"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop" />
 
     <TextView
         android:id="@+id/page_label"

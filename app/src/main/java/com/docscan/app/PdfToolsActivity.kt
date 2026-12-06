@@ -137,7 +137,11 @@ class PdfToolsActivity : AppCompatActivity() {
                 getString(R.string.picked_pdf, file.name, pages)
             // One adapter for the life of this pick: moves/rotations notify
             // in place (U-29) instead of rebuilding the adapter per tap.
-            reorderAdapter = ReorderAdapter(reorderPages, { busy })
+            // A re-pick recycles the old adapter's thumbnails first.
+            reorderAdapter?.recycleCache()
+            reorderAdapter = ReorderAdapter(
+                reorderPages, { busy }, loadThumb = pageThumbLoader(file),
+            )
             findViewById<RecyclerView>(R.id.reorder_list).adapter = reorderAdapter
         }
     }
@@ -179,7 +183,12 @@ class PdfToolsActivity : AppCompatActivity() {
             repeat(pages) { rotatePages.add(ReorderItem(it, 0)) }
             findViewById<TextView>(R.id.tv_rotate_info).text =
                 getString(R.string.picked_pdf, file.name, pages)
-            rotateAdapter = ReorderAdapter(rotatePages, { busy }, rotateOnly = true)
+            // A re-pick recycles the old adapter's thumbnails first.
+            rotateAdapter?.recycleCache()
+            rotateAdapter = ReorderAdapter(
+                rotatePages, { busy }, rotateOnly = true,
+                loadThumb = pageThumbLoader(file),
+            )
             findViewById<RecyclerView>(R.id.rotate_list).adapter = rotateAdapter
         }
     }
@@ -415,10 +424,20 @@ class PdfToolsActivity : AppCompatActivity() {
             repeat(count) { pages.add(ReorderItem(it, 0)) }
         }
         findViewById<TextView>(infoId).text = getString(R.string.picked_pdf, file.name, count)
-        val adapter = ReorderAdapter(pages, { busy }, rotateOnly = rotateOnly)
+        if (rotateOnly) rotateAdapter?.recycleCache() else reorderAdapter?.recycleCache()
+        val adapter = ReorderAdapter(
+            pages, { busy }, rotateOnly = rotateOnly,
+            loadThumb = pageThumbLoader(file),
+        )
         if (rotateOnly) rotateAdapter = adapter else reorderAdapter = adapter
         findViewById<RecyclerView>(listId).adapter = adapter
         return file
+    }
+
+    override fun onDestroy() {
+        reorderAdapter?.recycleCache()
+        rotateAdapter?.recycleCache()
+        super.onDestroy()
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -622,17 +641,19 @@ class PdfToolsActivity : AppCompatActivity() {
     }
 
     /**
-     * Render page 0 of [file] as a bitmap [widthPx] wide (height scaled
-     * by the page aspect). Null on any failure. Single return at the end
-     * and no bare return inside a lambda.
+     * Render page [pageIndex] of [file] as a bitmap [widthPx] wide
+     * (height scaled by the page aspect). Null on any failure. Single
+     * return at the end and no bare return inside a lambda. Each call
+     * opens its own PdfRenderer, so concurrent renders from different
+     * rows are independent.
      */
-    private fun renderFirstPageThumb(file: File, widthPx: Int): Bitmap? {
+    private fun renderPageThumb(file: File, pageIndex: Int, widthPx: Int): Bitmap? {
         var bitmap: Bitmap? = null
         try {
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                 PdfRenderer(pfd).use { renderer ->
-                    if (renderer.pageCount > 0) {
-                        renderer.openPage(0).use { page ->
+                    if (pageIndex in 0 until renderer.pageCount) {
+                        renderer.openPage(pageIndex).use { page ->
                             val heightPx = (widthPx.toFloat() * page.height / page.width)
                                 .toInt().coerceAtLeast(1)
                             val rendered = Bitmap.createBitmap(
@@ -657,6 +678,27 @@ class PdfToolsActivity : AppCompatActivity() {
         }
         return bitmap
     }
+
+    /** First-page thumbnail (split results): page 0 via [renderPageThumb]. */
+    private fun renderFirstPageThumb(file: File, widthPx: Int): Bitmap? =
+        renderPageThumb(file, 0, widthPx)
+
+    /**
+     * Thumbnail loader for a reorder/rotate list: renders page
+     * [pageIndex] of [file] off the main thread and delivers the bitmap
+     * on the main thread (null on any failure). Mirrors the split
+     * results loader. Render width is density-aware (56dp thumb, capped
+     * at xxxhdpi) so the preview stays crisp without wasting memory.
+     */
+    private fun pageThumbLoader(file: File): (Int, (Bitmap?) -> Unit) -> Unit =
+        { pageIndex, onThumb ->
+            lifecycleScope.launch(Dispatchers.IO) {
+                val widthPx =
+                    (56f * resources.displayMetrics.density).toInt().coerceIn(56, 224)
+                val bitmap = renderPageThumb(file, pageIndex, widthPx)
+                withContext(Dispatchers.Main) { onThumb(bitmap) }
+            }
+        }
 
     /**
      * Save one [file] to Downloads/DocScan via MediaStore (Android 10+).
@@ -980,19 +1022,37 @@ class PdfToolsActivity : AppCompatActivity() {
      * notifyItemChanged — so the list keeps its scroll position and the
      * adapter is never rebuilt per tap. Taps are ignored while a PDF
      * operation is running (busy) so the list cannot change under it.
+     *
+     * Quick preview: each row shows a thumbnail of its page, rendered
+     * lazily via [loadThumb] on first bind (same pattern as
+     * SplitPartsAdapter). The cache is keyed by [ReorderItem.originalIndex]
+     * — the PDF page — not by position, because reorder moves change
+     * positions. The ImageView is tagged with its page index so a
+     * recycled row never receives another row's bitmap.
      */
     private class ReorderAdapter(
         private val items: MutableList<ReorderItem>,
         private val isBusy: () -> Boolean,
         private val rotateOnly: Boolean = false,
+        private val loadThumb: (Int, (Bitmap?) -> Unit) -> Unit,
     ) : RecyclerView.Adapter<ReorderAdapter.Holder>() {
 
+        private val thumbs = mutableMapOf<Int, Bitmap?>()
+        private val loading = mutableSetOf<Int>()
+
         class Holder(view: View) : RecyclerView.ViewHolder(view) {
+            val thumb: ImageView = view.findViewById(R.id.page_thumb)
             val label: TextView = view.findViewById(R.id.page_label)
             val rotation: TextView = view.findViewById(R.id.page_rotation)
             val btnUp: MaterialButton = view.findViewById(R.id.btn_up)
             val btnDown: MaterialButton = view.findViewById(R.id.btn_down)
             val btnRotate: MaterialButton = view.findViewById(R.id.btn_rotate)
+        }
+
+        fun recycleCache() {
+            thumbs.values.forEach { it?.recycle() }
+            thumbs.clear()
+            loading.clear()
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -1005,9 +1065,33 @@ class PdfToolsActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val item = items[position]
-            holder.label.text = holder.itemView.context.getString(
+            // The thumbnail identifies the page, so the label is just
+            // the number — "Page N" cannot fit beside the thumb and the
+            // three buttons at 360dp / 1.5x font scale. TalkBack still
+            // hears the full "Page N" via contentDescription.
+            holder.label.text = "${item.originalIndex + 1}"
+            holder.label.contentDescription = holder.itemView.context.getString(
                 R.string.page_number, item.originalIndex + 1,
             )
+            // Quick preview: cached bitmap, placeholder while loading,
+            // failed renders keep the placeholder (never a stale thumb).
+            val pageIndex = item.originalIndex
+            holder.thumb.tag = pageIndex
+            if (thumbs.containsKey(pageIndex)) {
+                thumbs[pageIndex]?.let { holder.thumb.setImageBitmap(it) }
+                    ?: holder.thumb.setImageDrawable(null)
+            } else {
+                holder.thumb.setImageDrawable(null)
+                if (loading.add(pageIndex)) {
+                    loadThumb(pageIndex) { bitmap ->
+                        loading.remove(pageIndex)
+                        thumbs[pageIndex] = bitmap
+                        if (holder.thumb.tag == pageIndex && bitmap != null) {
+                            holder.thumb.setImageBitmap(bitmap)
+                        }
+                    }
+                }
+            }
             holder.rotation.text = if (item.rotation == 0) "" else "${item.rotation}°"
             if (rotateOnly) {
                 // Standalone Rotate: no moving pages, only the rotate button.
