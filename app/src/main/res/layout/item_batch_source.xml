@@ -14,7 +14,8 @@
         android:id="@+id/source_thumb"
         android:layout_width="56dp"
         android:layout_height="72dp"
-        android:background="?attr/colorSurface"
+        android:background="@drawable/bg_thumb_rounded_card"
+        android:clipToOutline="true"
         android:contentDescription="@string/batch_selected_title"
         android:scaleType="centerCrop" />
 

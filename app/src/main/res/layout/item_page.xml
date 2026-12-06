@@ -27,7 +27,8 @@
             android:id="@+id/page_thumb"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/thumb_placeholder"
+            android:background="@drawable/bg_thumb_rounded"
+            android:clipToOutline="true"
             android:contentDescription="@string/page_thumb_desc"
             android:scaleType="centerCrop" />
 
@@ -36,7 +37,7 @@
             android:layout_width="28dp"
             android:layout_height="28dp"
             android:layout_gravity="top|end"
-            android:background="@color/scrim"
+            android:background="@drawable/bg_drag_handle_rounded"
             android:contentDescription="@string/drag_handle_desc"
             android:padding="2dp"
             android:src="@drawable/ic_drag_handle" />

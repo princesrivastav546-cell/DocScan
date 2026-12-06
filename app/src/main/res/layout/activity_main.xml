@@ -22,7 +22,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/card"
+        android:background="@drawable/bg_toolbar_rounded_bottom"
         style="@style/Widget.DocScan.Toolbar" />
 
     <FrameLayout

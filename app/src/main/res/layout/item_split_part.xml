@@ -11,7 +11,8 @@
         android:id="@+id/split_thumb"
         android:layout_width="96dp"
         android:layout_height="128dp"
-        android:background="?attr/colorSurfaceVariant"
+        android:background="@drawable/bg_thumb_rounded_card_variant"
+        android:clipToOutline="true"
         android:contentDescription="@string/split_preview_desc"
         android:scaleType="centerCrop" />
 

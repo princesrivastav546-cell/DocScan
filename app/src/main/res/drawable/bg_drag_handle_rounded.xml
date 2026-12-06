@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded drag-handle chip (round-9): the Review thumbnail's grip sits
+     over the thumbnail's rounded top-end corner, so the chip rounds too
+     instead of poking a square corner out of the curve. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/scrim" />
+    <corners android:radius="@dimen/corner_radius_small" />
+</shape>

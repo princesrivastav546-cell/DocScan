@@ -842,7 +842,10 @@ class ScannerActivity : AppCompatActivity() {
                     marginEnd = dp(8)
                 }
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                setBackgroundColor(ContextCompat.getColor(context, R.color.camera_card))
+                // Rounded thumb (round-9): same 12dp corners as the other
+                // thumbnails; the camera-card fill matches the loop bar.
+                setBackgroundResource(R.drawable.bg_thumb_rounded_camera_card)
+                clipToOutline = true
             }
             return Holder(image)
         }

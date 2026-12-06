@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded header bar (round-9): the sage toolbars sit inset 16dp from
+     the screen edges, so all four corners round to the card radius and
+     the bar reads as one smooth curved bar. The fill is ?attr/colorPrimary
+     (not @color/primary) so the bar keeps following the user's accent. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/colorPrimary" />
+    <corners android:radius="@dimen/card_corner_radius" />
+</shape>

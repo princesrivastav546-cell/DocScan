@@ -19,7 +19,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorPrimary"
+        android:background="@drawable/bg_toolbar_rounded"
         android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
 
     <ScrollView
@@ -54,6 +54,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/spacing_small"
+                            android:paddingEnd="@dimen/spacing_small"
                             android:text="@string/pick_images" />
 
                         <com.google.android.material.button.MaterialButton
@@ -63,6 +67,10 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/spacing_small"
                             android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/spacing_small"
+                            android:paddingEnd="@dimen/spacing_small"
                             android:text="@string/pick_document" />
 
                     </LinearLayout>

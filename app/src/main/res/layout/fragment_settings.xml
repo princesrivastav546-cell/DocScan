@@ -48,6 +48,7 @@
                     android:orientation="vertical">
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
+                        style="@style/Widget.DocScan.Switch"
                         android:id="@+id/sw_grid_view"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -183,69 +184,6 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Theme preview: sample components in the current theme.
-                 The buttons are samples, not controls (not clickable);
-                 the card re-renders when the activity recreates after
-                 a theme or accent change. -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_small"
-                app:contentPadding="@dimen/spacing_large">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/settings_theme_preview"
-                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_small"
-                        android:text="@string/brand_tagline"
-                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xs"
-                        android:text="@string/settings_theme_preview_body"
-                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_small"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:clickable="false"
-                            android:focusable="false"
-                            android:text="@string/scan_document" />
-
-                        <com.google.android.material.button.MaterialButton
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_small"
-                            android:clickable="false"
-                            android:focusable="false"
-                            android:text="@string/import_image" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
             <!-- Scanning Preferences: real switches, wired to Settings
                  prefs and read by ScannerActivity when it starts. -->
             <TextView
@@ -267,6 +205,7 @@
                     android:orientation="vertical">
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
+                        style="@style/Widget.DocScan.Switch"
                         android:id="@+id/sw_autoscan_default"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -281,6 +220,7 @@
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
+                        style="@style/Widget.DocScan.Switch"
                         android:id="@+id/sw_flash_default"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -376,6 +316,7 @@
                         android:minHeight="48dp" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
+                        style="@style/Widget.DocScan.Switch"
                         android:id="@+id/sw_landscape"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -456,6 +457,16 @@ class ConvertActivity : AppCompatActivity() {
                         marginEnd = margin
                     }
                     scaleType = ImageView.ScaleType.CENTER_CROP
+                    // Rounded thumb (round-9): a GradientDrawable border
+                    // whose colour highlightSelectedThumb swaps between
+                    // primary / divider; clipToOutline keeps the photo
+                    // inside the same 12dp corners.
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = 12f * density
+                        setColor(getColor(R.color.divider_color))
+                    }
+                    clipToOutline = true
                     setImageBitmap(bmp)
                     contentDescription = getString(R.string.convert_thumb_desc, index + 1)
                     isClickable = true
@@ -476,7 +487,12 @@ class ConvertActivity : AppCompatActivity() {
         for (i in 0 until strip.childCount) {
             val child = strip.getChildAt(i)
             val selected = i == selectedIndex
-            child.setBackgroundColor(getColor(if (selected) R.color.primary else R.color.divider_color))
+            // The thumb background is the rounded GradientDrawable set at
+            // creation (round-9) — recolour it instead of replacing it,
+            // so the corners survive the selection change.
+            (child.background as? GradientDrawable)?.setColor(
+                getColor(if (selected) R.color.primary else R.color.divider_color),
+            )
             child.setPadding(border, border, border, border)
         }
     }

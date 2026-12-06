@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Switch track (round-7 fix): the Material3 default switch resolved
+     its checked track through a baseline Material token the app theme
+     never overrides (measured #4F378B purple on the scanner) — so the
+     track is pinned here to the app's own tokens: theme primary (sage /
+     olive) when on, the camera divider tone when off. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/primary" android:state_checked="true" />
+    <item android:color="@color/camera_divider" />
+</selector>

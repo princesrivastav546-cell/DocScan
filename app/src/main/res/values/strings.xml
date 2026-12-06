@@ -154,7 +154,7 @@
     <!-- Converter / resize -->
     <string name="convert_title">Convert image</string>
     <string name="pick_images">Pick images</string>
-    <string name="pick_document">Pick a document</string>
+    <string name="pick_document">Pick document</string>
     <string name="format">Format</string>
     <string name="quality">Quality</string>
     <string name="resize">Resize</string>

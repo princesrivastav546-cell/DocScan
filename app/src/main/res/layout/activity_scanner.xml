@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:background="@color/camera_card"
             android:orientation="vertical"
-            android:padding="@dimen/spacing_medium">
+            android:padding="@dimen/spacing_small">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -45,8 +45,8 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:minHeight="44dp"
-                    android:paddingStart="@dimen/spacing_medium"
-                    android:paddingEnd="@dimen/spacing_medium"
+                    android:paddingStart="@dimen/spacing_small"
+                    android:paddingEnd="@dimen/spacing_small"
                     android:text="@string/close"
                     android:textSize="@dimen/text_size_button_small" />
 
@@ -64,43 +64,43 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:minHeight="44dp"
-                    android:paddingStart="@dimen/spacing_medium"
-                    android:paddingEnd="@dimen/spacing_medium"
+                    android:paddingStart="@dimen/spacing_small"
+                    android:paddingEnd="@dimen/spacing_small"
                     android:text="@string/scanner_grid"
                     android:textSize="@dimen/text_size_button_small"
                     app:icon="@drawable/ic_grid"
                     app:iconPadding="@dimen/spacing_xs"
-                    app:iconSize="18dp" />
+                    app:iconSize="16dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_flash"
                     style="@style/Widget.DocScan.Button.ScannerPill"
                     android:layout_width="wrap_content"
                     android:layout_height="44dp"
-                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_marginStart="@dimen/spacing_xs"
                     android:checkable="true"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:minHeight="44dp"
-                    android:paddingStart="@dimen/spacing_medium"
-                    android:paddingEnd="@dimen/spacing_medium"
+                    android:paddingStart="@dimen/spacing_small"
+                    android:paddingEnd="@dimen/spacing_small"
                     android:text="@string/flash"
                     android:textSize="@dimen/text_size_button_small"
                     app:icon="@drawable/ic_flash"
                     app:iconPadding="@dimen/spacing_xs"
-                    app:iconSize="18dp" />
+                    app:iconSize="16dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_done"
                     style="@style/Widget.DocScan.Button.ScannerPill"
                     android:layout_width="wrap_content"
                     android:layout_height="44dp"
-                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_marginStart="@dimen/spacing_xs"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:minHeight="44dp"
-                    android:paddingStart="@dimen/spacing_medium"
-                    android:paddingEnd="@dimen/spacing_medium"
+                    android:paddingStart="@dimen/spacing_small"
+                    android:paddingEnd="@dimen/spacing_small"
                     android:text="@string/done"
                     android:textSize="@dimen/text_size_button_small"
                     android:visibility="gone" />
@@ -321,6 +321,7 @@
                             android:textColor="@color/camera_text_secondary" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
+                            style="@style/Widget.DocScan.Switch"
                             android:id="@+id/switch_autoscan"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded header bar, bottom corners only (round-9): the MainActivity
+     toolbar is full-bleed (its top edge is flush with the screen), so
+     only the bottom corners round; the top stays flush. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/card" />
+    <corners
+        android:bottomLeftRadius="@dimen/card_corner_radius"
+        android:bottomRightRadius="@dimen/card_corner_radius"
+        android:topLeftRadius="0dp"
+        android:topRightRadius="0dp" />
+</shape>

@@ -46,9 +46,24 @@
     <style name="Widget.DocScan.Button.ScannerPill" parent="Widget.Material3.Button">
         <item name="cornerRadius">@dimen/scanner_pill_corner_radius</item>
         <item name="android:minHeight">44dp</item>
+        <!-- Round-7 fix: MaterialButton's 64dp default minWidth inflates
+             the pills, so the top-bar row overflowed at 360dp. 0dp lets
+             each pill hug its content (padding + text/icon). -->
+        <item name="android:minWidth">0dp</item>
         <item name="android:textColor">@color/scanner_pill_text</item>
         <item name="backgroundTint">@color/scanner_pill_bg</item>
         <item name="iconTint">@color/scanner_pill_text</item>
+    </style>
+
+    <!-- Switch (round-7 fix, app-wide): the Material3 default switch
+         resolved its checked track through a baseline Material token the
+         app theme never overrides (measured #4F378B purple), so every
+         SwitchMaterial in the app uses this style — track and thumb
+         pinned to the app's own sage/olive tokens (see
+         switch_track / switch_thumb). -->
+    <style name="Widget.DocScan.Switch" parent="Widget.Material3.CompoundButton.Switch">
+        <item name="trackTint">@color/switch_track</item>
+        <item name="thumbTint">@color/switch_thumb</item>
     </style>
 
     <!-- Card used for every panel, tool tile and document row. Flat,

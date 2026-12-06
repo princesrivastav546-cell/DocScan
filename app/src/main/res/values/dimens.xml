@@ -58,6 +58,14 @@
          and it guarantees every tab is a 48dp+ touch target. -->
     <dimen name="bottom_nav_height">80dp</dimen>
     <dimen name="tool_card_min_height">88dp</dimen>
+    <!-- Tool-tile floor (round-8 fix): the Tools dashboard tiles (and
+         Home's recent-tools tiles, which reuse item_tool) need room for
+         a 2-line title + 2-line description at a large font scale —
+         88dp clipped the second description line at 360dp. 144dp covers
+         the tallest content with headroom; taller tiles still grow via
+         wrap_content. Home's four Quick Action cards keep the 88dp
+         tool_card_min_height above (fixed height, icon + label only). -->
+    <dimen name="tool_tile_min_height">144dp</dimen>
     <!-- Recently-used-tools row tile width (Home, Phase 3): the tool
          tile is match_parent by design, so the horizontal row fixes the
          width per tile in the adapter instead. -->

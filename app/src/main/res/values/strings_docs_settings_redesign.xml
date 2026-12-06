@@ -40,8 +40,6 @@
     <string name="settings_accent_olive">Olive</string>
     <string name="settings_accent_sage">Sage</string>
     <string name="settings_accent_terracotta">Terracotta</string>
-    <string name="settings_theme_preview">Preview</string>
-    <string name="settings_theme_preview_body">Sample text and buttons in the current theme.</string>
 
     <!-- Image quality caption. -->
     <string name="settings_quality_desc">Higher quality makes larger files. Used for JPEG and PDF exports.</string>
