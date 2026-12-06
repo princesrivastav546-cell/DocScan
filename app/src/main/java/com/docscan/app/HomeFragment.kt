@@ -417,10 +417,10 @@ class HomeFragment : Fragment() {
         @StringRes val titleRes: Int,
         @StringRes val descRes: Int,
         @DrawableRes val iconRes: Int,
-        val launch: () -> Unit,
         /** Stable tool key (the recent_tools pref value) — used to
          *  re-record recency when the tile is launched. */
         val key: String = "",
+        val launch: () -> Unit,
     )
 
     private fun recentToolEntry(key: String): RecentToolEntry? = when (key) {
