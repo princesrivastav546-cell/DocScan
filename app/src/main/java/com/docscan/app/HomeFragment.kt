@@ -396,11 +396,11 @@ class HomeFragment : Fragment() {
         "compress_image" -> RecentToolEntry(
             R.string.tools_compress_image, R.string.tools_compress_image_desc,
             R.drawable.ic_tool_compress,
-        ) { startActivity(ConvertActivity.intent(requireActivity())) }
+        ) { startActivity(ConvertActivity.intent(requireActivity(), preselectMode = ConvertActivity.MODE_COMPRESS)) }
         "image_to_pdf" -> RecentToolEntry(
             R.string.tools_image_to_pdf, R.string.tools_image_to_pdf_desc,
             R.drawable.ic_tool_image_pdf,
-        ) { startActivity(ConvertActivity.intent(requireActivity())) }
+        ) { startActivity(ConvertActivity.intent(requireActivity(), preselectMode = ConvertActivity.MODE_IMAGE_TO_PDF)) }
         "collage" -> RecentToolEntry(
             R.string.tool_collage, R.string.tools_collage_desc, R.drawable.ic_tool_collage,
         ) { startActivity(CollageActivity.intent(requireActivity())) }
@@ -412,7 +412,7 @@ class HomeFragment : Fragment() {
         ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_SPLIT)) }
         "rotate_pdf" -> RecentToolEntry(
             R.string.tools_rotate_pdf, R.string.tools_rotate_pdf_desc, R.drawable.ic_tool_rotate,
-        ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_REORDER)) }
+        ) { startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_ROTATE)) }
         "compress_pdf" -> RecentToolEntry(
             R.string.compress_pdf, R.string.tools_compress_pdf_desc,
             R.drawable.ic_tool_compress_pdf,

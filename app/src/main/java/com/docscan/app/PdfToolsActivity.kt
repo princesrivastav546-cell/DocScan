@@ -44,6 +44,7 @@ class PdfToolsActivity : AppCompatActivity() {
         const val EXTRA_TOOL = "tool"
         const val TOOL_MERGE = "merge"
         const val TOOL_SPLIT = "split"
+        const val TOOL_ROTATE = "rotate"
         const val TOOL_REORDER = "reorder"
         const val TOOL_COMPRESS = "compress"
         const val TOOL_WATERMARK = "watermark"
@@ -59,8 +60,11 @@ class PdfToolsActivity : AppCompatActivity() {
     private var reorderFile: File? = null
     private var compressFile: File? = null
     private var watermarkFile: File? = null
+    private var rotateFile: File? = null
     private val reorderPages = mutableListOf<ReorderItem>()
+    private val rotatePages = mutableListOf<ReorderItem>()
     private var reorderAdapter: ReorderAdapter? = null
+    private var rotateAdapter: ReorderAdapter? = null
     private var busy = false
     private var progressDialog: AlertDialog? = null
 
@@ -135,6 +139,33 @@ class PdfToolsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Standalone Rotate (Phase 5): mirrors [pickReorderLauncher] exactly,
+     * but the list is rotate-only — no up/down moves, just the per-page
+     * rotate button ([ReorderAdapter] with rotateOnly = true).
+     */
+    private val pickRotateLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val file = withContext(Dispatchers.IO) { copyUriToCache(uri, "rotate") }
+            if (file == null) return@launch
+            rotateFile = file
+            val pages = withContext(Dispatchers.IO) { PdfTools.pdfPageCount(this@PdfToolsActivity, file) }
+            if (pages <= 0) {
+                Toast.makeText(this@PdfToolsActivity, R.string.error_pdf_unreadable, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            rotatePages.clear()
+            repeat(pages) { rotatePages.add(ReorderItem(it, 0)) }
+            findViewById<TextView>(R.id.tv_rotate_info).text =
+                getString(R.string.picked_pdf, file.name, pages)
+            rotateAdapter = ReorderAdapter(rotatePages, { busy }, rotateOnly = true)
+            findViewById<RecyclerView>(R.id.rotate_list).adapter = rotateAdapter
+        }
+    }
+
     private val pickWatermarkLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -174,6 +205,7 @@ class PdfToolsActivity : AppCompatActivity() {
         when (intent.getStringExtra(EXTRA_TOOL)) {
             TOOL_MERGE -> showOnlyTool(R.id.card_merge, R.string.merge_pdfs)
             TOOL_SPLIT -> showOnlyTool(R.id.card_split, R.string.split_pdf)
+            TOOL_ROTATE -> showOnlyTool(R.id.card_rotate, R.string.tools_rotate_pdf)
             TOOL_REORDER -> showOnlyTool(R.id.card_reorder, R.string.rotate_reorder)
             TOOL_COMPRESS -> showOnlyTool(R.id.card_compress, R.string.compress_pdf)
             TOOL_WATERMARK -> showOnlyTool(R.id.card_watermark, R.string.watermark_pdf)
@@ -181,6 +213,7 @@ class PdfToolsActivity : AppCompatActivity() {
         }
 
         findViewById<RecyclerView>(R.id.reorder_list).layoutManager = LinearLayoutManager(this)
+        findViewById<RecyclerView>(R.id.rotate_list).layoutManager = LinearLayoutManager(this)
 
         val tvCompressQuality = findViewById<TextView>(R.id.tv_compress_quality)
         val seekQuality = findViewById<SeekBar>(R.id.seek_compress_quality)
@@ -211,6 +244,10 @@ class PdfToolsActivity : AppCompatActivity() {
             pickReorderLauncher.launch(arrayOf("application/pdf"))
         }
         findViewById<MaterialButton>(R.id.btn_reorder_run).setOnClickListener { runReorder() }
+        findViewById<MaterialButton>(R.id.btn_pick_rotate).setOnClickListener {
+            pickRotateLauncher.launch(arrayOf("application/pdf"))
+        }
+        findViewById<MaterialButton>(R.id.btn_rotate_run).setOnClickListener { runRotate() }
         findViewById<MaterialButton>(R.id.btn_pick_compress).setOnClickListener {
             pickCompressLauncher.launch(arrayOf("application/pdf"))
         }
@@ -237,6 +274,7 @@ class PdfToolsActivity : AppCompatActivity() {
         listOf(
             R.id.card_merge,
             R.id.card_split,
+            R.id.card_rotate,
             R.id.card_reorder,
             R.id.card_compress,
             R.id.card_watermark,
@@ -259,6 +297,7 @@ class PdfToolsActivity : AppCompatActivity() {
         listOf(
             R.id.btn_pick_merge, R.id.btn_merge_run,
             R.id.btn_pick_split, R.id.btn_split_run,
+            R.id.btn_pick_rotate, R.id.btn_rotate_run,
             R.id.btn_pick_reorder, R.id.btn_reorder_run,
             R.id.btn_pick_compress, R.id.btn_compress_run,
             R.id.btn_pick_watermark, R.id.btn_watermark_run,
@@ -490,6 +529,45 @@ class PdfToolsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Standalone Rotate (Phase 5): mirrors [runReorder] minus the reorder
+     * — only the per-page rotations are applied, via [PdfTools.rotatePdf].
+     * Nothing to rotate is a plain toast, not an error dialog.
+     */
+    private fun runRotate() {
+        val input = rotateFile ?: run {
+            Toast.makeText(this, R.string.no_pdf_picked, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (rotatePages.isEmpty()) return
+        val rotations = rotatePages.mapIndexedNotNull { pos, item ->
+            if (item.rotation != 0) pos to item.rotation else null
+        }.toMap()
+        if (rotations.isEmpty()) {
+            Toast.makeText(this, R.string.rotate_nothing, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (busy) return
+        setBusy(true, getString(R.string.pdf_working_rotate))
+        lifecycleScope.launch {
+            try {
+                val out = withContext(Dispatchers.IO) {
+                    val file = DocumentStore.uniqueExportFile(this@PdfToolsActivity, "Rotated", "pdf")
+                    PdfTools.rotatePdf(this@PdfToolsActivity, input, rotations, file)
+                    file
+                }
+                showResult(
+                    getString(R.string.rotate_saved, FormatUtils.formatSize(out.length())),
+                    out,
+                )
+            } catch (e: Exception) {
+                showError(e)
+            } finally {
+                setBusy(false)
+            }
+        }
+    }
+
     private fun runReorder() {
         val input = reorderFile ?: run {
             Toast.makeText(this, R.string.no_pdf_picked, Toast.LENGTH_SHORT).show()
@@ -655,6 +733,7 @@ class PdfToolsActivity : AppCompatActivity() {
     private class ReorderAdapter(
         private val items: MutableList<ReorderItem>,
         private val isBusy: () -> Boolean,
+        private val rotateOnly: Boolean = false,
     ) : RecyclerView.Adapter<ReorderAdapter.Holder>() {
 
         class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -679,6 +758,11 @@ class PdfToolsActivity : AppCompatActivity() {
                 R.string.page_number, item.originalIndex + 1,
             )
             holder.rotation.text = if (item.rotation == 0) "" else "${item.rotation}°"
+            if (rotateOnly) {
+                // Standalone Rotate: no moving pages, only the rotate button.
+                holder.btnUp.visibility = View.GONE
+                holder.btnDown.visibility = View.GONE
+            }
             holder.btnUp.isEnabled = position > 0
             holder.btnDown.isEnabled = position < items.size - 1
             holder.btnUp.setOnClickListener {

@@ -12,6 +12,7 @@
     <string name="tools_section_image">Image tools</string>
     <string name="tools_section_pdf">PDF tools</string>
     <string name="tools_section_document">Document tools</string>
+    <string name="tools_section_ocr">OCR tools</string>
 
     <!-- Image tools that have no existing strings -->
     <string name="tools_compress_image">Compress image</string>
@@ -30,4 +31,11 @@
     <string name="tools_split_pdf_desc">Split a PDF into separate files</string>
     <string name="tools_compress_pdf_desc">Shrink a PDF to a smaller size</string>
     <string name="tools_watermark_pdf_desc">Stamp text across PDF pages</string>
+
+    <!-- Standalone Rotate PDF (Phase 5): no existing pdf_working_* string
+         fits rotate ("Updating PDF…" belongs to reorder), so rotate gets
+         its own working message alongside its result / nothing-to-do copy. -->
+    <string name="rotate_saved">Rotated PDF saved (%1$s)</string>
+    <string name="rotate_nothing">Rotate at least one page before applying</string>
+    <string name="pdf_working_rotate">Rotating PDF…</string>
 </resources>

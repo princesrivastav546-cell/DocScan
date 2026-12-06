@@ -1,11 +1,13 @@
 package com.docscan.app
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -41,6 +43,28 @@ class ToolsFragment : Fragment() {
 
     private var adapter: ToolAdapter? = null
     private var grid: RecyclerView? = null
+    private var emptyStateView: TextView? = null
+    /** Built once: ToolDef onClick lambdas evaluate requireActivity() at
+     *  click time, so storing the sections is safe. */
+    private var sections: List<ToolSection> = emptyList()
+    private var currentQuery: String = ""
+
+    /** Recompute the rows for [currentQuery] and submit them, updating
+     *  the empty state. Used by the search watcher and after a favourite
+     *  toggle (the Favorites section appears/disappears with it). */
+    private fun refreshRows() {
+        val toolAdapter = adapter ?: return
+        val rows = rowsFor(sections, currentQuery)
+        toolAdapter.submitRows(rows)
+        val noMatch = rows.isEmpty()
+        grid?.visibility = if (noMatch) View.GONE else View.VISIBLE
+        emptyStateView?.let { emptyState ->
+            emptyState.visibility = if (noMatch) View.VISIBLE else View.GONE
+            if (noMatch) {
+                emptyState.text = getString(R.string.tools_no_results, currentQuery.trim())
+            }
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,12 +74,16 @@ class ToolsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val sections = buildSections()
+        sections = buildSections()
         val toolGrid = view.findViewById<RecyclerView>(R.id.tool_grid)
         val emptyState = view.findViewById<TextView>(R.id.empty_state)
-        val toolAdapter = ToolAdapter()
+        val toolAdapter = ToolAdapter { key ->
+            Settings.toggleFavoriteTool(requireContext(), key)
+            refreshRows()
+        }
         adapter = toolAdapter
         grid = toolGrid
+        emptyStateView = emptyState
 
         val layoutManager = GridLayoutManager(requireContext(), SPAN_COUNT)
         layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
@@ -89,15 +117,8 @@ class ToolsFragment : Fragment() {
                 }
 
                 override fun afterTextChanged(s: Editable?) {
-                    val query = s?.toString().orEmpty()
-                    val rows = rowsFor(sections, query)
-                    toolAdapter.submitRows(rows)
-                    val noMatch = rows.isEmpty()
-                    toolGrid.visibility = if (noMatch) View.GONE else View.VISIBLE
-                    emptyState.visibility = if (noMatch) View.VISIBLE else View.GONE
-                    if (noMatch) {
-                        emptyState.text = getString(R.string.tools_no_results, query.trim())
-                    }
+                    currentQuery = s?.toString().orEmpty()
+                    refreshRows()
                 }
             })
     }
@@ -106,6 +127,7 @@ class ToolsFragment : Fragment() {
         grid?.adapter = null
         grid = null
         adapter = null
+        emptyStateView = null
         super.onDestroyView()
     }
 
@@ -136,7 +158,12 @@ class ToolsFragment : Fragment() {
                     R.string.tools_compress_image_desc,
                     R.drawable.ic_tool_compress,
                 ) {
-                    startActivity(ConvertActivity.intent(requireActivity()))
+                    startActivity(
+                        ConvertActivity.intent(
+                            requireActivity(),
+                            preselectMode = ConvertActivity.MODE_COMPRESS,
+                        ),
+                    )
                 },
                 ToolDef(
                     "image_to_pdf",
@@ -144,7 +171,12 @@ class ToolsFragment : Fragment() {
                     R.string.tools_image_to_pdf_desc,
                     R.drawable.ic_tool_image_pdf,
                 ) {
-                    startActivity(ConvertActivity.intent(requireActivity()))
+                    startActivity(
+                        ConvertActivity.intent(
+                            requireActivity(),
+                            preselectMode = ConvertActivity.MODE_IMAGE_TO_PDF,
+                        ),
+                    )
                 },
                 ToolDef(
                     "collage",
@@ -181,7 +213,7 @@ class ToolsFragment : Fragment() {
                     R.string.tools_rotate_pdf_desc,
                     R.drawable.ic_tool_rotate,
                 ) {
-                    startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_REORDER))
+                    startActivity(PdfToolsActivity.intent(requireActivity(), PdfToolsActivity.TOOL_ROTATE))
                 },
                 ToolDef(
                     "compress_pdf",
@@ -223,6 +255,19 @@ class ToolsFragment : Fragment() {
             R.string.tools_section_document,
             listOf(
                 ToolDef(
+                    "batch",
+                    R.string.tools_batch,
+                    R.string.tools_batch_desc,
+                    R.drawable.ic_tool_batch,
+                ) {
+                    startActivity(BatchActivity.intent(requireActivity()))
+                },
+            ),
+        ),
+        ToolSection(
+            R.string.tools_section_ocr,
+            listOf(
+                ToolDef(
                     "ocr",
                     R.string.tools_ocr,
                     R.string.tools_ocr_desc,
@@ -231,14 +276,6 @@ class ToolsFragment : Fragment() {
                     pickDocument { docId ->
                         startActivity(ReviewActivity.intent(requireActivity(), docId))
                     }
-                },
-                ToolDef(
-                    "batch",
-                    R.string.tools_batch,
-                    R.string.tools_batch_desc,
-                    R.drawable.ic_tool_batch,
-                ) {
-                    startActivity(BatchActivity.intent(requireActivity()))
                 },
             ),
         ),
@@ -249,10 +286,30 @@ class ToolsFragment : Fragment() {
      * is included only when at least one of its tools matches, so a search
      * never shows an empty category. Matching is case-insensitive over
      * title and description.
+     *
+     * With a blank query, Favorites (starred tools, in stored order) and
+     * Recently used (the Phase 3 recent_tools list) are prepended before
+     * the categories — each hidden when empty. During a search both are
+     * omitted, so a card never appears twice in the results.
      */
     private fun rowsFor(sections: List<ToolSection>, query: String): List<ToolRow> {
         val needle = query.trim().lowercase(Locale.getDefault())
         val rows = mutableListOf<ToolRow>()
+        if (needle.isEmpty()) {
+            val keyToTool = sections.flatMap { it.tools }.associateBy { it.key }
+            val favorites = Settings.favoriteTools(requireContext())
+                .mapNotNull { keyToTool[it] }
+            if (favorites.isNotEmpty()) {
+                rows.add(ToolRow.Header(R.string.home_favorites_title))
+                for (tool in favorites) rows.add(ToolRow.Card(tool))
+            }
+            val recent = Settings.recentTools(requireContext())
+                .mapNotNull { keyToTool[it] }
+            if (recent.isNotEmpty()) {
+                rows.add(ToolRow.Header(R.string.home_recent_tools_title))
+                for (tool in recent) rows.add(ToolRow.Card(tool))
+            }
+        }
         for (section in sections) {
             val matches = if (needle.isEmpty()) {
                 section.tools
@@ -307,7 +364,9 @@ class ToolsFragment : Fragment() {
         data class Card(val tool: ToolDef) : ToolRow
     }
 
-    private class ToolAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private class ToolAdapter(
+        private val onFavoriteToggle: (String) -> Unit,
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
         private var rows: List<ToolRow> = emptyList()
 
@@ -328,7 +387,7 @@ class ToolsFragment : Fragment() {
             return if (viewType == TYPE_HEADER) {
                 HeaderViewHolder(inflater.inflate(R.layout.item_tools_section, parent, false))
             } else {
-                CardViewHolder(inflater.inflate(R.layout.item_tool, parent, false))
+                CardViewHolder(inflater.inflate(R.layout.item_tool, parent, false), onFavoriteToggle)
             }
         }
 
@@ -347,11 +406,15 @@ class ToolsFragment : Fragment() {
             }
         }
 
-        private class CardViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private class CardViewHolder(
+            view: View,
+            private val onFavoriteToggle: (String) -> Unit,
+        ) : RecyclerView.ViewHolder(view) {
             private val card: MaterialCardView = view as MaterialCardView
             private val icon: ImageView = view.findViewById(R.id.tool_icon)
             private val title: TextView = view.findViewById(R.id.tool_title)
             private val desc: TextView = view.findViewById(R.id.tool_desc)
+            private val favorite: ImageButton = view.findViewById(R.id.btn_tool_favorite)
             private var tool: ToolDef? = null
 
             init {
@@ -362,6 +425,12 @@ class ToolsFragment : Fragment() {
                     tool?.let { Settings.recordRecentTool(itemView.context, it.key) }
                     tool?.onClick?.invoke()
                 }
+                // The star is its own clickable view: tapping it toggles
+                // the favourite without launching the tool (it never
+                // triggers the card's onClick).
+                favorite.setOnClickListener {
+                    tool?.let { onFavoriteToggle(it.key) }
+                }
             }
 
             fun bind(tool: ToolDef) {
@@ -370,6 +439,21 @@ class ToolsFragment : Fragment() {
                 title.setText(tool.titleRes)
                 desc.setText(tool.descRes)
                 card.contentDescription = itemView.context.getString(tool.titleRes)
+                // The star is dashboard-only: Home's RecentToolsAdapter
+                // inflates this same layout but never touches the button,
+                // so it stays GONE there (its XML default).
+                val isFavorite = Settings.isFavoriteTool(itemView.context, tool.key)
+                favorite.visibility = View.VISIBLE
+                // The star drawable's baked fillColor is overridden by
+                // this runtime tint: amber when favourited, muted otherwise.
+                favorite.imageTintList = ColorStateList.valueOf(
+                    itemView.context.getColor(
+                        if (isFavorite) R.color.favorite_star else R.color.text_secondary,
+                    ),
+                )
+                favorite.contentDescription = itemView.context.getString(
+                    if (isFavorite) R.string.unfavorite else R.string.favorite,
+                )
             }
         }
 

@@ -23,6 +23,7 @@ object Settings {
     private const val KEY_ACCENT_COLOR = "accent_color"
     private const val KEY_RECENT_TOOLS = "recent_tools"
     private const val MAX_RECENT_TOOLS = 4
+    private const val KEY_FAVORITE_TOOLS = "favorite_tools"
 
     /** App theme: follow the system, or force light / dark. */
     enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -146,5 +147,26 @@ object Settings {
         if (key.isEmpty()) return
         val updated = (listOf(key) + recentTools(context)).distinct().take(MAX_RECENT_TOOLS)
         prefs(context).edit().putString(KEY_RECENT_TOOLS, updated.joinToString(",")).apply()
+    }
+
+    /**
+     * Favourite tools, most recently favourited first, NO cap (at most
+     * 14 dashboard tools exist). Same comma-separated SharedPreferences
+     * pattern as [recentTools] — no new database.
+     */
+    fun favoriteTools(context: Context): List<String> {
+        val stored = prefs(context).getString(KEY_FAVORITE_TOOLS, "") ?: ""
+        return stored.split(",").filter { it.isNotEmpty() }
+    }
+
+    fun isFavoriteTool(context: Context, key: String): Boolean =
+        key.isNotEmpty() && key in favoriteTools(context)
+
+    /** Favour: prepend. Unfavour: remove. Order is most-recently-favourited first. */
+    fun toggleFavoriteTool(context: Context, key: String) {
+        if (key.isEmpty()) return
+        val current = favoriteTools(context)
+        val updated = if (key in current) current - key else listOf(key) + current
+        prefs(context).edit().putString(KEY_FAVORITE_TOOLS, updated.joinToString(",")).apply()
     }
 }

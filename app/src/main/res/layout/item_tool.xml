@@ -13,37 +13,61 @@
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground">
 
-    <LinearLayout
+    <!-- FrameLayout so the favourite star can sit top-end over the tile
+         without disturbing the icon/title/desc column. The star is GONE
+         by default: Home's RecentToolsAdapter inflates this same layout
+         and never shows it — only ToolsFragment's CardViewHolder makes
+         it VISIBLE. The star is a 48dp touch target (12dp padding, 24dp
+         icon) at the top-end, clear of the top-start icon and the text. -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/spacing_medium">
+        android:layout_height="wrap_content">
 
-        <ImageView
-            android:id="@+id/tool_icon"
-            android:layout_width="@dimen/icon_size_large"
-            android:layout_height="@dimen/icon_size_large"
-            android:contentDescription="@null"
-            app:tint="@color/primary_light" />
-
-        <TextView
-            android:id="@+id/tool_title"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
-            android:fontFamily="sans-serif"
-            android:textAppearance="?attr/textAppearanceTitleSmall"
-            android:textColor="@color/text_primary" />
+            android:orientation="vertical"
+            android:padding="@dimen/spacing_medium">
 
-        <TextView
-            android:id="@+id/tool_desc"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xs"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+            <ImageView
+                android:id="@+id/tool_icon"
+                android:layout_width="@dimen/icon_size_large"
+                android:layout_height="@dimen/icon_size_large"
+                android:contentDescription="@null"
+                app:tint="@color/primary_light" />
 
-    </LinearLayout>
+            <TextView
+                android:id="@+id/tool_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:fontFamily="sans-serif"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="@color/text_primary" />
+
+            <TextView
+                android:id="@+id/tool_desc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_tool_favorite"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:padding="12dp"
+            android:src="@drawable/ic_star"
+            android:visibility="gone" />
+
+    </FrameLayout>
 
 </com.google.android.material.card.MaterialCardView>
