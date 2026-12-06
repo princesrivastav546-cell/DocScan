@@ -54,6 +54,8 @@ class HomeFragment : Fragment() {
     private lateinit var favAdapter: FavoritesAdapter
     private lateinit var recentSection: View
     private lateinit var recentAdapter: RecentToolsAdapter
+    /** Warm Home stats row ("N Documents · M Folders", Theme Push 2). */
+    private lateinit var statsView: TextView
 
     /** [DocumentStore.version] the list was last loaded at (-1 = never). */
     private var lastLoadedVersion = -1L
@@ -202,6 +204,7 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         recycler = view.findViewById(R.id.doc_list)
         emptyState = view.findViewById(R.id.empty_state)
+        statsView = view.findViewById(R.id.tv_home_stats)
         recycler.layoutManager = LinearLayoutManager(requireContext())
         adapter = DocListAdapter(false,
             onOpen = { doc -> startActivity(ReviewActivity.intent(requireActivity(), doc.id)) },
@@ -347,6 +350,16 @@ class HomeFragment : Fragment() {
                 val favItems = items.filter { it.doc.favorite }
                 favAdapter.submitList(favItems)
                 favSection.visibility = if (favItems.isEmpty()) View.GONE else View.VISIBLE
+                // Warm Home stats (Theme Push 2): real counts from this
+                // same load — folders are the distinct non-empty folder
+                // names of the live (non-trashed) documents.
+                val folderCount = items.map { it.doc.folder.trim() }
+                    .filter { it.isNotEmpty() }.distinct().size
+                statsView.text = resources.getQuantityString(
+                    R.plurals.home_stats_documents, items.size, items.size,
+                ) + " · " + resources.getQuantityString(
+                    R.plurals.home_stats_folders, folderCount, folderCount,
+                )
                 if (items.isEmpty()) {
                     EmptyState.show(
                         emptyState,

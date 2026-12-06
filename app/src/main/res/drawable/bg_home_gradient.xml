@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Warm Home background (Theme Push 2): a soft vertical gradient from
+     the card-variant cream at the top to the plain background cream —
+     the v4 mockup's gentle depth. Colours are theme tokens, so the same
+     file serves the warm dark palette in values-night (deep warm brown
+     to background). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="@color/card_variant"
+        android:endColor="@color/background"
+        android:type="linear" />
+</shape>

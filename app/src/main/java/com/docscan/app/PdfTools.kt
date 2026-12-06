@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.core.content.res.ResourcesCompat
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.multipdf.PDFMergerUtility
@@ -76,6 +78,14 @@ object PdfTools {
      */
     fun imagesToPdf(context: Context, pageFiles: List<File>, outFile: File, options: PdfOptions) {
         require(pageFiles.isNotEmpty()) { "No pages to export" }
+        // Warm theme (Theme Push 2): the watermark used to render in
+        // Typeface.DEFAULT — the phone's font on the user's device — so
+        // exported PDFs carried the cursive face. The bundled Roboto
+        // Bold (fetched at build time) is used instead; the fallback
+        // keeps exports working if the font ever fails to load.
+        val watermarkTypeface = runCatching {
+            ResourcesCompat.getFont(context, R.font.roboto_bold)
+        }.getOrNull()
         val (pageW, pageH) = pageDimensions(options)
         val doc = PdfDocument()
         try {
@@ -97,7 +107,9 @@ object PdfTools {
                     val top = m + (contentH - dh) / 2f
                     canvas.drawBitmap(bitmap, null, android.graphics.RectF(left, top, left + dw, top + dh), null)
                     options.watermark?.takeIf { it.isNotBlank() }?.let { text ->
-                        drawWatermarkOnCanvas(canvas, pageW.toFloat(), pageH.toFloat(), text)
+                        drawWatermarkOnCanvas(
+                            canvas, pageW.toFloat(), pageH.toFloat(), text, watermarkTypeface,
+                        )
                     }
                     doc.finishPage(page)
                 } finally {
@@ -114,12 +126,15 @@ object PdfTools {
     }
 
     /** Diagonal semi-transparent watermark text on an Android canvas. */
-    private fun drawWatermarkOnCanvas(canvas: Canvas, pageW: Float, pageH: Float, text: String) {
+    private fun drawWatermarkOnCanvas(
+        canvas: Canvas, pageW: Float, pageH: Float, text: String, typeface: Typeface? = null,
+    ) {
         val paint = Paint().apply {
             color = Color.GRAY
             alpha = 70
             isAntiAlias = true
-            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+            this.typeface = typeface
+                ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         // Shrink the font until the text fits the page diagonal — never draw

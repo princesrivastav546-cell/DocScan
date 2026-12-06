@@ -50,4 +50,10 @@
     <string name="pdf_to_image_saved">Saved %1$d images (%2$s)</string>
     <string name="pdf_to_image_result_title">Images saved (%1$d)</string>
     <string name="pdf_to_image_page">Page %1$d · %2$s</string>
+
+    <!-- Merge (Theme Push 2): "Pick PDFs to merge" truncates to "Pick PDFs
+         to" in the half-width button (user screenshot 2026-12-06) — the
+         short label fits, and the card title + description already say
+         it is a merge. -->
+    <string name="merge_pick_short">Pick PDFs</string>
 </resources>

@@ -81,6 +81,15 @@ class ConvertActivity : AppCompatActivity() {
 
     private val sources = mutableListOf<File>()
     private var busy = false
+    /** Bundled Roboto Bold for exported watermarks (Theme Push 2) — the
+     *  phone's font must never reach an exported file. Resolved lazily
+     *  (safe from any thread); null falls back to the system bold in
+     *  ImageTools. */
+    private val watermarkTypeface: android.graphics.Typeface? by lazy {
+        runCatching {
+            androidx.core.content.res.ResourcesCompat.getFont(this, R.font.roboto_bold)
+        }.getOrNull()
+    }
     /**
      * Bitmaps currently shown in img_preview. The ImageView is shared by
      * the source thumbnail and the convert preview; each setter recycles
@@ -194,8 +203,12 @@ class ConvertActivity : AppCompatActivity() {
         // cannot meaningfully tune PDF quality from it — so hide all three
         // rather than let the user set values that are silently ignored.
         // (readForm still reads the slider's current value for PDF mode.)
-        // Format cards drive the hidden RadioGroup: the form still reads
-        // rg_format (see readForm), the cards only set it — and reflect it.
+        // Format chips drive the hidden RadioGroup: the form still reads
+        // rg_format (see readForm), the chips only set it — and reflect it.
+        // Warm theme (Theme Push 2): the chips are compact pills — the
+        // selected one is olive-filled with on-primary text, the rest are
+        // plain cards; the one-line description below the row follows the
+        // selection, reusing the old per-format sub strings.
         val rgFormat = findViewById<RadioGroup>(R.id.rg_format)
         val formatCards = mapOf(
             R.id.rb_jpg to findViewById<MaterialCardView>(R.id.card_format_jpg),
@@ -203,6 +216,19 @@ class ConvertActivity : AppCompatActivity() {
             R.id.rb_webp to findViewById<MaterialCardView>(R.id.card_format_webp),
             R.id.rb_pdf to findViewById<MaterialCardView>(R.id.card_format_pdf),
         )
+        val formatLabels = mapOf(
+            R.id.rb_jpg to findViewById<TextView>(R.id.tv_format_jpg),
+            R.id.rb_png to findViewById<TextView>(R.id.tv_format_png),
+            R.id.rb_webp to findViewById<TextView>(R.id.tv_format_webp),
+            R.id.rb_pdf to findViewById<TextView>(R.id.tv_format_pdf),
+        )
+        val formatDescs = mapOf(
+            R.id.rb_jpg to R.string.convert_format_jpg_sub,
+            R.id.rb_png to R.string.convert_format_png_sub,
+            R.id.rb_webp to R.string.convert_format_webp_sub,
+            R.id.rb_pdf to R.string.convert_format_pdf_sub,
+        )
+        val formatDescView = findViewById<TextView>(R.id.tv_format_desc)
         fun syncFormatCards() {
             val checked = rgFormat.checkedRadioButtonId
             val density = resources.displayMetrics.density
@@ -212,9 +238,15 @@ class ConvertActivity : AppCompatActivity() {
                 card.strokeColor = getColor(if (selected) R.color.primary else R.color.divider_color)
                 card.strokeWidth = ((if (selected) 2 else 1) * density).toInt()
                 card.setCardBackgroundColor(
-                    getColor(if (selected) R.color.card_variant else R.color.card),
+                    getColor(if (selected) R.color.primary else R.color.card),
+                )
+                formatLabels[id]?.setTextColor(
+                    getColor(if (selected) R.color.on_primary else R.color.text_primary),
                 )
             }
+            formatDescView.text = getString(
+                formatDescs[checked] ?: R.string.convert_format_jpg_sub,
+            )
         }
         formatCards.forEach { (id, card) -> card.setOnClickListener { rgFormat.check(id) } }
         fun syncFormatVisibility() {
@@ -487,7 +519,7 @@ class ConvertActivity : AppCompatActivity() {
             }
         }
         if (applyWatermark && settings.watermark.isNotEmpty()) {
-            val marked = ImageTools.applyTextWatermark(bmp, settings.watermark)
+            val marked = ImageTools.applyTextWatermark(bmp, settings.watermark, 90, watermarkTypeface)
             if (marked !== bmp) {
                 bmp.recycle()
                 bmp = marked

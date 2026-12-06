@@ -78,9 +78,22 @@ class MainActivity : AppCompatActivity() {
         // fire a (harmless but pointless) tab switch on launch/restore.
         navView.selectedItemId = currentTab
         navView.setOnItemSelectedListener { item ->
+            // Theme Push 2: the middle slot is the Scan FAB's spacer —
+            // tapping it (or the FAB) opens the scanner without switching
+            // tabs. Returning false leaves the selection on the current
+            // tab, so the active-indicator pill never lands on the spacer.
+            if (item.itemId == R.id.nav_scan) {
+                startActivity(ScannerActivity.intent(this))
+                return@setOnItemSelectedListener false
+            }
             if (item.itemId == currentTab) return@setOnItemSelectedListener true
             showTab(item.itemId)
             true
+        }
+        // Theme Push 2: the big raised circular Scan button in the centre
+        // of the bottom nav — same destination as Home's Scan button.
+        findViewById<View>(R.id.fab_scan).setOnClickListener {
+            startActivity(ScannerActivity.intent(this))
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

@@ -84,7 +84,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:maxLines="1"
-                            android:text="@string/merge_pick" />
+                            android:text="@string/merge_pick_short" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_merge_run"

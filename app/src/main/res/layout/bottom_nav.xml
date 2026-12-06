@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bottom navigation (4 tabs). All labels are always visible
+<!-- Bottom navigation (5 slots: Home / Documents / central Scan /
+     Tools / Settings). All labels are always visible
      (labelVisibilityMode=labeled — the AUTO default would hide the
-     labels of unselected tabs with 4 items) and the bar is a fixed
-     80dp, so every tab is a 48dp+ touch target. The bar is the last
+     labels of unselected tabs) and the bar is a fixed 80dp, so every
+     tab is a 48dp+ touch target. The middle slot is a spacer for the
+     raised Scan FAB (activity_main.xml) — its icon sits behind the FAB
+     and its (empty) label area is tappable to scan. The bar is the last
      child of activity_main's vertical LinearLayout, so tab content
      can never slide under it; every tab list also carries 16dp
      bottom padding (round-3 fix). -->

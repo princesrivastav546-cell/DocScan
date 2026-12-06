@@ -2,12 +2,20 @@
 <!-- Single-activity host: the toolbar and the bottom nav bar live here and
      are created exactly once. The four tabs are fragments inside
      fragment_container, added once and shown/hidden on tab switches, so a
-     tab tap never re-inflates the nav bar or any tab content. -->
+     tab tap never re-inflates the nav bar or any tab content.
+     Theme Push 2: the bottom nav has five slots (Home / Documents /
+     central Scan / Tools / Settings) — a big raised circular olive Scan
+     FAB floats above the bar's centre, over the middle menu slot.
+     clipChildren=false on the root and on the nav wrapper lets the FAB
+     draw above the bar into the content area, exactly like the mockup;
+     the tab lists keep their 16dp bottom padding (round-3 fix), so the
+     last row only ever loses its bottom-centre edge under the FAB. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
+    android:clipChildren="false"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -23,6 +31,29 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <include layout="@layout/bottom_nav" />
+    <!-- Bottom nav + central Scan FAB. The FAB is 64dp, olive (primary),
+         raised 20dp above the bar's top edge; it draws over the fragment
+         container above, so the wrapper and the root both allow children
+         to draw outside their bounds. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false">
+
+        <include layout="@layout/bottom_nav" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab_scan"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="-20dp"
+            android:contentDescription="@string/scan_document"
+            app:backgroundTint="?attr/colorPrimary"
+            app:fabCustomSize="64dp"
+            app:srcCompat="@drawable/ic_camera"
+            app:tint="?attr/colorOnPrimary" />
+
+    </FrameLayout>
 
 </LinearLayout>

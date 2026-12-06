@@ -36,7 +36,7 @@
             android:layout_width="28dp"
             android:layout_height="28dp"
             android:layout_gravity="top|end"
-            android:background="#80000000"
+            android:background="@color/scrim"
             android:contentDescription="@string/drag_handle_desc"
             android:padding="2dp"
             android:src="@drawable/ic_drag_handle" />

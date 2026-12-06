@@ -80,23 +80,24 @@
         </LinearLayout>
 
         <!-- Live zoom level (Phase 4): pinch the preview to zoom; shown
-             once the camera is bound. Rounded pill on the same dark scrim
-             as the hint (bg_hint_pill, shared with the crop screen), so
-             it reads over any preview. -->
+             once the camera is bound. Warm theme (Theme Push 2): an olive
+             pill (bg_olive_pill) with the on-primary text colour, so it
+             reads in both themes — the old dark scrim clashed with the
+             warm scanner chrome. -->
         <TextView
             android:id="@+id/tv_zoom"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
             android:layout_marginTop="@dimen/spacing_small"
-            android:background="@drawable/bg_hint_pill"
+            android:background="@drawable/bg_olive_pill"
             android:fontFamily="@font/docscan_sans"
             android:paddingStart="@dimen/spacing_small"
             android:paddingEnd="@dimen/spacing_small"
             android:paddingTop="2dp"
             android:paddingBottom="2dp"
             android:textAppearance="@style/TextAppearance.DocScan.Caption"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/colorOnPrimary"
             android:visibility="gone" />
 
         <!-- Live guidance: follows the detection / auto-scan state

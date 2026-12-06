@@ -15,4 +15,16 @@
          content below them. -->
     <string name="home_favorites_title">Favorites</string>
     <string name="home_recent_tools_title">Recently used tools</string>
+
+    <!-- Warm Home (Theme Push 2): hint under the Scan button, and the
+         stats row under the tagline — real counts, not decoration. -->
+    <string name="home_scan_hint">Tap to scan a document</string>
+    <plurals name="home_stats_documents">
+        <item quantity="one">%1$d Document</item>
+        <item quantity="other">%1$d Documents</item>
+    </plurals>
+    <plurals name="home_stats_folders">
+        <item quantity="one">%1$d Folder</item>
+        <item quantity="other">%1$d Folders</item>
+    </plurals>
 </resources>

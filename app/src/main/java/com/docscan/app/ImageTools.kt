@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Build
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -313,17 +314,23 @@ object ImageTools {
         return out
     }
 
-    /** Diagonal semi-transparent text watermark over a copy of [src]. */
-    fun applyTextWatermark(src: Bitmap, text: String, alpha: Int = 90): Bitmap {
+    /** Diagonal semi-transparent text watermark over a copy of [src].
+     *  Warm theme (Theme Push 2): [typeface] is the bundled Roboto Bold
+     *  (passed by ConvertActivity) — without it the watermark renders in
+     *  the phone's font. Null keeps the old system-bold fallback. */
+    fun applyTextWatermark(
+        src: Bitmap, text: String, alpha: Int = 90, typeface: Typeface? = null,
+    ): Bitmap {
         val out = src.copy(Bitmap.Config.ARGB_8888, true)
         val canvas = Canvas(out)
         val paint = Paint().apply {
             color = Color.WHITE
             this.alpha = alpha.coerceIn(0, 255)
             isAntiAlias = true
-            typeface = android.graphics.Typeface.create(
-                android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD,
-            )
+            this.typeface = typeface
+                ?: android.graphics.Typeface.create(
+                    android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD,
+                )
             textAlign = Paint.Align.CENTER
             setShadowLayer(4f, 2f, 2f, Color.BLACK)
         }

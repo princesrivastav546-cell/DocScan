@@ -84,9 +84,12 @@
                         android:textAppearance="@style/TextAppearance.DocScan.Caption"
                         android:visibility="gone" />
 
+                    <!-- Warm theme (Theme Push 2): 220dp -> 160dp — a
+                         compact preview strip, like the mockup. The
+                         switcher + thumbnail strip below are untouched. -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
-                        android:layout_height="220dp"
+                        android:layout_height="160dp"
                         android:layout_marginTop="@dimen/spacing_medium"
                         app:cardBackgroundColor="@color/card_variant">
 
@@ -236,6 +239,13 @@
                         android:paddingEnd="@dimen/spacing_large"
                         android:paddingBottom="@dimen/spacing_large">
 
+                        <!-- Warm theme (Theme Push 2): the 2x2 big format
+                             cards took half the screen — now one row of
+                             compact pills (selected = olive filled, see
+                             ConvertActivity.syncFormatCards) with a
+                             one-line description of the selected format
+                             below. Same card ids, so the Kotlin wiring
+                             (hidden RadioGroup) is untouched. -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -248,33 +258,21 @@
                                 android:layout_weight="1"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:minHeight="72dp"
+                                android:minHeight="44dp"
+                                app:cardCornerRadius="22dp"
                                 app:strokeColor="@color/divider_color"
                                 app:strokeWidth="1dp">
 
-                                <LinearLayout
-                                    android:layout_width="match_parent"
+                                <TextView
+                                    android:id="@+id/tv_format_jpg"
+                                    android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:gravity="center_vertical"
-                                    android:orientation="vertical"
-                                    android:padding="@dimen/spacing_medium">
+                                    android:layout_gravity="center"
+                                    android:fontFamily="@font/docscan_serif"
+                                    android:padding="@dimen/spacing_small"
+                                    android:text="JPG"
+                                    android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:fontFamily="@font/docscan_serif"
-                                        android:text="JPG"
-                                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
-
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="@dimen/spacing_xs"
-                                        android:fontFamily="@font/docscan_sans"
-                                        android:text="@string/convert_format_jpg_sub"
-                                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
-
-                                </LinearLayout>
                             </com.google.android.material.card.MaterialCardView>
 
                             <com.google.android.material.card.MaterialCardView
@@ -285,77 +283,46 @@
                                 android:layout_weight="1"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:minHeight="72dp"
+                                android:minHeight="44dp"
+                                app:cardCornerRadius="22dp"
                                 app:strokeColor="@color/divider_color"
                                 app:strokeWidth="1dp">
 
-                                <LinearLayout
-                                    android:layout_width="match_parent"
+                                <TextView
+                                    android:id="@+id/tv_format_png"
+                                    android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:gravity="center_vertical"
-                                    android:orientation="vertical"
-                                    android:padding="@dimen/spacing_medium">
+                                    android:layout_gravity="center"
+                                    android:fontFamily="@font/docscan_serif"
+                                    android:padding="@dimen/spacing_small"
+                                    android:text="PNG"
+                                    android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:fontFamily="@font/docscan_serif"
-                                        android:text="PNG"
-                                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
-
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="@dimen/spacing_xs"
-                                        android:fontFamily="@font/docscan_sans"
-                                        android:text="@string/convert_format_png_sub"
-                                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
-
-                                </LinearLayout>
                             </com.google.android.material.card.MaterialCardView>
-
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_small"
-                            android:orientation="horizontal">
 
                             <com.google.android.material.card.MaterialCardView
                                 android:id="@+id/card_format_webp"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/spacing_small"
                                 android:layout_weight="1"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:minHeight="72dp"
+                                android:minHeight="44dp"
+                                app:cardCornerRadius="22dp"
                                 app:strokeColor="@color/divider_color"
                                 app:strokeWidth="1dp">
 
-                                <LinearLayout
-                                    android:layout_width="match_parent"
+                                <TextView
+                                    android:id="@+id/tv_format_webp"
+                                    android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:gravity="center_vertical"
-                                    android:orientation="vertical"
-                                    android:padding="@dimen/spacing_medium">
+                                    android:layout_gravity="center"
+                                    android:fontFamily="@font/docscan_serif"
+                                    android:padding="@dimen/spacing_small"
+                                    android:text="WEBP"
+                                    android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:fontFamily="@font/docscan_serif"
-                                        android:text="WEBP"
-                                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
-
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="@dimen/spacing_xs"
-                                        android:fontFamily="@font/docscan_sans"
-                                        android:text="@string/convert_format_webp_sub"
-                                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
-
-                                </LinearLayout>
                             </com.google.android.material.card.MaterialCardView>
 
                             <com.google.android.material.card.MaterialCardView
@@ -366,36 +333,35 @@
                                 android:layout_weight="1"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:minHeight="72dp"
+                                android:minHeight="44dp"
+                                app:cardCornerRadius="22dp"
                                 app:strokeColor="@color/divider_color"
                                 app:strokeWidth="1dp">
 
-                                <LinearLayout
-                                    android:layout_width="match_parent"
+                                <TextView
+                                    android:id="@+id/tv_format_pdf"
+                                    android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:gravity="center_vertical"
-                                    android:orientation="vertical"
-                                    android:padding="@dimen/spacing_medium">
+                                    android:layout_gravity="center"
+                                    android:fontFamily="@font/docscan_serif"
+                                    android:padding="@dimen/spacing_small"
+                                    android:text="PDF"
+                                    android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:fontFamily="@font/docscan_serif"
-                                        android:text="PDF"
-                                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
-
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="@dimen/spacing_xs"
-                                        android:fontFamily="@font/docscan_sans"
-                                        android:text="@string/convert_format_pdf_sub"
-                                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
-
-                                </LinearLayout>
                             </com.google.android.material.card.MaterialCardView>
 
                         </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_format_desc"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/spacing_small"
+                            android:fontFamily="@font/docscan_sans"
+                            android:text="@string/convert_format_jpg_sub"
+                            android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
 
                         <!-- Hidden: the form still reads the RadioGroup, so
                              the cards only drive it (see ConvertActivity). -->

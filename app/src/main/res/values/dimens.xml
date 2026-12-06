@@ -24,8 +24,10 @@
     <dimen name="grid_thumb_height">120dp</dimen>
     <!-- Favourites row card width (Home, Phase 3): the grid card is
          match_parent by design, so the horizontal row fixes the width
-         per card in the adapter instead. -->
-    <dimen name="fav_card_width">168dp</dimen>
+         per card in the adapter instead. Warm Home (Theme Push 2):
+         168dp -> 188dp — larger thumbnails with soft shadows, like
+         the v4 mockup. -->
+    <dimen name="fav_card_width">188dp</dimen>
     <dimen name="page_thumb_height">150dp</dimen>
 
     <!-- Dividers and badges -->

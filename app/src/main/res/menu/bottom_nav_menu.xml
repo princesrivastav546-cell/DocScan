@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Bottom navigation (Theme Push 2): five slots — Home, Documents, a
+     central Scan slot, Tools, Settings. The middle slot is a SPACER for
+     the raised circular Scan FAB that floats above the bar (see
+     activity_main.xml): it keeps the other four tabs evenly spaced and
+     its label area is tappable to scan. Its title is intentionally empty
+     (no label under the FAB, like the mockup) and its icon sits behind
+     the FAB; MainActivity handles nav_scan by opening the scanner
+     without switching tabs. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/nav_home"
@@ -8,6 +16,10 @@
         android:id="@+id/nav_documents"
         android:icon="@drawable/ic_folder"
         android:title="@string/nav_documents" />
+    <item
+        android:id="@+id/nav_scan"
+        android:icon="@drawable/ic_camera"
+        android:title="" />
     <item
         android:id="@+id/nav_tools"
         android:icon="@drawable/ic_grid"
