@@ -4,11 +4,25 @@
      screen instead of below the empty RecyclerView. Shown/hidden with
      EmptyState.show()/hide(). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="@dimen/spacing_large">
+
+    <!-- Per-state icon (Phase 4 Push 4): the caller passes one via
+         EmptyState.show(..., iconRes) — folder for an empty library,
+         search for no matches, check for an empty Trash. GONE when no
+         icon is passed (Home / Review / Collage), so those screens
+         render exactly as before. Muted tint, decorative (@null). -->
+    <ImageView
+        android:id="@+id/empty_icon"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@null"
+        android:visibility="gone"
+        app:tint="@color/text_secondary" />
 
     <TextView
         android:id="@+id/empty_title"

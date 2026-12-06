@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/screen_black"
     android:orientation="vertical">
 
+    <!-- Always-black camera screen: the title and the back arrow use
+         the camera tokens directly (Phase 4 Push 4) instead of the
+         Material3 Dark ActionBar overlay — same near-white on black in
+         both themes, now owned by the app's own tokens. -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="@color/screen_black"
-        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
+        app:navigationIconTint="@color/camera_text_primary"
+        app:titleTextColor="@color/camera_text_primary" />
 
     <!-- Full-screen page image: pinch 1x–6x, pan, double-tap reset
          (ZoomableImageView — the same gestures as the crop preview). -->

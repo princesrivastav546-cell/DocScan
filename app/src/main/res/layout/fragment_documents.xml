@@ -89,13 +89,17 @@
          are selected (long-press to enter, non-trash filters only).
          Count + Select all / Clear on the first row; the actions scroll
          horizontally on the second row so every action stays reachable
-         at 360dp width. -->
+         at 360dp width. Phase 4 Push 4: the bar sits on a rounded
+         surface-variant panel (bg_info_bar) so it reads as a bar over
+         the background instead of floating buttons. -->
     <LinearLayout
         android:id="@+id/selection_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_small"
+        android:background="@drawable/bg_info_bar"
         android:orientation="vertical"
+        android:padding="@dimen/spacing_medium"
         android:visibility="gone">
 
         <LinearLayout
@@ -201,13 +205,16 @@
     </LinearLayout>
 
     <!-- Shown only while the Trash filter is active and non-empty:
-         how much is in trash, plus the Empty trash action. -->
+         how much is in trash, plus the Empty trash action. Same
+         rounded surface panel as the selection bar (Phase 4 Push 4). -->
     <LinearLayout
         android:id="@+id/trash_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_medium"
+        android:background="@drawable/bg_info_bar"
         android:orientation="horizontal"
+        android:padding="@dimen/spacing_medium"
         android:visibility="gone">
 
         <TextView

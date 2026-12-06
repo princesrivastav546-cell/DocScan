@@ -4,9 +4,9 @@
      date/pages, favourite star, folder label and Trash badge.
      Ids are the DocListAdapter contract: doc_thumb, doc_name, doc_meta,
      doc_star, doc_folder, doc_trash_badge. doc_overflow is GONE unless the
-     host wires it — HomeFragment does (attach listener, same menu as
-     long-press); the Documents tab leaves it hidden so it never appears
-     as a dead button there. -->
+     host wires it — HomeFragment and DocumentsFragment both do (attach
+     listener, same menu as long-press), so it never appears as a dead
+     button anywhere. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.DocScan.DocumentRow"
@@ -64,7 +64,9 @@
                 android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
             <!-- Per-document more-options menu (48dp touch target).
-                 Hidden by default; see the layout comment above. -->
+                 Hidden by default; the host fragment shows + wires it
+                 (HomeFragment and DocumentsFragment both do — attach
+                 listener, same menu as long-press). -->
             <ImageButton
                 android:id="@+id/doc_overflow"
                 android:layout_width="48dp"

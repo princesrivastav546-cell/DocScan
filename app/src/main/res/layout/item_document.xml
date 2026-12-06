@@ -4,9 +4,9 @@
      name, date/pages, favourite star, folder label and Trash badge.
      Ids are the DocListAdapter contract: doc_thumb, doc_name, doc_meta,
      doc_star, doc_folder, doc_trash_badge. doc_overflow is GONE unless the
-     host wires it — HomeFragment does (attach listener, same menu as
-     long-press); the Documents tab leaves it hidden so it never appears
-     as a dead button there. -->
+     host wires it — HomeFragment and DocumentsFragment both do (attach
+     listener, same menu as long-press), so it never appears as a dead
+     button anywhere. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.DocScan.DocumentRow"
@@ -62,15 +62,17 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
+            <!-- Name uses the shared SectionTitle appearance (Phase 4
+                 Push 4): TitleMedium + on-surface colour + sans-serif,
+                 identical rendering to before — the hardcoded
+                 fontFamily/textAppearance/textColor trio is gone. -->
             <TextView
                 android:id="@+id/doc_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="sans-serif"
                 android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:textColor="?attr/colorOnSurface" />
+                android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
             <TextView
                 android:id="@+id/doc_meta"
@@ -127,8 +129,9 @@
         </LinearLayout>
 
         <!-- Per-document more-options menu (48dp touch target). Hidden by
-             default; HomeFragment shows + wires it, DocumentsFragment does
-             not (yet) — see the layout comment above. -->
+             default; the host fragment shows + wires it (HomeFragment and
+             DocumentsFragment both do — attach listener, same menu as
+             long-press). -->
         <ImageButton
             android:id="@+id/doc_overflow"
             android:layout_width="48dp"

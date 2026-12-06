@@ -145,6 +145,32 @@ class DocumentsFragment : Fragment() {
         applyLayoutManager()
         setAdapter()
 
+        // Per-row overflow menu (R.id.doc_overflow): the button lives in
+        // the shared row layouts but is GONE unless wired here — same
+        // pattern as HomeFragment (Phase 4 Push 4 closes the gap: the
+        // overflow was wired on Home only). Wiring happens on attach
+        // because the adapter binds rows, not this fragment; the
+        // position is resolved at click time, so recycling can never
+        // open the menu for the wrong document. Opens the same menu as
+        // long-press (showDocMenu — full menu, or the trash menu in
+        // the Trash filter).
+        recycler.addOnChildAttachStateChangeListener(
+            object : RecyclerView.OnChildAttachStateChangeListener {
+                override fun onChildViewAttachedToWindow(view: View) {
+                    val overflow = view.findViewById<View>(R.id.doc_overflow) ?: return
+                    overflow.visibility = View.VISIBLE
+                    overflow.setOnClickListener {
+                        val pos = recycler.getChildAdapterPosition(view)
+                        if (pos != RecyclerView.NO_POSITION) {
+                            showDocMenu(adapter.currentList[pos].doc)
+                        }
+                    }
+                }
+
+                override fun onChildViewDetachedFromWindow(view: View) = Unit
+            },
+        )
+
         btnEmptyTrash.setOnClickListener { confirmEmptyTrash() }
 
         // Selection bar (Phase 4 Push 3): GONE until selection mode.
@@ -390,14 +416,26 @@ class DocumentsFragment : Fragment() {
                     )
                 }
                 if (items.isEmpty()) {
-                    val (title, message) = when {
-                        filter == Filter.TRASH -> getString(R.string.empty_trash_title) to
-                            getString(R.string.empty_trash_message)
-                        query.isNotBlank() -> getString(R.string.no_results) to ""
-                        else -> getString(R.string.empty_docs_title) to
-                            getString(R.string.empty_docs_message)
+                    // Each empty state keeps its own copy AND icon
+                    // (Phase 4 Push 4): folder for an empty library,
+                    // search for no matches, check for an empty Trash.
+                    val (title, message, icon) = when {
+                        filter == Filter.TRASH -> Triple(
+                            getString(R.string.empty_trash_title),
+                            getString(R.string.empty_trash_message),
+                            R.drawable.ic_check_circle,
+                        )
+                        query.isNotBlank() -> Triple(
+                            getString(R.string.no_results), "",
+                            R.drawable.ic_search,
+                        )
+                        else -> Triple(
+                            getString(R.string.empty_docs_title),
+                            getString(R.string.empty_docs_message),
+                            R.drawable.ic_folder,
+                        )
                     }
-                    EmptyState.show(emptyState, title, message)
+                    EmptyState.show(emptyState, title, message, icon)
                 } else {
                     EmptyState.hide(emptyState)
                 }
