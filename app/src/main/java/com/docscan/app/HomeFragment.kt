@@ -56,6 +56,8 @@ class HomeFragment : Fragment() {
     private lateinit var recentAdapter: RecentToolsAdapter
     /** Warm Home stats row ("N Documents · M Folders", Theme Push 2). */
     private lateinit var statsView: TextView
+    /** Skeleton placeholder rows while the first load runs (Phase 7). */
+    private lateinit var skeletonView: View
 
     /** [DocumentStore.version] the list was last loaded at (-1 = never). */
     private var lastLoadedVersion = -1L
@@ -205,6 +207,7 @@ class HomeFragment : Fragment() {
         recycler = view.findViewById(R.id.doc_list)
         emptyState = view.findViewById(R.id.empty_state)
         statsView = view.findViewById(R.id.tv_home_stats)
+        skeletonView = view.findViewById(R.id.skeleton_list)
         recycler.layoutManager = LinearLayoutManager(requireContext())
         adapter = DocListAdapter(false,
             onOpen = { doc -> startActivity(ReviewActivity.intent(requireActivity(), doc.id)) },
@@ -325,6 +328,13 @@ class HomeFragment : Fragment() {
         val loadVersion = DocumentStore.version
         loadingVersion = loadVersion
         val ctx = requireContext().applicationContext
+        // Phase 7 skeleton: only the first load (no rows yet) shows the
+        // placeholder rows — a reload over existing rows must not flash.
+        if (::skeletonView.isInitialized && lastLoadedVersion == -1L
+            && adapter.currentList.isEmpty()
+        ) {
+            skeletonView.visibility = View.VISIBLE
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val items = withContext(Dispatchers.IO) {
@@ -344,6 +354,7 @@ class HomeFragment : Fragment() {
                 // version behind, so the next check reloads again.
                 lastLoadedVersion = loadVersion
                 adapter.submitList(items)
+                if (::skeletonView.isInitialized) skeletonView.visibility = View.GONE
                 // Favourites are the favourited subset of this same load
                 // (DocumentStore.listFavorites is exactly this filter) —
                 // no second manifest read. The section hides when empty.
@@ -370,7 +381,10 @@ class HomeFragment : Fragment() {
                     EmptyState.hide(emptyState)
                 }
             } finally {
-                if (gen == loadGen) loadingVersion = null
+                if (gen == loadGen) {
+                    loadingVersion = null
+                    if (::skeletonView.isInitialized) skeletonView.visibility = View.GONE
+                }
             }
         }
     }

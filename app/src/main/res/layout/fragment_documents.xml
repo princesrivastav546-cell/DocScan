@@ -251,6 +251,16 @@
             android:clipToPadding="false"
             android:paddingBottom="@dimen/spacing_large" />
 
+        <!-- Skeleton loading rows (Phase 7): shown only while the first
+             load runs (see DocumentsFragment.reload); hidden once the
+             list submits. Sits above the list, below the empty state. -->
+        <include
+            android:id="@+id/skeleton_list"
+            layout="@layout/skeleton_doc_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
         <include
             android:id="@+id/empty_state"
             layout="@layout/empty_state"

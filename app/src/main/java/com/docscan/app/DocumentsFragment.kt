@@ -62,6 +62,8 @@ class DocumentsFragment : Fragment() {
 
     private lateinit var recycler: RecyclerView
     private lateinit var emptyState: View
+    /** Skeleton placeholder rows while the first load runs (Phase 7). */
+    private lateinit var skeletonView: View
     private lateinit var chipGroup: ChipGroup
     private lateinit var trashBar: View
     private lateinit var tvTrashInfo: TextView
@@ -110,6 +112,7 @@ class DocumentsFragment : Fragment() {
 
         recycler = view.findViewById(R.id.doc_list)
         emptyState = view.findViewById(R.id.empty_state)
+        skeletonView = view.findViewById(R.id.skeleton_list)
         chipGroup = view.findViewById(R.id.folder_chips)
         trashBar = view.findViewById(R.id.trash_bar)
         tvTrashInfo = view.findViewById(R.id.tv_trash_info)
@@ -352,6 +355,14 @@ class DocumentsFragment : Fragment() {
         val loadVersion = DocumentStore.version
         loadingVersion = loadVersion
         val ctx = requireContext().applicationContext
+        // Phase 7 skeleton: only the first load (no rows yet) shows the
+        // placeholder rows — search/filter/sort reloads keep the existing
+        // rows visible instead of flashing.
+        if (::skeletonView.isInitialized && lastLoadedVersion == -1L
+            && adapter.currentList.isEmpty()
+        ) {
+            skeletonView.visibility = View.VISIBLE
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val (items, folders, trashBytes) = withContext(Dispatchers.IO) {
@@ -391,6 +402,7 @@ class DocumentsFragment : Fragment() {
                 lastLoadedVersion = loadVersion
                 currentItems = sortedItems(items)
                 adapter.submitList(currentItems)
+                if (::skeletonView.isInitialized) skeletonView.visibility = View.GONE
                 // Prune the selection to documents still in the list: a
                 // search, a trash/restore or a delete during selection
                 // must not leave ghost ids behind. An emptied selection
@@ -440,7 +452,10 @@ class DocumentsFragment : Fragment() {
                     EmptyState.hide(emptyState)
                 }
             } finally {
-                if (gen == loadGen) loadingVersion = null
+                if (gen == loadGen) {
+                    loadingVersion = null
+                    if (::skeletonView.isInitialized) skeletonView.visibility = View.GONE
+                }
             }
         }
     }

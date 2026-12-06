@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tab-switch fade-in (Phase 7 Polish): 150ms, the short animation
+     token — a subtle crossfade so tab switches feel smooth instead of
+     snapping instantly. No heavy custom animation. -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="@integer/anim_duration_short"
+    android:fromAlpha="0.0"
+    android:toAlpha="1.0" />

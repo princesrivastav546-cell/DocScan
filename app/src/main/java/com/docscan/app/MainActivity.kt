@@ -127,7 +127,11 @@ class MainActivity : AppCompatActivity() {
         val fm = supportFragmentManager
         val toShow = fm.findFragmentByTag(tagFor(tabId)) ?: return
         val toHide = fm.findFragmentByTag(tagFor(currentTab)) ?: return
-        fm.beginTransaction().hide(toHide).show(toShow).commit()
+        // Phase 7 Polish: a 150ms crossfade (the short animation token)
+        // so tab switches feel smooth instead of snapping instantly.
+        fm.beginTransaction()
+            .setCustomAnimations(R.anim.tab_fade_in, R.anim.tab_fade_out)
+            .hide(toHide).show(toShow).commit()
         currentTab = tabId
         title = titleFor(tabId)
         updateToolbar(tabId)
