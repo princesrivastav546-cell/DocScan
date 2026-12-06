@@ -25,6 +25,10 @@
     <color name="border">#E5EAF2</color>
     <color name="divider">#E5EAF2</color>
     <color name="success">#16A085</color>
+    <!-- Amber state for the scanner level hint (Phase 4): the phone is
+         slightly tilted — readable on the always-black camera preview
+         in both themes (same value in values-night/colors.xml). -->
+    <color name="warning">#F59E0B</color>
     <!-- Bottom-nav selected pill: light blue tint of the primary, so the
          primary-coloured icon + label read clearly on top of it. -->
     <color name="nav_active_indicator">#DBEAFE</color>

@@ -37,6 +37,7 @@
                 style="@style/Widget.DocScan.Button.Outlined.OnDark"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/close" />
 
@@ -51,6 +52,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checkable="true"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/scanner_grid" />
 
@@ -59,7 +61,9 @@
                 style="@style/Widget.DocScan.Button.Outlined.OnDark"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
                 android:checkable="true"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/flash" />
 
@@ -67,6 +71,8 @@
                 android:id="@+id/btn_done"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/done"
                 android:visibility="gone" />
@@ -74,15 +80,16 @@
         </LinearLayout>
 
         <!-- Live zoom level (Phase 4): pinch the preview to zoom; shown
-             once the camera is bound. Small pill on the same dark scrim
-             as the hint, so it reads over any preview. -->
+             once the camera is bound. Rounded pill on the same dark scrim
+             as the hint (bg_hint_pill, shared with the crop screen), so
+             it reads over any preview. -->
         <TextView
             android:id="@+id/tv_zoom"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
             android:layout_marginTop="@dimen/spacing_small"
-            android:background="@color/hint_scrim"
+            android:background="@drawable/bg_hint_pill"
             android:fontFamily="sans-serif"
             android:paddingStart="@dimen/spacing_small"
             android:paddingEnd="@dimen/spacing_small"
@@ -101,13 +108,27 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/spacing_small"
-            android:background="@color/hint_scrim"
+            android:background="@drawable/bg_hint_pill"
             android:fontFamily="sans-serif"
             android:gravity="center"
             android:padding="@dimen/spacing_small"
             android:text="@string/scanner_hint"
             android:textAppearance="@style/TextAppearance.DocScan.Body"
             android:textColor="@android:color/white" />
+
+        <!-- Level hint (Phase 4 Push 2): bubble level in the top chrome —
+             centred under the guidance pill, so it never overlaps the
+             controls and never blocks the capture area. Gone until the
+             first sensor reading (or forever, without an accelerometer).
+             The dot marks the low side; green when level. -->
+        <com.docscan.app.LevelView
+            android:id="@+id/level_view"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:contentDescription="@string/scanner_level_desc"
+            android:visibility="gone" />
 
     </LinearLayout>
 
@@ -126,6 +147,14 @@
         android:layout_gravity="bottom"
         android:background="@color/hint_scrim"
         android:orientation="vertical">
+
+        <!-- Restyle (Phase 4 Push 2): a defined top edge for the chrome,
+             so the bar reads as a panel over the preview instead of a
+             fading scrim. -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/divider_height"
+            android:background="@color/camera_divider" />
 
         <LinearLayout
             android:id="@+id/loop_bar"

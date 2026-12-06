@@ -24,6 +24,13 @@
         app:subtitleTextColor="@color/camera_text_secondary"
         app:titleTextColor="@android:color/white" />
 
+    <!-- Restyle (Phase 4 Push 2): a defined edge under the toolbar, so
+         the black editor area reads as a separate panel. -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_height"
+        android:background="@color/camera_divider" />
+
     <!-- Corner editor + live enhancement preview (U-09): the preview image
          overlays the corner view while a non-Original transform is selected. -->
     <FrameLayout
@@ -75,6 +82,18 @@
             android:text="@string/crop_zoom_hint"
             android:textColor="@android:color/white"
             android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+        <!-- Busy spinner (Phase 4 Push 2 restyle): centred over the editor
+             while detection / preview / confirm runs, instead of dangling
+             below the control card. Same view, same id, same visibility
+             logic in CropActivity.setBusy — position only. The spinner
+             takes no touches, so corner dragging is unaffected. -->
+        <ProgressBar
+            android:id="@+id/crop_progress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone" />
 
     </FrameLayout>
 
@@ -261,12 +280,5 @@
         </LinearLayout>
 
     </com.google.android.material.card.MaterialCardView>
-
-    <ProgressBar
-        android:id="@+id/crop_progress"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:visibility="gone" />
 
 </LinearLayout>

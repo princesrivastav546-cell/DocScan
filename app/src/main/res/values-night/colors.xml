@@ -21,6 +21,10 @@
     <color name="border">#293751</color>
     <color name="divider">#293751</color>
     <color name="success">#34D399</color>
+    <!-- Amber state for the scanner level hint (Phase 4): the phone is
+         slightly tilted — readable on the always-black camera preview
+         in both themes (same value as values/colors.xml). -->
+    <color name="warning">#F59E0B</color>
     <!-- Bottom-nav selected pill: deep navy tint, so the bright primary
          icon + label read clearly on top of it. -->
     <color name="nav_active_indicator">#1E3A5F</color>

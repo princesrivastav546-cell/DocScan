@@ -5,6 +5,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -42,6 +46,9 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.sqrt
 
 /**
  * Live scanner: CameraX preview with the native engine detecting the document
@@ -122,6 +129,24 @@ class ScannerActivity : AppCompatActivity() {
 
     /** Rule-of-thirds gridlines overlay on the CropView (Phase 4). */
     private var gridOn = false
+
+    /**
+     * Level hint (Phase 4 Push 2): accelerometer-driven bubble level in
+     * the top chrome. Registered in onResume, unregistered in onPause —
+     * never while Crop is open (this activity is paused then) and never
+     * after onDestroy. A null sensor (rare) leaves the view GONE
+     * forever. Samples are low-pass filtered (alpha 0.2) so the dot
+     * does not jitter; the first sample seeds the filter instead of
+     * sweeping from zero.
+     */
+    private lateinit var levelView: LevelView
+    private var sensorManager: SensorManager? = null
+    private var accelerometer: Sensor? = null
+    private var levelListener: SensorEventListener? = null
+    private var smoothAx = 0f
+    private var smoothAy = 0f
+    private var smoothAz = 0f
+    private var levelSeeded = false
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -332,6 +357,7 @@ class ScannerActivity : AppCompatActivity() {
         zoomView = findViewById(R.id.tv_zoom)
         doneButton = findViewById(R.id.btn_done)
         gridButton = findViewById(R.id.btn_grid)
+        levelView = findViewById(R.id.level_view)
         previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
         cropView.scaleType = PreviewView.ScaleType.FIT_CENTER
         // Detection quad in the design-system success colour (CropView draws
@@ -364,6 +390,21 @@ class ScannerActivity : AppCompatActivity() {
             gridOn = !gridOn
             gridButton.isChecked = gridOn
             cropView.showGrid = gridOn
+        }
+        // Phase 4 Push 2 level hint: accelerometer → bubble level. The
+        // listener is created here but only registered in onResume, so
+        // no sensor runs while Crop is open or the activity is paused.
+        // A missing accelerometer leaves the view GONE forever.
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager?
+        accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        levelListener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                updateLevel(event.values[0], event.values[1], event.values[2])
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+                // No-op: tilt only needs the raw vector.
+            }
         }
         // Phase 4 pinch zoom on the live preview. The detector lives on
         // the PreviewView only; the CropView overlay above it takes no
@@ -447,6 +488,21 @@ class ScannerActivity : AppCompatActivity() {
                 showPermissionDeniedDialog()
             }
         }
+        // Phase 4 Push 2: start the level hint while the scanner is
+        // visible. Registering the same listener twice is safe (the
+        // system replaces it); a missing accelerometer registers nothing.
+        val sensor = accelerometer
+        val listener = levelListener
+        if (sensor != null && listener != null) {
+            sensorManager?.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        }
+    }
+
+    override fun onPause() {
+        // Phase 4 Push 2: stop the level hint while the scanner is not
+        // visible (Crop open, home, another app) — no sensor drain.
+        sensorManager?.unregisterListener(levelListener)
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -710,6 +766,44 @@ class ScannerActivity : AppCompatActivity() {
      *  the camera is bound. */
     private fun updateZoomLabel() {
         zoomView.text = getString(R.string.scanner_zoom_label, currentZoomRatio)
+    }
+
+    /**
+     * Level hint (Phase 4 Push 2): one accelerometer sample → bubble
+     * position. Tilt is the angle of the gravity vector from the
+     * device's Z axis (0° = flat on the table, screen up). The dot is
+     * fed the low-pass-filtered in-plane components, normalised by g,
+     * so its direction is the low side and its deflection is
+     * sin(tilt) / sin(12°). Beyond 45° the phone is not in a tabletop
+     * scanning posture (e.g. scanning a wall), so the view hides
+     * instead of showing a permanently red indicator. Called on the
+     * main thread — the listener is registered from onResume.
+     */
+    private fun updateLevel(ax: Float, ay: Float, az: Float) {
+        if (!levelSeeded) {
+            smoothAx = ax
+            smoothAy = ay
+            smoothAz = az
+            levelSeeded = true
+        } else {
+            val alpha = 0.2f
+            smoothAx += alpha * (ax - smoothAx)
+            smoothAy += alpha * (ay - smoothAy)
+            smoothAz += alpha * (az - smoothAz)
+        }
+        val g = sqrt(smoothAx * smoothAx + smoothAy * smoothAy + smoothAz * smoothAz)
+        if (g < 1f) return
+        val tiltRadians = atan2(
+            sqrt(smoothAx * smoothAx + smoothAy * smoothAy),
+            abs(smoothAz),
+        )
+        val tiltDegrees = Math.toDegrees(tiltRadians.toDouble()).toFloat()
+        if (tiltDegrees > LevelView.HIDDEN_BEYOND_DEGREES) {
+            levelView.visibility = View.GONE
+            return
+        }
+        levelView.visibility = View.VISIBLE
+        levelView.setTilt(smoothAx / g, smoothAy / g, tiltDegrees)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
