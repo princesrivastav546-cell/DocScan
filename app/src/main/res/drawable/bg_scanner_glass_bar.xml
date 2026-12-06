@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glass control bar behind Grid / Flash / Done (round-11 fix,
+     preview): a translucent warm dark-brown panel with a faint cream
+     rim, so the bar reads as glass floating over the live preview.
+     Colours are fixed (not theme tokens) — the camera preview is
+     always dark, like the other scanner chrome. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#995C4A33" />
+    <stroke
+        android:width="1dp"
+        android:color="#40F5F0E6" />
+    <corners android:radius="@dimen/scanner_glass_bar_corner_radius" />
+</shape>

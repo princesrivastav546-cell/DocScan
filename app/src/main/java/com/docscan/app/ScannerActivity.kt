@@ -73,9 +73,6 @@ class ScannerActivity : AppCompatActivity() {
          *  a rotation never resets them to the Settings defaults. */
         private const val STATE_AUTO_SCAN = "auto_scan_on"
         private const val STATE_FLASH = "flash_on"
-        /** Rotation state: whether the intro empty state was showing,
-         *  so a rotation on the intro does not start the camera. */
-        private const val STATE_INTRO_VISIBLE = "intro_visible"
 
         fun intent(activity: Activity, docId: String? = null, replaceIndex: Int = -1): Intent =
             Intent(activity, ScannerActivity::class.java).apply {
@@ -93,11 +90,13 @@ class ScannerActivity : AppCompatActivity() {
     private lateinit var pageStrip: RecyclerView
     private lateinit var zoomView: TextView
     private lateinit var doneButton: MaterialButton
-    /** Intro empty state (scanner redesign, approved preview): the
-     *  "Use your camera to scan document" overlay. Shown only on a
-     *  fresh launch; the camera starts on "Start scanning". */
-    private lateinit var introOverlay: View
-    private var introVisible = false
+    /** Done's column in the glass control bar (round-11 fix, preview):
+     *  the whole column (circle + "Done" label) hides until the first
+     *  page is captured, so the bar never shows a dangling label. */
+    private lateinit var doneColumn: View
+    /** Level pill (round-11 fix, preview): the small dark pill holding
+     *  the LevelView + "Level" label. Toggled as one unit. */
+    private lateinit var levelPill: View
     private lateinit var gridButton: MaterialButton
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
@@ -165,7 +164,6 @@ class ScannerActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            hideIntro()
             startCamera()
         } else showPermissionDeniedDialog()
     }
@@ -372,9 +370,10 @@ class ScannerActivity : AppCompatActivity() {
         pageStrip = findViewById(R.id.page_strip)
         zoomView = findViewById(R.id.tv_zoom)
         doneButton = findViewById(R.id.btn_done)
+        doneColumn = findViewById(R.id.col_done)
         gridButton = findViewById(R.id.btn_grid)
-        introOverlay = findViewById(R.id.intro_overlay)
         levelView = findViewById(R.id.level_view)
+        levelPill = findViewById(R.id.level_pill)
         previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
         cropView.scaleType = PreviewView.ScaleType.FIT_CENTER
         // Detection quad in the design-system success colour (CropView draws
@@ -405,9 +404,6 @@ class ScannerActivity : AppCompatActivity() {
         // Redesign: the clock/history circle opens the Documents tab
         // (recent scans) — a real destination, never a dead button.
         findViewById<MaterialButton>(R.id.btn_history).setOnClickListener { openDocuments() }
-        findViewById<MaterialButton>(R.id.btn_intro_back).setOnClickListener { finish() }
-        findViewById<MaterialButton>(R.id.btn_intro_history).setOnClickListener { openDocuments() }
-        findViewById<MaterialButton>(R.id.btn_intro_start).setOnClickListener { startFromIntro() }
         // Phase 4 loop: Done ends the scan — back to Review when this
         // scanner was launched from Review, straight into Review on
         // the new document when launched fresh (e.g. from Home). The
@@ -465,15 +461,6 @@ class ScannerActivity : AppCompatActivity() {
             cropView.showGrid = gridOn
             if (loopDocId != null) refreshLoopBar()
         }
-        // Scanner redesign: the intro overlay shows only on a fresh
-        // launch (no loop document, no Add-page target, no
-        // retake/replace) — never mid-loop, never on an Add-page or
-        // retake launch. Its visibility survives a rotation via saved
-        // state, so rotating on the intro does not start the camera
-        // behind it.
-        introVisible = savedInstanceState?.getBoolean(STATE_INTRO_VISIBLE)
-            ?: (loopDocId == null && replaceIndex < 0)
-        introOverlay.visibility = if (introVisible) View.VISIBLE else View.GONE
         // Start in the user's preferred state from Settings; the toggles
         // below still change auto-scan / flash for this session only.
         // Restored across a rotation (redesign 2026-12-06: the scanner
@@ -503,16 +490,14 @@ class ScannerActivity : AppCompatActivity() {
             updateHint()
         }
 
-        // The intro overlay owns the first camera start: nothing starts
-        // (and no permission prompt appears) until "Start scanning".
-        if (!introVisible) {
-            maybeStartCamera()
-        }
+        // Round-11 fix: no intro overlay any more — the scanner opens
+        // straight to the live camera, so the camera starts here (the
+        // permission prompt appears first when needed).
+        maybeStartCamera()
     }
 
     /** Start the camera now, asking for the permission first when
-     *  needed. Used from onCreate (no intro) and from the intro's
-     *  "Start scanning" tap. */
+     *  needed. Used from onCreate. */
     private fun maybeStartCamera() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
@@ -521,18 +506,6 @@ class ScannerActivity : AppCompatActivity() {
         } else {
             permissionLauncher.launch(Manifest.permission.CAMERA)
         }
-    }
-
-    /** Intro "Start scanning": hide the overlay, then start the camera
-     *  (permission prompt first when needed). */
-    private fun startFromIntro() {
-        hideIntro()
-        maybeStartCamera()
-    }
-
-    private fun hideIntro() {
-        introVisible = false
-        introOverlay.visibility = View.GONE
     }
 
     /** Clock/history button: leave the scanner for the Documents tab
@@ -551,7 +524,6 @@ class ScannerActivity : AppCompatActivity() {
         outState.putBoolean(STATE_GRID_ON, gridOn)
         outState.putBoolean(STATE_AUTO_SCAN, autoScanOn)
         outState.putBoolean(STATE_FLASH, flashOn)
-        outState.putBoolean(STATE_INTRO_VISIBLE, introVisible)
     }
 
     override fun onResume() {
@@ -564,7 +536,6 @@ class ScannerActivity : AppCompatActivity() {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
                 PackageManager.PERMISSION_GRANTED
             ) {
-                hideIntro()
                 startCamera()
             } else {
                 showPermissionDeniedDialog()
@@ -635,7 +606,9 @@ class ScannerActivity : AppCompatActivity() {
             autoScanOn && lastQuadFound && lastProgress > 0 ->
                 getString(R.string.scanner_hint_capturing_auto)
             autoScanOn && lastQuadFound -> getString(R.string.scanner_hint_hold_steady)
-            autoScanOn -> getString(R.string.scanner_hint_contrast)
+            // Round-11 fix: the long "plain background…" text is gone —
+            // the guidance is the short preview text in both modes.
+            autoScanOn -> getString(R.string.scanner_hint_manual)
             lastQuadFound -> getString(R.string.scanner_hint_quad_manual)
             else -> getString(R.string.scanner_hint_manual)
         }
@@ -801,12 +774,12 @@ class ScannerActivity : AppCompatActivity() {
         val docId = loopDocId
         if (docId == null) {
             loopBar.visibility = View.GONE
-            doneButton.visibility = View.GONE
+            doneColumn.visibility = View.GONE
             galleryButton.setText(R.string.scanner_gallery)
             return
         }
         loopBar.visibility = View.VISIBLE
-        doneButton.visibility = View.VISIBLE
+        doneColumn.visibility = View.VISIBLE
         lifecycleScope.launch {
             val files = withContext(Dispatchers.IO) {
                 val doc = DocumentStore.loadDocument(this@ScannerActivity, docId)
@@ -884,10 +857,10 @@ class ScannerActivity : AppCompatActivity() {
         )
         val tiltDegrees = Math.toDegrees(tiltRadians.toDouble()).toFloat()
         if (tiltDegrees > LevelView.HIDDEN_BEYOND_DEGREES) {
-            levelView.visibility = View.GONE
+            levelPill.visibility = View.GONE
             return
         }
-        levelView.visibility = View.VISIBLE
+        levelPill.visibility = View.VISIBLE
         levelView.setTilt(smoothAx / g, smoothAy / g, tiltDegrees)
     }
 

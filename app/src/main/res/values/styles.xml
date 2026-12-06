@@ -68,14 +68,16 @@
     </style>
 
     <!-- Scanner circular buttons (redesign 2026-12-06, definitive
-         dark-warm reference): 48dp translucent warm-cream glass
+         dark-warm reference): 48dp translucent warm-tan glass
          circles with a white icon — back arrow and clock/history on
-         the live preview. The insets and padding are pinned to 0dp
-         (same lesson as the round-10 pill fix: the Material3 parent's
-         defaults would offset the icon), so the icon stays centred.
-         The intro overlay overrides the fill/icon with surface
-         colours in its own layout, so the same style works on the
-         cream overlay too. -->
+         the live preview, Grid / Flash / Done in the glass control
+         bar. The insets and padding are pinned to 0dp (same lesson
+         as the round-10 pill fix: the Material3 parent's defaults
+         would offset the icon), so the icon stays centred. The faint
+         cream stroke is the glassy rim from the preview (round-11:
+         without it the circles read as flat blobs). The fill is the
+         warm tan token — the old near-white sage rendered grey over
+         the black preview (round-11 root cause). -->
     <style name="Widget.DocScan.Button.Circle" parent="Widget.Material3.Button">
         <item name="cornerRadius">@dimen/scanner_circle_corner_radius</item>
         <item name="android:minWidth">0dp</item>
@@ -87,6 +89,8 @@
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="backgroundTint">@color/scanner_circle_bg</item>
+        <item name="strokeColor">#40F5F0E6</item>
+        <item name="strokeWidth">1dp</item>
         <item name="iconTint">@android:color/white</item>
     </style>
 

@@ -23,6 +23,15 @@
     <!-- Scanner circle radius (redesign 2026-12-06, definitive
          reference): a 48dp circular button is a full circle at 24dp. -->
     <dimen name="scanner_circle_corner_radius">24dp</dimen>
+    <!-- Scanner circle icon size (round-11 fix, preview): the glyph
+         must fill the 48dp circle — the old 20dp/24dp icons sat tiny
+         in the middle (the grid vector's ink only spans 75% of its
+         viewport, so 20dp rendered ~15dp of ink). 28dp fills the
+         circle the way the preview shows it. -->
+    <dimen name="scanner_circle_icon_size">28dp</dimen>
+    <!-- Glass control bar corner radius (round-11 fix, preview):
+         the bar holding Grid / Flash / Done is a 24dp capsule. -->
+    <dimen name="scanner_glass_bar_corner_radius">24dp</dimen>
     <!-- Scanner pill sizing (round-10 re-fix): the four top-bar pills
          still overflowed at 360dp after the round-7 tightening — the
          Material3 parent style's 16dp side padding was still in
@@ -35,6 +44,9 @@
          insetLeft/Right) and the layouts (paddingStart/End), so no
          parent-style default can sneak back in. -->
     <dimen name="text_size_scanner_pill">12sp</dimen>
+    <!-- Control-bar label size (round-11 fix, preview): "Grid" /
+         "Flash" / "Done" under each circle in the glass bar. -->
+    <dimen name="text_size_scanner_bar_label">11sp</dimen>
     <dimen name="scanner_pill_padding">6dp</dimen>
     <dimen name="scanner_pill_icon_size">14dp</dimen>
     <dimen name="scanner_pill_icon_padding">2dp</dimen>

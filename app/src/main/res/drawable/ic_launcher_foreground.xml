@@ -2,73 +2,58 @@
 <!-- DocScan launcher icon foreground (adaptive icon, 108x108dp viewport).
      Artwork is kept inside the central 66dp safe zone (radius 33dp around
      54,54) so it survives every launcher mask (circle, squircle, teardrop).
-     Motif: a white document page with a folded corner and olive text lines,
-     framed by white scanner corner marks, with a sage scan line.
-     Colours come from the warm palette (2026-12-06): olive #6B7C5E,
-     sage #8FA07E, light sage #C5D2AF. Motif unchanged — only
-     the three fills were recoloured to the new palette. -->
+     Motif (user's chosen Option 1 Cream, 2026-12-06): a solid olive
+     document page with a folded corner, framed by sage scanner corner
+     marks, on a cream background (the background lives in
+     ic_launcher.xml / ic_launcher_round.xml). Colours are hardcoded —
+     the launcher icon never follows the app theme. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Scanner corner marks (white, 4dp stroke, round caps/joins).
+    <!-- Scanner corner marks (sage #93A582, 4dp stroke, round caps/joins).
          Outer extremes sit at radius ~32.8dp from centre: inside the
          33dp safe-zone circle. -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
+        android:strokeColor="#93A582"
         android:strokeWidth="4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M34,42 V32 Q34,28 38,28 H46" />
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
+        android:strokeColor="#93A582"
         android:strokeWidth="4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M62,28 H70 Q74,28 74,32 V42" />
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
+        android:strokeColor="#93A582"
         android:strokeWidth="4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M74,66 V76 Q74,80 70,80 H62" />
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
+        android:strokeColor="#93A582"
         android:strokeWidth="4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M46,80 H38 Q34,80 34,76 V66" />
 
-    <!-- Document page (white, rounded, folded top-right corner). -->
+    <!-- Document page (solid olive #6B7C5E, rounded, folded top-right
+         corner). No text lines — the chosen design is a plain page. -->
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#6B7C5E"
         android:pathData="M41,36 Q41,33 44,33 H58 L67,42 V72 Q67,75 64,75 H44 Q41,75 41,72 Z" />
 
-    <!-- Folded corner (light sage). -->
+    <!-- Folded corner (darker olive). -->
     <path
-        android:fillColor="#C5D2AF"
+        android:fillColor="#5A6B4E"
         android:pathData="M58,33 L67,42 H61 Q58,42 58,39 Z" />
-
-    <!-- Text lines on the page (olive). -->
-    <path
-        android:fillColor="#6B7C5E"
-        android:pathData="M45,48 H59 Q60.5,48 60.5,49.5 Q60.5,51 59,51 H45 Q43.5,51 43.5,49.5 Q43.5,48 45,48 Z" />
-    <path
-        android:fillColor="#6B7C5E"
-        android:pathData="M45,54 H63 Q64.5,54 64.5,55.5 Q64.5,57 63,57 H45 Q43.5,57 43.5,55.5 Q43.5,54 45,54 Z" />
-    <path
-        android:fillColor="#6B7C5E"
-        android:pathData="M45,60 H57 Q58.5,60 58.5,61.5 Q58.5,63 57,63 H45 Q43.5,63 43.5,61.5 Q43.5,60 45,60 Z" />
-
-    <!-- Sage scan line (success). -->
-    <path
-        android:fillColor="#8FA07E"
-        android:pathData="M45,68 H63 Q64.5,68 64.5,69.5 Q64.5,71 63,71 H45 Q43.5,71 43.5,69.5 Q43.5,68 45,68 Z" />
 
 </vector>

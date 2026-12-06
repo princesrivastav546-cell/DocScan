@@ -9,11 +9,9 @@
     <!-- Label over the AUTO toggle switch (scanner redesign 2026-12-06,
          reference image). -->
     <string name="scanner_auto_label">AUTO</string>
-    <!-- Intro empty state (scanner redesign 2026-12-06, approved
-         preview): shown on a fresh launch until "Start scanning". -->
-    <string name="scanner_intro_title">Use your camera to scan document</string>
-    <string name="scanner_intro_subtitle">Choose a place with good lighting.</string>
-    <string name="scanner_intro_start">Start scanning</string>
+    <!-- Level pill label (round-11 fix, preview): small dark pill
+         with icon + "Level" under the top row. -->
+    <string name="scanner_level_label">Level</string>
     <!-- Content descriptions for the circular top-row buttons
          (definitive dark-warm reference). -->
     <string name="scanner_back_desc">Back</string>

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DocScan adaptive launcher icon, round variant (API 26+).
-     Same artwork as ic_launcher.xml; the launcher applies the round mask. -->
+     Same artwork as ic_launcher.xml; the launcher applies the round mask.
+     Cream background (@color/scanner_frame_cream), olive document with
+     sage corner marks (user's chosen Option 1 Cream, 2026-12-06). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/primary_dark" />
+    <background android:drawable="@color/scanner_frame_cream" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
 </adaptive-icon>

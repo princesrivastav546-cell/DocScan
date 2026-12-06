@@ -18,12 +18,12 @@ import kotlin.math.sqrt
  * chrome, above the preview).
  *
  * The dot marks the LOW side: lift that edge until the dot centres and
- * turns green. The ring is green while level (< 4°), amber while
- * slightly tilted (4–10°) and red beyond that; full dot deflection is
- * reached at 12° — a small tilt already skews the perspective, so the
- * indicator saturates early on purpose. The activity hides this view
- * when the phone is more than 45° from flat (not a tabletop scan) or
- * when the device has no accelerometer.
+ * turns green. The ring is green while level (< 4°) and amber while
+ * tilted (≥ 4°) — never red, so it never reads as an error (round-11
+ * fix); full dot deflection is reached at 12° — a small tilt already
+ * skews the perspective, so the indicator saturates early on purpose.
+ * The activity hides this view when the phone is more than 45° from
+ * flat (not a tabletop scan) or when the device has no accelerometer.
  */
 class LevelView @JvmOverloads constructor(
     context: Context,
@@ -34,7 +34,7 @@ class LevelView @JvmOverloads constructor(
     companion object {
         /** Within this tilt the phone counts as level (green). */
         const val LEVEL_DEGREES = 4f
-        /** Beyond this tilt the phone counts as tilted (red). */
+        /** Beyond this tilt the phone counts as tilted (amber). */
         const val TILTED_DEGREES = 10f
         /** Tilt at which the dot reaches the circle's edge. */
         const val FULL_DEFLECTION_DEGREES = 12f
@@ -49,7 +49,6 @@ class LevelView @JvmOverloads constructor(
 
     private val successColor = ContextCompat.getColor(context, R.color.success)
     private val warningColor = ContextCompat.getColor(context, R.color.warning)
-    private val errorColor = ContextCompat.getColor(context, R.color.error)
 
     private val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -70,7 +69,9 @@ class LevelView @JvmOverloads constructor(
     private fun stateColor(): Int = when {
         tiltDegrees < LEVEL_DEGREES -> successColor
         tiltDegrees < TILTED_DEGREES -> warningColor
-        else -> errorColor
+        // Round-11 fix: beyond 10° used to be red (error) — the big red
+        // ring read as an error. Tilted is amber now, like slightly tilted.
+        else -> warningColor
     }
 
     /**

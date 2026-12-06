@@ -59,7 +59,9 @@
     <color name="camera_text_secondary">#C2B9A6</color>
     <!-- Scanner redesign (definitive dark-warm reference, 2026-12-06):
          same fixed values as values/colors.xml — the camera preview
-         is always dark, so the chrome never follows the theme. -->
+         is always dark, so the chrome never follows the theme.
+         Round-11 fix: scanner_circle_bg is now warm tan (#B3D1A97E) —
+         the old near-white sage rendered flat grey over black. -->
     <color name="scanner_frame_cream">#F5F0E6</color>
-    <color name="scanner_circle_bg">#B3EFE6D2</color>
+    <color name="scanner_circle_bg">#B3D1A97E</color>
 </resources>
