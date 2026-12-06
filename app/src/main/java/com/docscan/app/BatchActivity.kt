@@ -37,6 +37,9 @@ class BatchActivity : AppCompatActivity() {
 
     companion object {
         fun intent(activity: Activity): Intent = Intent(activity, BatchActivity::class.java)
+
+        private const val KEY_SOURCES = "batch_sources"
+        private const val KEY_OUTPUTS = "batch_outputs"
     }
 
     private val sources = mutableListOf<File>()
@@ -139,11 +142,6 @@ class BatchActivity : AppCompatActivity() {
         // the picked images + results — restore them (cache files
         // survive a rotation in the same process).
         restorePickedState(savedInstanceState)
-    }
-
-    companion object {
-        private const val KEY_SOURCES = "batch_sources"
-        private const val KEY_OUTPUTS = "batch_outputs"
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
