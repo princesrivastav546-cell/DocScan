@@ -20,6 +20,23 @@
     <!-- Scanner pill radius (redesign 2026-12-06): a 44dp pill is a
          full capsule at 22dp. -->
     <dimen name="scanner_pill_corner_radius">22dp</dimen>
+    <!-- Scanner pill sizing (round-10 re-fix): the four top-bar pills
+         still overflowed at 360dp after the round-7 tightening — the
+         Material3 parent style's 16dp side padding was still in
+         effect, so the layout-level padding never took hold (measured
+         on the user's run #74 screenshot: ~36dp overflow at their
+         font scale). These tokens are the single source of truth for
+         the pills: 12sp text, 6dp side padding, 14dp icons, 2dp icon
+         gap, 2dp gap between pills, 6dp bar side padding. The padding
+         is set in BOTH the pill style (paddingLeft/Right +
+         insetLeft/Right) and the layouts (paddingStart/End), so no
+         parent-style default can sneak back in. -->
+    <dimen name="text_size_scanner_pill">12sp</dimen>
+    <dimen name="scanner_pill_padding">6dp</dimen>
+    <dimen name="scanner_pill_icon_size">14dp</dimen>
+    <dimen name="scanner_pill_icon_padding">2dp</dimen>
+    <dimen name="scanner_pill_gap">2dp</dimen>
+    <dimen name="scanner_bar_padding">6dp</dimen>
 
     <!-- Thumbnails -->
     <dimen name="doc_thumb_width">64dp</dimen>

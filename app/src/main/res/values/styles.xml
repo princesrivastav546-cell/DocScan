@@ -50,6 +50,18 @@
              the pills, so the top-bar row overflowed at 360dp. 0dp lets
              each pill hug its content (padding + text/icon). -->
         <item name="android:minWidth">0dp</item>
+        <!-- Round-10 re-fix: pin the side padding AND zero the
+             horizontal insets here in the style — the Material3
+             parent's 16dp side padding was still governing the pills
+             (the layout's paddingStart never took effect), which is
+             why the round-7 tightening did not shrink them. 6dp
+             padding + 0dp insets lets each pill hug its content; the
+             vertical insets stay at the parent default, so the pill
+             height and look do not change. -->
+        <item name="android:paddingLeft">@dimen/scanner_pill_padding</item>
+        <item name="android:paddingRight">@dimen/scanner_pill_padding</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
         <item name="android:textColor">@color/scanner_pill_text</item>
         <item name="backgroundTint">@color/scanner_pill_bg</item>
         <item name="iconTint">@color/scanner_pill_text</item>

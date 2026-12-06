@@ -16,6 +16,7 @@ import android.provider.Settings as SystemSettings
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
@@ -91,6 +92,10 @@ class ScannerActivity : AppCompatActivity() {
     private lateinit var pageStrip: RecyclerView
     private lateinit var zoomView: TextView
     private lateinit var doneButton: MaterialButton
+    /** Round-10 fix: the horizontally scrollable top pill row (see
+        activity_scanner.xml) — auto-scrolled to Done when it appears,
+        so Done can never be clipped off-screen at any font scale. */
+    private lateinit var pillScrollView: HorizontalScrollView
     private lateinit var gridButton: MaterialButton
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
@@ -362,6 +367,7 @@ class ScannerActivity : AppCompatActivity() {
         pageStrip = findViewById(R.id.page_strip)
         zoomView = findViewById(R.id.tv_zoom)
         doneButton = findViewById(R.id.btn_done)
+        pillScrollView = findViewById(R.id.pill_scroll)
         gridButton = findViewById(R.id.btn_grid)
         levelView = findViewById(R.id.level_view)
         previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
@@ -739,6 +745,10 @@ class ScannerActivity : AppCompatActivity() {
         }
         loopBar.visibility = View.VISIBLE
         doneButton.visibility = View.VISIBLE
+        // Round-10 fix: if the four pills ever overflow at a huge font
+        // scale, the pill row scrolls instead of clipping — reveal Done
+        // so it is always visible. No-op when the pills fit.
+        pillScrollView.post { pillScrollView.fullScroll(HorizontalScrollView.FOCUS_RIGHT) }
         lifecycleScope.launch {
             val files = withContext(Dispatchers.IO) {
                 val doc = DocumentStore.loadDocument(this@ScannerActivity, docId)
