@@ -128,8 +128,8 @@
          (round-7). Applied app-wide via the theme hooks in themes.xml.
          ?attr/colorPrimary follows the accent picker. -->
     <style name="Widget.DocScan.SeekBar" parent="Widget.AppCompat.SeekBar">
-        <item name="progressTint">?attr/colorPrimary</item>
-        <item name="thumbTint">?attr/colorPrimary</item>
+        <item name="android:progressTint">?attr/colorPrimary</item>
+        <item name="android:thumbTint">?attr/colorPrimary</item>
     </style>
 
     <style name="Widget.DocScan.RadioButton" parent="Widget.AppCompat.CompoundButton.RadioButton">
