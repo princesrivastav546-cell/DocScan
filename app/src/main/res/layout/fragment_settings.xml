@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings tab content (was activity_settings.xml). The toolbar and
      bottom nav now live in the MainActivity host layout.
-     Dark Professional redesign: one card per section, section titles
+     Warm wellness redesign: one card per section, section titles
      above the cards. Every setting below is real and wired in
      SettingsFragment.kt — no placeholder controls. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -65,8 +65,9 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Theme: no theme preference exists — the app is dark-only.
-                 Info card, not a control: static text, never a switch. -->
+            <!-- Theme: Light / Dark / System selector + accent picker +
+                 a preview card. Changing either recreates the activity
+                 so the new theme applies immediately. -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -88,16 +89,158 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/docscan_sans"
-                        android:text="@string/settings_theme_value"
+                        android:text="@string/settings_theme_mode"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                    <RadioGroup
+                        android:id="@+id/rg_theme_mode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:orientation="vertical">
+
+                        <RadioButton
+                            android:id="@+id/rb_theme_system"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:fontFamily="@font/docscan_sans"
+                            android:text="@string/settings_theme_system"
+                            android:textColor="@color/text_primary" />
+
+                        <RadioButton
+                            android:id="@+id/rb_theme_light"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:fontFamily="@font/docscan_sans"
+                            android:text="@string/settings_theme_light"
+                            android:textColor="@color/text_primary" />
+
+                        <RadioButton
+                            android:id="@+id/rb_theme_dark"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:fontFamily="@font/docscan_sans"
+                            android:text="@string/settings_theme_dark"
+                            android:textColor="@color/text_primary" />
+
+                    </RadioGroup>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:text="@string/settings_theme_mode_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:text="@string/settings_accent"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                    <RadioGroup
+                        android:id="@+id/rg_accent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:orientation="vertical">
+
+                        <RadioButton
+                            android:id="@+id/rb_accent_olive"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:fontFamily="@font/docscan_sans"
+                            android:text="@string/settings_accent_olive"
+                            android:textColor="@color/text_primary" />
+
+                        <RadioButton
+                            android:id="@+id/rb_accent_sage"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:fontFamily="@font/docscan_sans"
+                            android:text="@string/settings_accent_sage"
+                            android:textColor="@color/text_primary" />
+
+                        <RadioButton
+                            android:id="@+id/rb_accent_terracotta"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:fontFamily="@font/docscan_sans"
+                            android:text="@string/settings_accent_terracotta"
+                            android:textColor="@color/text_primary" />
+
+                    </RadioGroup>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:text="@string/settings_accent_desc"
+                        android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Theme preview: sample components in the current theme.
+                 The buttons are samples, not controls (not clickable);
+                 the card re-renders when the activity recreates after
+                 a theme or accent change. -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small"
+                app:contentPadding="@dimen/spacing_large">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_theme_preview"
+                        android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:text="@string/brand_tagline"
                         android:textAppearance="@style/TextAppearance.DocScan.SectionTitle" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xs"
-                        android:text="@string/settings_theme_desc"
+                        android:text="@string/settings_theme_preview_body"
                         android:textAppearance="@style/TextAppearance.DocScan.Caption" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="false"
+                            android:focusable="false"
+                            android:text="@string/scan_document" />
+
+                        <com.google.android.material.button.MaterialButton
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_small"
+                            android:clickable="false"
+                            android:focusable="false"
+                            android:text="@string/import_image" />
+
+                    </LinearLayout>
 
                 </LinearLayout>
 

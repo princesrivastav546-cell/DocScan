@@ -40,7 +40,7 @@ import kotlin.math.sin
 enum class AnnotateTool { PEN, ARROW, RECT, TEXT }
 
 /** Shape of one drawn mark. */
-enum class StrokeKind { FREE, LINE, RECT, ARROW }
+enum class StrokeKind { FREE, RECT, ARROW }
 
 /**
  * One drawn mark, in bitmap pixel coordinates. FREE marks carry a [Path];
@@ -277,9 +277,6 @@ class AnnotateView @JvmOverloads constructor(
                 val p = stroke.path ?: return
                 canvas.drawPath(p, strokePaint)
             }
-            StrokeKind.LINE -> canvas.drawLine(
-                stroke.startX, stroke.startY, stroke.endX, stroke.endY, strokePaint,
-            )
             StrokeKind.RECT -> canvas.drawRect(
                 min(stroke.startX, stroke.endX), min(stroke.startY, stroke.endY),
                 max(stroke.startX, stroke.endX), max(stroke.startY, stroke.endY),

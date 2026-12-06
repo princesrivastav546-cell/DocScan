@@ -640,6 +640,9 @@ class ReviewActivity : AppCompatActivity() {
             setText(if (text.isBlank()) getString(R.string.ocr_no_text) else text)
             setPadding(padLarge, padSmall, padLarge, padSmall)
             setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_size_ocr_result))
+            // Selectable so the user can copy part of the text by
+            // long-press; whole-text Copy already exists as a button.
+            setTextIsSelectable(true)
         }
         val scroll = android.widget.ScrollView(this).apply { addView(textView) }
         // Share + Save sit in their own row under the text (U-15): an
@@ -864,7 +867,7 @@ class ReviewActivity : AppCompatActivity() {
             holder.dragHandle.setOnClickListener(openPreview)
             // Long-press the thumbnail (or the drag handle sitting on
             // it) to pick the page up and drag it to a new position.
-            // A tap still opens the crop editor; the handle is a small
+            // A tap opens the full-screen preview; the handle is a small
             // overlay on the thumbnail, so it gets the same listener —
             // without it a long-press landing exactly on the handle
             // would do nothing. No long-press is wired on the item or

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Camera scanner (Dark Professional redesign): full-screen black preview
+<!-- Camera scanner (Warm wellness theme): full-screen black preview
      with the native quad overlay; the chrome is a top control row, a live
      guidance pill, and a bottom bar with a large centred Capture button. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"

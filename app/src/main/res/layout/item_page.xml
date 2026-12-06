@@ -15,8 +15,8 @@
 
     <!-- Thumbnail with a drag handle in the top-end corner: long-press
          the thumbnail (or the handle) to drag the page to a new position
-         (see ReviewActivity.PageDragCallback). A tap still opens the
-         crop editor. The handle is a small dark chip over the thumbnail
+         (see ReviewActivity.PageDragCallback). A tap opens the
+         full-screen preview. The handle is a small dark chip over the thumbnail
          so it reads on any page image; it is an affordance only — the
          drag itself starts from the thumbnail's long-press listener. -->
     <FrameLayout

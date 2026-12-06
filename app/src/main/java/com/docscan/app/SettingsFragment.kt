@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
@@ -46,6 +47,48 @@ class SettingsFragment : Fragment() {
         swGrid.isChecked = Settings.gridView(ctx)
         swGrid.setOnCheckedChangeListener { _, checked ->
             Settings.setGridView(requireContext(), checked)
+        }
+
+        // Appearance: theme mode (System / Light / Dark) + accent colour.
+        // Changing either recreates the host activity so
+        // ThemeHelper.applyTheme (first line of onCreate) picks the new
+        // pref up immediately. The checked radio is set before the
+        // listener is attached, so setup never fires a change; the guard
+        // below also skips a tap on the already-active option.
+        val rgThemeMode = view.findViewById<RadioGroup>(R.id.rg_theme_mode)
+        when (Settings.themeMode(ctx)) {
+            Settings.ThemeMode.LIGHT -> rgThemeMode.check(R.id.rb_theme_light)
+            Settings.ThemeMode.DARK -> rgThemeMode.check(R.id.rb_theme_dark)
+            else -> rgThemeMode.check(R.id.rb_theme_system)
+        }
+        rgThemeMode.setOnCheckedChangeListener { _, checkedId ->
+            val mode = when (checkedId) {
+                R.id.rb_theme_light -> Settings.ThemeMode.LIGHT
+                R.id.rb_theme_dark -> Settings.ThemeMode.DARK
+                else -> Settings.ThemeMode.SYSTEM
+            }
+            if (mode != Settings.themeMode(requireContext())) {
+                Settings.setThemeMode(requireContext(), mode)
+                requireActivity().recreate()
+            }
+        }
+
+        val rgAccent = view.findViewById<RadioGroup>(R.id.rg_accent)
+        when (Settings.accentColor(ctx)) {
+            Settings.AccentColor.SAGE -> rgAccent.check(R.id.rb_accent_sage)
+            Settings.AccentColor.TERRACOTTA -> rgAccent.check(R.id.rb_accent_terracotta)
+            else -> rgAccent.check(R.id.rb_accent_olive)
+        }
+        rgAccent.setOnCheckedChangeListener { _, checkedId ->
+            val accent = when (checkedId) {
+                R.id.rb_accent_sage -> Settings.AccentColor.SAGE
+                R.id.rb_accent_terracotta -> Settings.AccentColor.TERRACOTTA
+                else -> Settings.AccentColor.OLIVE
+            }
+            if (accent != Settings.accentColor(requireContext())) {
+                Settings.setAccentColor(requireContext(), accent)
+                requireActivity().recreate()
+            }
         }
 
         // Scanning defaults: the scanner starts in this state; its

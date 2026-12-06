@@ -231,7 +231,12 @@ class HomeFragment : Fragment() {
         // Recently used tools (Phase 3): horizontal row of ToolTiles,
         // most recent first. Hidden when empty.
         recentSection = view.findViewById(R.id.recent_tools_section)
-        recentAdapter = RecentToolsAdapter { entry -> entry.launch() }
+        recentAdapter = RecentToolsAdapter { entry ->
+            // Re-record on launch so the most-recently-used order stays
+            // fresh (a tile launched twice in a row moves to the front).
+            Settings.recordRecentTool(requireContext(), entry.key)
+            entry.launch()
+        }
         view.findViewById<RecyclerView>(R.id.recent_tools_list).apply {
             layoutManager =
                 LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
@@ -397,7 +402,9 @@ class HomeFragment : Fragment() {
      */
     private fun refreshRecentTools() {
         if (!::recentAdapter.isInitialized) return
-        val entries = Settings.recentTools(requireContext()).mapNotNull { recentToolEntry(it) }
+        val entries = Settings.recentTools(requireContext()).mapNotNull { key ->
+            recentToolEntry(key)?.copy(key = key)
+        }
         recentAdapter.submitList(entries)
         recentSection.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
     }
@@ -411,6 +418,9 @@ class HomeFragment : Fragment() {
         @StringRes val descRes: Int,
         @DrawableRes val iconRes: Int,
         val launch: () -> Unit,
+        /** Stable tool key (the recent_tools pref value) — used to
+         *  re-record recency when the tile is launched. */
+        val key: String = "",
     )
 
     private fun recentToolEntry(key: String): RecentToolEntry? = when (key) {

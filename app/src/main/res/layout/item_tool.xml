@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One tool tile in the Tools dashboard grid: icon + title + one-line
-     description. The ids tool_title / tool_desc are kept because the
-     legacy on-disk ToolsActivity also inflates this layout. -->
+     description. The ids tool_title / tool_desc are read by
+     ToolsFragment and by HomeFragment's recent-tools tiles. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.DocScan.ToolTile"

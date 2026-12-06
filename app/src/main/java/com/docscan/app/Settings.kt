@@ -154,7 +154,7 @@ object Settings {
 
     /**
      * Favourite tools, most recently favourited first, NO cap (at most
-     * 14 dashboard tools exist). Same comma-separated SharedPreferences
+     * 15 dashboard tools exist). Same comma-separated SharedPreferences
      * pattern as [recentTools] — no new database.
      */
     fun favoriteTools(context: Context): List<String> {

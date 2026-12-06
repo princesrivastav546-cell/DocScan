@@ -31,4 +31,10 @@
         <item quantity="other">Exported %1$d PDFs</item>
     </plurals>
     <string name="docs_share_title">Share documents</string>
+
+    <!-- Dedicated empty states for the Favorites / Folder filters. -->
+    <string name="empty_favorites_title">No favourites yet</string>
+    <string name="empty_favorites_message">Tap the star on a document to keep it here.</string>
+    <string name="empty_folder_title">No documents in “%1$s”</string>
+    <string name="empty_folder_message">Move documents here from a document’s menu.</string>
 </resources>

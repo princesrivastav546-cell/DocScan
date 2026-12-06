@@ -2,8 +2,9 @@
 <!-- Pinch-to-zoom + text-enhance strings. All new strings for this work live
      here — never edit shared strings files for it. -->
 <resources>
-    <!-- Hint shown over the crop screen: pinch zooms, double-tap resets. -->
-    <string name="crop_zoom_hint">Pinch to zoom · double-tap to reset</string>
+    <!-- Hint shown over the crop screen: pinch zooms, double-tap toggles
+         fit-to-screen ↔ ~2.5x zoom (it is a toggle, not a pure reset). -->
+    <string name="crop_zoom_hint">Pinch to zoom · double-tap to toggle zoom</string>
     <!-- Toast when a double-tap returns the image to fit-to-screen. -->
     <string name="crop_zoom_reset">Zoom reset to fit</string>
 </resources>

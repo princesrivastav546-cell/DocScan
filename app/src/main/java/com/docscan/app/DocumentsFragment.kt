@@ -431,15 +431,28 @@ class DocumentsFragment : Fragment() {
                     // Each empty state keeps its own copy AND icon
                     // (Phase 4 Push 4): folder for an empty library,
                     // search for no matches, check for an empty Trash.
+                    // A no-match search wins over the filter state: a
+                    // search in Trash with no matches is "no results",
+                    // not "Trash is empty".
                     val (title, message, icon) = when {
+                        query.isNotBlank() -> Triple(
+                            getString(R.string.no_results), "",
+                            R.drawable.ic_search,
+                        )
                         filter == Filter.TRASH -> Triple(
                             getString(R.string.empty_trash_title),
                             getString(R.string.empty_trash_message),
                             R.drawable.ic_check_circle,
                         )
-                        query.isNotBlank() -> Triple(
-                            getString(R.string.no_results), "",
-                            R.drawable.ic_search,
+                        filter == Filter.FAVORITES -> Triple(
+                            getString(R.string.empty_favorites_title),
+                            getString(R.string.empty_favorites_message),
+                            R.drawable.ic_star,
+                        )
+                        filter == Filter.FOLDER -> Triple(
+                            getString(R.string.empty_folder_title, folderName),
+                            getString(R.string.empty_folder_message),
+                            R.drawable.ic_folder,
                         )
                         else -> Triple(
                             getString(R.string.empty_docs_title),

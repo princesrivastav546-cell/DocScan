@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shared document row (Home list + Documents list), Dark Professional
-     restyle (2026-12-05): the row is now a dark card with a real thumbnail,
+<!-- Shared document row (Home list + Documents list), Warm wellness
+     restyle (2026-12-06): the row is now a card with a real thumbnail,
      name, date/pages, favourite star, folder label and Trash badge.
      Ids are the DocListAdapter contract: doc_thumb, doc_name, doc_meta,
      doc_star, doc_folder, doc_trash_badge. doc_overflow is GONE unless the

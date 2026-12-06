@@ -27,10 +27,21 @@
     <string name="settings_grid_view">Grid view</string>
     <string name="settings_grid_view_desc">Show documents as a grid instead of a list in the Documents tab.</string>
 
-    <!-- Theme: no theme preference exists; the app is dark-only.
-         Static text, not a control. -->
-    <string name="settings_theme_value">Dark Professional</string>
-    <string name="settings_theme_desc">Always on — DocScan uses a single dark theme.</string>
+    <!-- Theme: Light / Dark / System selector + accent picker + preview.
+         Wired in SettingsFragment.kt; changing either recreates the
+         activity so ThemeHelper.applyTheme picks the new pref up. -->
+    <string name="settings_theme_mode">App theme</string>
+    <string name="settings_theme_mode_desc">Follow your phone, or force light or dark.</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_accent">Accent colour</string>
+    <string name="settings_accent_desc">The accent used for buttons and highlights across the app.</string>
+    <string name="settings_accent_olive">Olive</string>
+    <string name="settings_accent_sage">Sage</string>
+    <string name="settings_accent_terracotta">Terracotta</string>
+    <string name="settings_theme_preview">Preview</string>
+    <string name="settings_theme_preview_body">Sample text and buttons in the current theme.</string>
 
     <!-- Image quality caption. -->
     <string name="settings_quality_desc">Higher quality makes larger files. Used for JPEG and PDF exports.</string>

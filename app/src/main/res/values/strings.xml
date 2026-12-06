@@ -194,7 +194,6 @@
     <!-- PDF tools -->
     <string name="pdf_tools_title">PDF tools</string>
     <string name="merge_pdfs">Merge PDFs</string>
-    <string name="merge_pick">Pick PDFs to merge</string>
     <string name="merge_run">Merge</string>
     <string name="split_pdf">Split PDF</string>
     <string name="split_pick">Pick a PDF</string>
@@ -213,8 +212,6 @@
     <string name="merged_saved">Merged PDF saved (%1$s)</string>
     <string name="split_done">Split into %1$d file(s).</string>
     <string name="reorder_saved">Updated PDF saved (%1$s)</string>
-    <string name="compressed_saved">Compressed: %1$s → %2$s</string>
-    <string name="compressed_saved_skipped">Compressed: %1$s → %2$s · %3$d image(s) left unchanged</string>
     <string name="watermark_saved">Watermarked PDF saved (%1$s)</string>
     <string name="no_pdf_picked">Pick a PDF first.</string>
     <string name="picked_pdfs">%1$d PDF(s) picked</string>
