@@ -6,4 +6,7 @@
     <string name="scanner_gallery">Gallery</string>
     <string name="scanner_import_replace_first">Replacing a page uses the first selected image only</string>
     <string name="scanner_crop_enhancement">Enhancement</string>
+    <!-- Label over the AUTO toggle switch (scanner redesign 2026-12-06,
+         reference image). -->
+    <string name="scanner_auto_label">AUTO</string>
 </resources>

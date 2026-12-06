@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scanner pill fill (redesign 2026-12-06, reference image): the
+     theme primary (sage-olive) when the toggle is on (Grid / Flash),
+     the camera divider tone when off. The bar behind the pills is
+     camera_card, a step darker, so the idle pills still read. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/primary" android:state_checked="true" />
+    <item android:color="@color/camera_divider" />
+</selector>

@@ -17,6 +17,9 @@
     <dimen name="button_height_large">64dp</dimen>
     <dimen name="capture_button_size">76dp</dimen>
     <dimen name="capture_corner_radius">38dp</dimen>
+    <!-- Scanner pill radius (redesign 2026-12-06): a 44dp pill is a
+         full capsule at 22dp. -->
+    <dimen name="scanner_pill_corner_radius">22dp</dimen>
 
     <!-- Thumbnails -->
     <dimen name="doc_thumb_width">64dp</dimen>

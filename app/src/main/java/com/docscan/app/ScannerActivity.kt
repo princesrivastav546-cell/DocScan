@@ -16,6 +16,7 @@ import android.provider.Settings as SystemSettings
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -39,6 +40,7 @@ import com.akylas.documentscanner.AutoScanHandler
 import com.akylas.documentscanner.CropView
 import com.akylas.documentscanner.CustomImageAnalysisCallback
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +70,10 @@ class ScannerActivity : AppCompatActivity() {
         private const val STATE_LOOP_DOC_ID = "loop_doc_id"
         private const val STATE_ZOOM_RATIO = "zoom_ratio"
         private const val STATE_GRID_ON = "grid_on"
+        /** Rotation state: the session's auto-scan / flash toggles, so
+         *  a rotation never resets them to the Settings defaults. */
+        private const val STATE_AUTO_SCAN = "auto_scan_on"
+        private const val STATE_FLASH = "flash_on"
 
         fun intent(activity: Activity, docId: String? = null, replaceIndex: Int = -1): Intent =
             Intent(activity, ScannerActivity::class.java).apply {
@@ -374,7 +380,7 @@ class ScannerActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialButton>(R.id.btn_capture).setOnClickListener { takePhoto() }
-        findViewById<MaterialButton>(R.id.btn_gallery).setOnClickListener {
+        findViewById<ImageButton>(R.id.btn_gallery).setOnClickListener {
             importLauncher.launch(arrayOf("image/*"))
         }
         findViewById<MaterialButton>(R.id.btn_close).setOnClickListener { finish() }
@@ -437,8 +443,13 @@ class ScannerActivity : AppCompatActivity() {
         }
         // Start in the user's preferred state from Settings; the toggles
         // below still change auto-scan / flash for this session only.
-        autoScanOn = Settings.autoScanDefault(this)
-        flashOn = Settings.flashDefault(this)
+        // Restored across a rotation (redesign 2026-12-06: the scanner
+        // now recreates on rotation for the landscape layout), so a
+        // mid-scan rotation never resets the session toggles.
+        autoScanOn = savedInstanceState?.getBoolean(STATE_AUTO_SCAN)
+            ?: Settings.autoScanDefault(this)
+        flashOn = savedInstanceState?.getBoolean(STATE_FLASH)
+            ?: Settings.flashDefault(this)
         val btnFlash = findViewById<MaterialButton>(R.id.btn_flash)
         btnFlash.isChecked = flashOn
         btnFlash.setOnClickListener {
@@ -446,11 +457,15 @@ class ScannerActivity : AppCompatActivity() {
             camera?.cameraControl?.enableTorch(flashOn)
             btnFlash.isChecked = flashOn
         }
-        val btnAuto = findViewById<MaterialButton>(R.id.btn_autoscan)
-        btnAuto.isChecked = autoScanOn
-        btnAuto.setOnClickListener {
-            autoScanOn = !autoScanOn
-            btnAuto.isChecked = autoScanOn
+        // AUTO toggle switch (redesign 2026-12-06, reference image): a
+        // SwitchMaterial with an AUTO label, replacing the old "Auto"
+        // pill. Same behaviour — it toggles auto-scan for this session.
+        // The checked state is set before the listener attaches, so
+        // restoring the session state never fires a spurious toggle.
+        val autoSwitch = findViewById<SwitchMaterial>(R.id.switch_autoscan)
+        autoSwitch.isChecked = autoScanOn
+        autoSwitch.setOnCheckedChangeListener { _, checked ->
+            autoScanOn = checked
             setAutoScan(autoScanOn)
             updateHint()
         }
@@ -471,6 +486,8 @@ class ScannerActivity : AppCompatActivity() {
         outState.putString(STATE_LOOP_DOC_ID, loopDocId)
         outState.putFloat(STATE_ZOOM_RATIO, currentZoomRatio)
         outState.putBoolean(STATE_GRID_ON, gridOn)
+        outState.putBoolean(STATE_AUTO_SCAN, autoScanOn)
+        outState.putBoolean(STATE_FLASH, flashOn)
     }
 
     override fun onResume() {

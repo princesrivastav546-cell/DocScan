@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scanner pill text + icon (redesign 2026-12-06, reference image):
+     the on-primary colour on the sage fill when toggled on, the warm
+     camera text colour on the idle divider fill. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/colorOnPrimary" android:state_checked="true" />
+    <item android:color="@color/camera_text_primary" />
+</selector>

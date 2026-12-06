@@ -27,7 +27,7 @@
         <activity
             android:name=".ScannerActivity"
             android:exported="false"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:configChanges="keyboardHidden" />
         <activity
             android:name=".CropActivity"
             android:exported="false"

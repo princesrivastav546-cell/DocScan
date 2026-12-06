@@ -36,6 +36,21 @@
         <item name="iconTint">@color/on_dark_primary</item>
     </style>
 
+    <!-- Scanner pills (redesign 2026-12-06, reference image): filled
+         dark pills on the always-dark camera bars — light text, and a
+         sage (theme primary) fill when toggled on, so Grid / Flash
+         show their state at a glance. The fill and the text/icon
+         colours are state lists (scanner_pill_bg / scanner_pill_text)
+         keyed on state_checked. The bar behind the pills is
+         camera_card, a step darker than the idle pill fill. -->
+    <style name="Widget.DocScan.Button.ScannerPill" parent="Widget.Material3.Button">
+        <item name="cornerRadius">@dimen/scanner_pill_corner_radius</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:textColor">@color/scanner_pill_text</item>
+        <item name="backgroundTint">@color/scanner_pill_bg</item>
+        <item name="iconTint">@color/scanner_pill_text</item>
+    </style>
+
     <!-- Card used for every panel, tool tile and document row. Flat,
          dark card on the darker background — no heavy elevation.
          The background is now ?attr/colorSurface, which the theme maps
