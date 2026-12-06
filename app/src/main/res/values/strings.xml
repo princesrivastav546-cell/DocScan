@@ -197,7 +197,6 @@
     <!-- Fix-all B-M3/B-M5: short "Save" — "Save to Downloads"
          ellipsized in PDF Export at 1.0x and truncated in Collage. -->
     <string name="save_to_downloads_short">Save</string>
-    <string name="save_to_downloads_short">Save</string>
     <string name="saved_downloads">Saved to Downloads</string>
     <string name="downloads_unsupported">Downloads saving needs Android 10+. Use Share instead.</string>
 
