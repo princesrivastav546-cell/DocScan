@@ -24,4 +24,8 @@
          in the floating bottom nav. -->
     <string name="home_welcome_tagline">Create • Edit • Share</string>
     <string name="home_scan_label">Scan</string>
+
+    <!-- Fix-all A-M1: short Import label — "Import from gallery" at
+         18sp overflowed the pill by ~43dp at a 1.5x font scale. -->
+    <string name="import_short">Import</string>
 </resources>

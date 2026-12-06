@@ -111,7 +111,10 @@
     <!-- All controls in one card panel: enhancement filters, the
          confirm / retake / rotate actions, and the corner tools.
          Always-dark card (camera_card) on the darker warm screen. -->
+    <!-- Fix-all C0: id so the crop-failure Snackbar can anchor above
+         this card instead of covering the buttons underneath. -->
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/bottom_card"
         style="@style/Widget.DocScan.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

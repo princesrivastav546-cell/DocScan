@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.provider.Settings as SystemSettings
 import android.view.ScaleGestureDetector
+import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
@@ -881,7 +882,18 @@ class ScannerActivity : AppCompatActivity() {
             return
         }
         levelPill.visibility = View.VISIBLE
-        levelView.setTilt(smoothAx / g, smoothAy / g, tiltDegrees)
+        // Fix-all C-M2: the accelerometer reports device coordinates,
+        // but the Level dot is drawn in screen coordinates — in
+        // landscape the dot was 90° off. Rotate (x, y) by the display
+        // rotation first (the tilt magnitude is unaffected: a rotation
+        // in the x/y plane preserves sqrt(x²+y²)).
+        val (tiltX, tiltY) = when (windowManager.defaultDisplay.rotation) {
+            Surface.ROTATION_90 -> smoothAy to -smoothAx
+            Surface.ROTATION_180 -> -smoothAx to -smoothAy
+            Surface.ROTATION_270 -> -smoothAy to smoothAx
+            else -> smoothAx to smoothAy
+        }
+        levelView.setTilt(tiltX / g, tiltY / g, tiltDegrees)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

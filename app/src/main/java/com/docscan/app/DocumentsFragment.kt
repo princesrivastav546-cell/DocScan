@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
@@ -121,11 +122,22 @@ class DocumentsFragment : Fragment() {
         btnSort.setOnClickListener { showSortMenu() }
         updateSortButton()
 
-        view.findViewById<EditText>(R.id.search_box).addTextChangedListener(object : TextWatcher {
+        // Fix-all: the search box gets a clear (X) button that appears
+        // while there is text to clear (the Search IME action is set in
+        // the layout). Tapping the X clears the query, never the focus.
+        val searchBox = view.findViewById<EditText>(R.id.search_box)
+        fun updateSearchClearIcon() {
+            val clear = if (searchBox.text.isNullOrEmpty()) 0 else R.drawable.ic_collage_close
+            searchBox.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                R.drawable.ic_search, 0, clear, 0,
+            )
+        }
+        searchBox.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 query = s?.toString() ?: ""
+                updateSearchClearIcon()
                 // Debounce: only reload once the user stops typing.
                 searchJob?.cancel()
                 searchJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -134,6 +146,19 @@ class DocumentsFragment : Fragment() {
                 }
             }
         })
+        searchBox.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                val clear = searchBox.compoundDrawablesRelative[2]
+                if (clear != null) {
+                    val clearStart = searchBox.width - searchBox.paddingEnd - clear.intrinsicWidth
+                    if (event.x >= clearStart) {
+                        searchBox.text.clear()
+                        return@setOnTouchListener true
+                    }
+                }
+            }
+            false
+        }
 
         view.findViewById<MaterialButton>(R.id.btn_view_toggle).setOnClickListener { v ->
             grid = !grid

@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.akylas.documentscanner.NativeScanner
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -90,6 +91,12 @@ class CropActivity : AppCompatActivity() {
      * restore the full-page quad instead of detecting. Set in
      * [loadAndDetect]; every button handler is busy-guarded until then. */
     private var isSavedEdit = false
+    /** C0 defence: corners to restore after a reload triggered by a
+     * recycled bitmap (see [reloadIfNeeded]) — the user's corners must
+     * survive the reload, never reset to a fresh detection. */
+    private var pendingQuad: NativeScanner.Quad? = null
+    /** C0 defence: action to re-run once the bitmap has been reloaded. */
+    private var pendingAction: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeHelper.applyTheme(this)
@@ -221,6 +228,25 @@ class CropActivity : AppCompatActivity() {
         progress.visibility = if (b) View.VISIBLE else View.GONE
     }
 
+    /**
+     * C0 defence: the field bitmap can be recycled out from under us
+     * (the old preview path recycled the source bitmap itself when
+     * scale == 1f — see updateEnhancePreview). When it is gone, reload
+     * it from the intent's image path and re-run [action] once loaded,
+     * keeping the user's current corners. Returns true when the caller
+     * must stop (a reload started, or there is no image path to reload
+     * from); false when the bitmap is valid and the caller may proceed.
+     */
+    private fun reloadIfNeeded(progress: View, action: () -> Unit): Boolean {
+        val bmp = bitmap
+        if (bmp != null && !bmp.isRecycled) return false
+        val imagePath = intent.getStringExtra(EXTRA_IMAGE_PATH) ?: return true
+        pendingQuad = cornerView.getQuad()
+        pendingAction = action
+        loadAndDetect(imagePath, progress)
+        return true
+    }
+
     private fun loadAndDetect(imagePath: String, progress: View) {
         setBusy(true, progress)
         lifecycleScope.launch {
@@ -250,7 +276,12 @@ class CropActivity : AppCompatActivity() {
                 quads.firstOrNull() ?: defaultQuad(bmp)
             }
             cornerView.setQuad(quad)
+            // C0 defence: a reload after a recycled bitmap keeps the
+            // user's corners and re-runs the action that triggered it.
+            pendingQuad?.let { cornerView.setQuad(it) }
+            pendingQuad = null
             setBusy(false, progress)
+            pendingAction?.let { pendingAction = null; it() }
         }
     }
 
@@ -335,6 +366,7 @@ class CropActivity : AppCompatActivity() {
      * confirm still crops from [bitmap], never from this preview.
      */
     private fun updateEnhancePreview(progress: View) {
+        if (reloadIfNeeded(progress) { updateEnhancePreview(progress) }) return
         val bmp = bitmap ?: return
         val quad = cornerView.getQuad() ?: return
         val transform = transforms
@@ -366,7 +398,11 @@ class CropActivity : AppCompatActivity() {
                         )
                         NativeScanner.crop(small, scaledQuad, transform)
                     } finally {
-                        small.recycle()
+                        // C0: when scale == 1f createScaledBitmap
+                        // returns the SOURCE object unchanged — only
+                        // recycle a bitmap we actually own, never the
+                        // activity's field bitmap.
+                        if (small !== bmp) small.recycle()
                     }
                 }.getOrNull()
             }
@@ -411,6 +447,7 @@ class CropActivity : AppCompatActivity() {
      * re-detect as before.
      */
     private fun detectEdges(progress: View) {
+        if (reloadIfNeeded(progress) { detectEdges(progress) }) return
         val bmp = bitmap ?: return
         if (busy) return
         hidePreview()
@@ -431,6 +468,7 @@ class CropActivity : AppCompatActivity() {
      * re-runs native detection, as before.
      */
     private fun resetCorners(progress: View) {
+        if (reloadIfNeeded(progress) { resetCorners(progress) }) return
         if (busy) return
         val bmp = bitmap ?: return
         if (isSavedEdit) {
@@ -441,6 +479,7 @@ class CropActivity : AppCompatActivity() {
         detectEdges(progress)
     }
     private fun rotateAndRedetect(progress: View) {
+        if (reloadIfNeeded(progress) { rotateAndRedetect(progress) }) return
         val bmp = bitmap ?: return
         if (busy) return
         hidePreview()
@@ -465,6 +504,7 @@ class CropActivity : AppCompatActivity() {
     }
 
     private fun confirm(progress: View, finishAfterSave: Boolean = false) {
+        if (reloadIfNeeded(progress) { confirm(progress, finishAfterSave) }) return
         val bmp = bitmap ?: return
         val quad = cornerView.getQuad() ?: return
         if (busy) return
@@ -519,11 +559,15 @@ class CropActivity : AppCompatActivity() {
                     }
                 }
                 setBusy(false, progress)
-                Toast.makeText(
-                    this@CropActivity,
-                    getString(R.string.error_crop_failed, e.message ?: ""),
-                    Toast.LENGTH_LONG,
-                ).show()
+                // C0: never show the raw native error ("Failed to
+                // access bitmap pixels") — a friendly message in a
+                // Snackbar anchored above the bottom card, so it never
+                // covers the buttons underneath.
+                Snackbar.make(
+                    findViewById(android.R.id.content),
+                    R.string.error_crop_failed_friendly,
+                    Snackbar.LENGTH_LONG,
+                ).setAnchorView(R.id.bottom_card).show()
             } finally {
                 // Recycled on success and failure alike — never leak the crop.
                 cropped?.recycle()

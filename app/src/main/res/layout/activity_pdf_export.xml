@@ -238,7 +238,7 @@
             android:layout_marginStart="@dimen/spacing_small"
             android:layout_weight="1"
             android:maxLines="1"
-            android:text="@string/save_to_downloads"
+            android:text="@string/save_to_downloads_short"
             android:visibility="gone" />
 
     </LinearLayout>

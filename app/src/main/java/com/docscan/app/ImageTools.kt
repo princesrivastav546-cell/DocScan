@@ -113,24 +113,6 @@ object ImageTools {
         }
     }
 
-    /** Resize by [percent] (1-500) of the original size. */
-    fun resizeByPercent(
-        context: Context,
-        srcFile: File,
-        percent: Int,
-        outFile: File,
-        format: ImageFormat = ImageFormat.JPEG,
-        quality: Int = 92,
-    ): ImageOpResult {
-        require(percent in 1..500) { "Percent must be 1-500" }
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(srcFile.absolutePath, bounds)
-        require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Could not read ${srcFile.name}" }
-        val w = (bounds.outWidth * percent / 100f).roundToInt().coerceAtLeast(1)
-        val h = (bounds.outHeight * percent / 100f).roundToInt().coerceAtLeast(1)
-        return resizeToPixels(context, srcFile, w, h, keepAspect = false, outFile, format, quality)
-    }
-
     /**
      * Compress [srcFile] so the result is at most [targetBytes], in [format]
      * (JPEG and WEBP shrink by quality steps, PNG — which has no lossy
@@ -356,19 +338,4 @@ object ImageTools {
         return out
     }
 
-    /** Small image watermark in the bottom-right corner of a copy of [src]. */
-    fun applyImageWatermark(src: Bitmap, mark: Bitmap, alpha: Int = 128): Bitmap {
-        val out = src.copy(Bitmap.Config.ARGB_8888, true)
-        val canvas = Canvas(out)
-        val targetW = (src.width * 0.25f).toInt().coerceAtLeast(1)
-        val scale = targetW.toFloat() / mark.width
-        val targetH = (mark.height * scale).toInt().coerceAtLeast(1)
-        val scaled = Bitmap.createScaledBitmap(mark, targetW, targetH, true)
-        val paint = Paint().apply { this.alpha = alpha.coerceIn(0, 255) }
-        val left = (src.width - targetW - src.width * 0.03f)
-        val top = (src.height - targetH - src.height * 0.03f)
-        canvas.drawBitmap(scaled, left, top, paint)
-        if (scaled !== mark) scaled.recycle()
-        return out
-    }
 }

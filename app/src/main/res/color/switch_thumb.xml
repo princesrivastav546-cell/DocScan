@@ -3,6 +3,8 @@
      warm camera text on the divider track when off — same tokens as
      the track, so the switch always matches the sage/olive accent. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/on_primary" android:state_checked="true" />
+    <!-- Fix-all: ?attr/colorOnPrimary, matching the track — follows
+         the accent picker, identical under the default Olive accent. -->
+    <item android:color="?attr/colorOnPrimary" android:state_checked="true" />
     <item android:color="@color/camera_text_secondary" />
 </selector>

@@ -106,7 +106,9 @@ class AnnotateView @JvmOverloads constructor(
 
     var tool: AnnotateTool = AnnotateTool.PEN
     var strokeColor: Int = Color.BLACK
-    var strokeWidthPx: Float = 10f
+    // Fix-all: the old 10px default (4px thin) was nearly invisible
+    // on a ~3000px page — thin 8px, medium 16px, thick 32px.
+    var strokeWidthPx: Float = 16f
     var textColor: Int = Color.BLACK
     var textSizePx: Float = 80f
 
@@ -155,8 +157,13 @@ class AnnotateView @JvmOverloads constructor(
     /** Place a text note at a bitmap point (clamped inside the page). */
     fun addText(x: Float, y: Float, text: String, color: Int, sizePx: Float) {
         val bmp = pageBitmap ?: return
+        // Fix-all: the old clamp only kept the note's START inside the
+        // page — a long note placed near the right edge ran off it.
+        // Measure the text and keep the whole note on the page.
+        textPaint.textSize = sizePx
+        val textWidth = textPaint.measureText(text)
         val mark = TextMark(
-            x.coerceIn(0f, max(0f, bmp.width - 40f)),
+            x.coerceIn(0f, max(0f, bmp.width - textWidth - 8f)),
             y.coerceIn(sizePx, bmp.height.toFloat()),
             text,
             color,
@@ -455,7 +462,7 @@ class AnnotateActivity : AppCompatActivity() {
     /** One palette for pen and text alike: the same colour applies to
      *  whatever the user draws or writes next. */
     private var currentColor: Int = Color.BLACK
-    private var currentWidthPx = 10f
+    private var currentWidthPx = 16f
     private var currentTextSizePx = 80f
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -618,20 +625,21 @@ class AnnotateActivity : AppCompatActivity() {
         val medium = findViewById<MaterialButton>(R.id.btn_width_medium)
         val thick = findViewById<MaterialButton>(R.id.btn_width_thick)
         val widthGroup = listOf(thin, medium, thick)
-        // Bitmap pixels at the ~3000px edit size: thin stays legible,
-        // thick reads as a marker. Defaults are set in markSelected.
+        // Bitmap pixels at the ~3000px edit size: thin (8px) stays
+        // legible, thick (32px) reads as a marker — the old 4px thin
+        // stroke was nearly invisible. Defaults are set in markSelected.
         thin.setOnClickListener {
-            currentWidthPx = 4f
+            currentWidthPx = 8f
             annotateView.strokeWidthPx = currentWidthPx
             markSelected(thin, widthGroup)
         }
         medium.setOnClickListener {
-            currentWidthPx = 10f
+            currentWidthPx = 16f
             annotateView.strokeWidthPx = currentWidthPx
             markSelected(medium, widthGroup)
         }
         thick.setOnClickListener {
-            currentWidthPx = 20f
+            currentWidthPx = 32f
             annotateView.strokeWidthPx = currentWidthPx
             markSelected(thick, widthGroup)
         }
@@ -736,14 +744,18 @@ class AnnotateActivity : AppCompatActivity() {
             getString(R.string.annotate_saving),
         )
         lifecycleScope.launch {
+            // Fix-all: the baked bitmap is tracked here so the finally
+            // recycles it on EVERY path — a failed save used to leak it
+            // (the recycle sat inside the IO block, after replacePage).
+            var baked: Bitmap? = null
             try {
-                val baked = withContext(Dispatchers.Default) { annotateView.bake() }
+                val fresh = withContext(Dispatchers.Default) { annotateView.bake() }
                     ?: throw IllegalStateException("bake returned null")
+                baked = fresh
                 withContext(Dispatchers.IO) {
                     val d = DocumentStore.loadDocument(this@AnnotateActivity, docId)
                         ?: throw IllegalStateException("document missing")
-                    DocumentStore.replacePage(this@AnnotateActivity, d, pageIndex, baked)
-                    baked.recycle()
+                    DocumentStore.replacePage(this@AnnotateActivity, d, pageIndex, fresh)
                 }
                 setResult(Activity.RESULT_OK)
                 Toast.makeText(
@@ -760,6 +772,7 @@ class AnnotateActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG,
                 ).show()
             } finally {
+                baked?.recycle()
                 progress.dismiss()
             }
         }

@@ -297,8 +297,10 @@ class HomeFragment : Fragment() {
         // Review, exactly like the Tools dashboard's OCR card — the user
         // then taps Review's OCR button to extract the text.
         view.findViewById<View>(R.id.btn_ocr).setOnClickListener {
-            Settings.recordRecentTool(requireContext(), "ocr")
+            // Fix-all: record the recent tool only once a document was
+            // actually picked — a failed/empty pick is not a launch.
             pickDocument { docId ->
+                Settings.recordRecentTool(requireContext(), "ocr")
                 startActivity(ReviewActivity.intent(requireActivity(), docId))
             }
         }

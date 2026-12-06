@@ -26,7 +26,9 @@
 
     <string name="collage_cell_title">Photo %1$d</string>
     <string name="collage_rotate">Rotate</string>
-    <string name="collage_filter">Filter: %1$s</string>
+    <!-- Fix-all B-M6: "Filter: Grayscale" truncated — the prefix
+         is redundant next to the filter button. -->
+    <string name="collage_filter">%1$s</string>
     <string name="collage_filter_none">None</string>
     <string name="collage_filter_grayscale">Grayscale</string>
     <string name="collage_filter_bw">B&amp;W</string>

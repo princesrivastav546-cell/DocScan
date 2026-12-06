@@ -882,7 +882,11 @@ class CollageActivity : AppCompatActivity() {
             doneButton.isEnabled = count > 0
         }
         recycler.adapter = adapter
-        val heightPx = (420 * resources.displayMetrics.density).toInt()
+        // Fix-all: 420dp of grid + title + Done + Cancel overflowed a
+        // short screen at a large font scale — cap the grid at 55% of
+        // the screen height (420dp on tall screens, less on short ones).
+        val maxHeightPx = (resources.displayMetrics.heightPixels * 0.55).toInt()
+        val heightPx = minOf((420 * resources.displayMetrics.density).toInt(), maxHeightPx)
         container.addView(
             recycler,
             LinearLayout.LayoutParams(
@@ -1171,6 +1175,10 @@ class CollageActivity : AppCompatActivity() {
                 gravity = android.view.Gravity.CENTER
                 textSize = 18f
                 tag = color
+                // Fix-all: the swatches are plain colour squares — TalkBack
+                // read them as empty. Name each colour (selection state
+                // is appended in refreshSwatches).
+                contentDescription = swatchColorName(color)
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = radius
@@ -1192,7 +1200,22 @@ class CollageActivity : AppCompatActivity() {
             val color = swatch.tag as Int
             swatch.text = if (color == selectedColor) "✓" else ""
             swatch.setTextColor(if (isLightColor(color)) Color.BLACK else Color.WHITE)
+            swatch.contentDescription = swatchColorName(color) +
+                if (color == selectedColor) ", selected" else ""
         }
+    }
+
+    /** TalkBack label for a style swatch colour. */
+    private fun swatchColorName(color: Int): String = when (color) {
+        Color.WHITE -> "White"
+        Color.BLACK -> "Black"
+        Color.rgb(0x9E, 0x9E, 0x9E) -> "Grey"
+        ContextCompat.getColor(this, R.color.primary) -> "Theme"
+        ContextCompat.getColor(this, R.color.success) -> "Green"
+        Color.rgb(0xC6, 0x28, 0x28) -> "Red"
+        Color.rgb(0xF9, 0xA8, 0x25) -> "Amber"
+        Color.rgb(0x2E, 0x7D, 0x32) -> "Dark green"
+        else -> String.format("#%06X", 0xFFFFFF and color)
     }
 
     private fun isLightColor(color: Int): Boolean {

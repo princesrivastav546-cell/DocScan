@@ -358,8 +358,11 @@ class ReviewActivity : AppCompatActivity() {
             doc = loaded.first
             val (d, items) = loaded
             title = d.name
+            // Fix-all: the toolbar already shows the document name, so
+            // this title shows only the page count — the name appeared
+            // twice on the screen.
             titleView.text = resources.getQuantityString(
-                R.plurals.review_title_pages, d.pages.size, d.name, d.pages.size,
+                R.plurals.docs_info_pages_count, d.pages.size, d.pages.size,
             )
             adapter.submitList(items)
             if (items.isEmpty()) {
@@ -598,10 +601,14 @@ class ReviewActivity : AppCompatActivity() {
                         Bitmaps.loadForEdit(this@ReviewActivity, path, 2000)
                     }
                     if (bmp != null) {
-                        val text = OcrHelper.ocrBitmap(this@ReviewActivity, bmp) { pct ->
-                            if (pct >= 0) {
-                                runOnUiThread {
-                                    messageView.text = getString(R.string.ocr_downloading, pct)
+                        // Fix-all B-M1: OCR ran on the main thread and
+                        // froze the UI for whole documents — run it on IO.
+                        val text = withContext(Dispatchers.IO) {
+                            OcrHelper.ocrBitmap(this@ReviewActivity, bmp) { pct ->
+                                if (pct >= 0) {
+                                    runOnUiThread {
+                                        messageView.text = getString(R.string.ocr_downloading, pct)
+                                    }
                                 }
                             }
                         }
@@ -666,11 +673,11 @@ class ReviewActivity : AppCompatActivity() {
                     orientation = android.widget.LinearLayout.HORIZONTAL
                     setPadding(padLarge, padSmall, padLarge, padSmall)
                 }
-                val shareButton = android.widget.Button(this@ReviewActivity).apply {
+                val shareButton = MaterialButton(this@ReviewActivity).apply {
                     setText(R.string.share)
                     setOnClickListener { shareOcrText(text) }
                 }
-                val saveButton = android.widget.Button(this@ReviewActivity).apply {
+                val saveButton = MaterialButton(this@ReviewActivity).apply {
                     setText(R.string.ocr_save_file)
                     setOnClickListener { saveOcrText(text) }
                 }
@@ -893,6 +900,10 @@ class ReviewActivity : AppCompatActivity() {
             }
             holder.btnUp.isEnabled = position > 0
             holder.btnDown.isEnabled = position < itemCount - 1
+            // Fix-all B-M8: a disabled arrow at full alpha reads as
+            // tappable — dim it to the Material disabled opacity.
+            holder.btnUp.alpha = if (position > 0) 1f else 0.38f
+            holder.btnDown.alpha = if (position < itemCount - 1) 1f else 0.38f
         }
 
     }

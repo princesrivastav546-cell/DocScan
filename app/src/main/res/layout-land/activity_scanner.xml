@@ -242,7 +242,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/spacing_small"
-                android:background="@drawable/bg_hint_pill"
+                android:background="@drawable/bg_level_pill"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="@dimen/spacing_small"
@@ -253,8 +253,8 @@
 
                 <com.docscan.app.LevelView
                     android:id="@+id/level_view"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:contentDescription="@string/scanner_level_desc" />
 
                 <TextView
@@ -301,7 +301,7 @@
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/page_strip"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="72dp"
                 android:clipToPadding="false" />
 
         </LinearLayout>
@@ -328,8 +328,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_gallery"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
                     android:contentDescription="@string/scanner_gallery"
                     android:ellipsize="end"
                     android:insetLeft="0dp"

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fix-all: rounded row background for the square-cornered list rows
+     (item_pdf_page, item_batch_result, item_batch_source) — 12dp corners
+     on the card-variant surface, matching the rest of the theme. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/colorSurfaceVariant" />
+    <corners android:radius="12dp" />
+</shape>

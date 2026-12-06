@@ -6,10 +6,8 @@
     <dimen name="spacing_medium">12dp</dimen>
     <dimen name="spacing_large">16dp</dimen>
     <dimen name="spacing_xlarge">24dp</dimen>
-    <dimen name="spacing_xxlarge">32dp</dimen>
     <!-- Fixed 2026-12-05: was 20dp, smaller than xlarge (24dp) — a naming
          trap. Unused anywhere in HEAD, so the value change is safe. -->
-    <dimen name="spacing_huge">40dp</dimen>
 
     <!-- Buttons -->
     <dimen name="button_corner_radius">12dp</dimen>
@@ -22,7 +20,8 @@
     <dimen name="scanner_pill_corner_radius">22dp</dimen>
     <!-- Scanner circle radius (redesign 2026-12-06, definitive
          reference): a 48dp circular button is a full circle at 24dp. -->
-    <dimen name="scanner_circle_corner_radius">24dp</dimen>
+    <!-- Fix-all: scanner_circle_corner_radius removed — it was only
+         used by the deleted Circle style. -->
     <!-- Scanner circle icon size (round-11 fix, preview): the glyph
          must fill the 48dp circle — the old 20dp/24dp icons sat tiny
          in the middle (the grid vector's ink only spans 75% of its
@@ -39,7 +38,7 @@
          circle centre, exactly (48-28)/2). An ImageButton centres its
          src with fitCenter, so 10dp of padding leaves a 28dp icon
          box, dead-centre in the 48dp circle. -->
-    <dimen name="scanner_circle_icon_padding">10dp</dimen>
+    <dimen name="scanner_circle_icon_padding">12dp</dimen>
     <!-- Level pill holder minimum height (round-12 fix): the holder
          was a fixed 64dp, but the pill is ~74dp tall at the user's
          font scale, so the FrameLayout measured the label TextView

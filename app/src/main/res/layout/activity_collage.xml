@@ -718,7 +718,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/spacing_small"
                 android:layout_weight="1"
-                android:text="@string/save_to_downloads"
+                android:text="@string/save_to_downloads_short"
                 android:textSize="@dimen/text_size_button_small"
                 android:visibility="gone" />
 

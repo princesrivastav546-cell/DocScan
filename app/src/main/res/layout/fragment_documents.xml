@@ -32,6 +32,7 @@
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="@dimen/spacing_small"
             android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
             android:inputType="text"
             android:minHeight="48dp"
             android:padding="@dimen/spacing_medium"
@@ -61,15 +62,22 @@
 
     <!-- Sort + grid/list toggle on a second row, right-aligned where
          they were, so they can never squeeze the chips row again. -->
-    <LinearLayout
+    <!-- Fix-all A-M4: this row scrolls horizontally now — at a 2x
+         font scale the two buttons together are wider than 360dp. -->
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_small"
-        android:gravity="end"
-        android:orientation="horizontal">
+        android:scrollbars="none">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_sort"
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_sort"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -83,7 +91,8 @@
             android:layout_marginStart="@dimen/spacing_small"
             android:text="@string/view_grid" />
 
-    </LinearLayout>
+        </LinearLayout>
+    </HorizontalScrollView>
 
     <!-- Selection mode bar (Phase 4 Push 3): shown only while documents
          are selected (long-press to enter, non-trash filters only).
@@ -249,7 +258,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="@dimen/spacing_large" />
+            android:paddingBottom="32dp" />
 
         <!-- Skeleton loading rows (Phase 7): shown only while the first
              load runs (see DocumentsFragment.reload); hidden once the

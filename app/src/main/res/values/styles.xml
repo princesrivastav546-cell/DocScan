@@ -67,41 +67,12 @@
         <item name="iconTint">@color/scanner_pill_text</item>
     </style>
 
-    <!-- Scanner circular buttons (redesign 2026-12-06, definitive
-         dark-warm reference): 48dp translucent warm-tan glass
-         circles with a white icon — back arrow and clock/history on
-         the live preview, Grid / Flash / Done in the glass control
-         bar. The insets and padding are pinned to 0dp (same lesson
-         as the round-10 pill fix: the Material3 parent's defaults
-         would offset the icon), so the icon stays centred. The faint
-         cream stroke is the glassy rim from the preview (round-11:
-         without it the circles read as flat blobs). The fill is the
-         warm tan token — the old near-white sage rendered grey over
-         the black preview (round-11 root cause). -->
-    <style name="Widget.DocScan.Button.Circle" parent="Widget.Material3.Button">
-        <item name="cornerRadius">@dimen/scanner_circle_corner_radius</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">0dp</item>
-        <item name="android:paddingLeft">0dp</item>
-        <item name="android:paddingRight">0dp</item>
-        <item name="android:insetLeft">0dp</item>
-        <item name="android:insetRight">0dp</item>
-        <item name="android:insetTop">0dp</item>
-        <item name="android:insetBottom">0dp</item>
-        <item name="backgroundTint">@color/scanner_circle_bg</item>
-        <item name="strokeColor">#40F5F0E6</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="iconTint">@android:color/white</item>
-    </style>
-
-    <!-- Scanner circular toggles (Grid / Flash): same glass circle,
-         filled with the theme primary + on-primary icon when checked
-         (toggle_circle_bg / toggle_circle_icon state lists). -->
-    <style name="Widget.DocScan.Button.CircleToggle" parent="Widget.DocScan.Button.Circle">
-        <item name="backgroundTint">@color/toggle_circle_bg</item>
-        <item name="iconTint">@color/toggle_circle_icon</item>
-    </style>
-
+    <!-- Fix-all: the Circle / CircleToggle styles were removed — the
+         round-12 fix replaced the scanner circles with ImageButtons,
+         and nothing references these styles any more. (The
+         scanner_circle_bg / toggle_circle_bg colour resources stay:
+         the toggle_circle_bg state list file still references
+         scanner_circle_bg, and the connector cannot delete files.) -->
     <!-- Adjust-corners buttons (round-12 redesign, approved preview):
          stadium pills (22dp radius, like the scanner pills) on the
          always-dark crop screen. Cream = secondary actions
@@ -150,6 +121,25 @@
         <item name="thumbTint">@color/switch_thumb</item>
     </style>
 
+    <!-- Fix-all: SeekBar / RadioButton / Spinner tints pinned to the
+         theme primary, like the Switch above — the Material3/AppCompat
+         defaults resolve through baseline tokens the app theme never
+         overrides, which is how the purple switch track leaked in
+         (round-7). Applied app-wide via the theme hooks in themes.xml.
+         ?attr/colorPrimary follows the accent picker. -->
+    <style name="Widget.DocScan.SeekBar" parent="Widget.AppCompat.SeekBar">
+        <item name="progressTint">?attr/colorPrimary</item>
+        <item name="thumbTint">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Widget.DocScan.RadioButton" parent="Widget.AppCompat.CompoundButton.RadioButton">
+        <item name="buttonTint">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Widget.DocScan.Spinner" parent="Widget.AppCompat.Spinner">
+        <item name="backgroundTint">?attr/colorPrimary</item>
+    </style>
+
     <!-- Card used for every panel, tool tile and document row. Flat,
          dark card on the darker background — no heavy elevation.
          The background is now ?attr/colorSurface, which the theme maps
@@ -172,10 +162,13 @@
     <!-- Filter chip (Documents tab): the ChipGroup's chips are created
          in code via Chip(context) with no explicit style, so they pick
          this up through the theme's chipStyle (themes.xml). Stroke is
-         ?attr/colorOutline, defined by the Material3 DayNight parent. -->
+         the app's own @color/border token (fix-all), not the
+         Material3 baseline outline. -->
     <style name="Widget.DocScan.Chip" parent="Widget.Material3.Chip.Filter">
         <item name="chipBackgroundColor">?attr/colorSurfaceVariant</item>
-        <item name="chipStrokeColor">?attr/colorOutline</item>
+        <!-- Fix-all: the chip outline uses the app's own border token
+             now, not the Material3 baseline outline. -->
+        <item name="chipStrokeColor">@color/border</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="chipCornerRadius">@dimen/corner_radius_small</item>
     </style>

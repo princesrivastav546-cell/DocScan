@@ -52,6 +52,20 @@ class PdfToolsActivity : AppCompatActivity() {
         const val TOOL_WATERMARK = "watermark"
         const val TOOL_PDF_TO_IMAGE = "pdf_to_image"
 
+        // Fix-all B-M9: rotation state keys (picked PDFs + reorder/rotate
+        // page order and rotations).
+        private const val KEY_MERGE_FILES = "pdftools_merge_files"
+        private const val KEY_SPLIT_FILE = "pdftools_split_file"
+        private const val KEY_REORDER_FILE = "pdftools_reorder_file"
+        private const val KEY_REORDER_INDICES = "pdftools_reorder_indices"
+        private const val KEY_REORDER_ROTATIONS = "pdftools_reorder_rotations"
+        private const val KEY_COMPRESS_FILE = "pdftools_compress_file"
+        private const val KEY_WATERMARK_FILE = "pdftools_watermark_file"
+        private const val KEY_ROTATE_FILE = "pdftools_rotate_file"
+        private const val KEY_ROTATE_INDICES = "pdftools_rotate_indices"
+        private const val KEY_ROTATE_ROTATIONS = "pdftools_rotate_rotations"
+        private const val KEY_IMAGE_FILE = "pdftools_image_file"
+
         fun intent(activity: Activity, tool: String? = null): Intent =
             Intent(activity, PdfToolsActivity::class.java).apply {
                 if (tool != null) putExtra(EXTRA_TOOL, tool)
@@ -318,6 +332,93 @@ class PdfToolsActivity : AppCompatActivity() {
             pickPdfToImageLauncher.launch(arrayOf("application/pdf"))
         }
         findViewById<MaterialButton>(R.id.btn_pdf_to_image_run).setOnClickListener { runPdfToImage() }
+        // Fix-all B-M9: a rotation recreated the activity and dropped
+        // every picked PDF — restore them (cache files survive a
+        // rotation in the same process), mirroring CollageActivity.
+        restorePickedState(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_MERGE_FILES, ArrayList(mergeFiles.map { it.absolutePath }))
+        splitFile?.let { outState.putString(KEY_SPLIT_FILE, it.absolutePath) }
+        reorderFile?.let { outState.putString(KEY_REORDER_FILE, it.absolutePath) }
+        outState.putIntArray(KEY_REORDER_INDICES, reorderPages.map { it.originalIndex }.toIntArray())
+        outState.putIntArray(KEY_REORDER_ROTATIONS, reorderPages.map { it.rotation }.toIntArray())
+        compressFile?.let { outState.putString(KEY_COMPRESS_FILE, it.absolutePath) }
+        watermarkFile?.let { outState.putString(KEY_WATERMARK_FILE, it.absolutePath) }
+        rotateFile?.let { outState.putString(KEY_ROTATE_FILE, it.absolutePath) }
+        outState.putIntArray(KEY_ROTATE_INDICES, rotatePages.map { it.originalIndex }.toIntArray())
+        outState.putIntArray(KEY_ROTATE_ROTATIONS, rotatePages.map { it.rotation }.toIntArray())
+        pdfToImageFile?.let { outState.putString(KEY_IMAGE_FILE, it.absolutePath) }
+    }
+
+    private fun restorePickedState(state: Bundle?) {
+        if (state == null) return
+        lifecycleScope.launch {
+            val merge = (state.getStringArrayList(KEY_MERGE_FILES) ?: arrayListOf())
+                .map { File(it) }.filter { it.exists() }
+            if (merge.isNotEmpty()) {
+                mergeFiles.clear()
+                mergeFiles.addAll(merge)
+                findViewById<TextView>(R.id.tv_merge_info).text =
+                    getString(R.string.picked_pdfs, merge.size)
+            }
+            splitFile = restorePickedPdf(state, KEY_SPLIT_FILE, R.id.tv_split_info)
+            compressFile = restorePickedPdf(state, KEY_COMPRESS_FILE, R.id.tv_compress_info, withSize = true)
+            watermarkFile = restorePickedPdf(state, KEY_WATERMARK_FILE, R.id.tv_watermark_info)
+            pdfToImageFile = restorePickedPdf(state, KEY_IMAGE_FILE, R.id.tv_pdf_to_image_info)
+            reorderFile = restoreReorderList(
+                state, KEY_REORDER_FILE, KEY_REORDER_INDICES, KEY_REORDER_ROTATIONS,
+                reorderPages, R.id.tv_reorder_info, R.id.reorder_list, rotateOnly = false,
+            )
+            rotateFile = restoreReorderList(
+                state, KEY_ROTATE_FILE, KEY_ROTATE_INDICES, KEY_ROTATE_ROTATIONS,
+                rotatePages, R.id.tv_rotate_info, R.id.rotate_list, rotateOnly = true,
+            )
+        }
+    }
+
+    /** Restore one picked PDF + its info label, recomputing the page count. */
+    private suspend fun restorePickedPdf(
+        state: Bundle, key: String, infoId: Int, withSize: Boolean = false,
+    ): File? {
+        val path = state.getString(key) ?: return null
+        val file = File(path)
+        if (!file.exists()) return null
+        val pages = withContext(Dispatchers.IO) { PdfTools.pdfPageCount(this@PdfToolsActivity, file) }
+        findViewById<TextView>(infoId).text =
+            getString(R.string.picked_pdf, file.name, pages) +
+                if (withSize) " · " + FormatUtils.formatSize(file.length()) else ""
+        return file
+    }
+
+    /** Restore a reorder/rotate list: the file, its page order and the
+     * per-page rotations the user had already set, plus the adapter. */
+    private suspend fun restoreReorderList(
+        state: Bundle, fileKey: String, indicesKey: String, rotationsKey: String,
+        pages: MutableList<ReorderItem>, infoId: Int, listId: Int, rotateOnly: Boolean,
+    ): File? {
+        val path = state.getString(fileKey) ?: return null
+        val file = File(path)
+        if (!file.exists()) return null
+        val count = withContext(Dispatchers.IO) { PdfTools.pdfPageCount(this@PdfToolsActivity, file) }
+        if (count <= 0) return null
+        val indices = state.getIntArray(indicesKey)
+        val rotations = state.getIntArray(rotationsKey)
+        pages.clear()
+        if (indices != null && indices.size == count) {
+            indices.forEachIndexed { i, original ->
+                pages.add(ReorderItem(original, rotations?.getOrNull(i) ?: 0))
+            }
+        } else {
+            repeat(count) { pages.add(ReorderItem(it, 0)) }
+        }
+        findViewById<TextView>(infoId).text = getString(R.string.picked_pdf, file.name, count)
+        val adapter = ReorderAdapter(pages, { busy }, rotateOnly = rotateOnly)
+        if (rotateOnly) rotateAdapter = adapter else reorderAdapter = adapter
+        findViewById<RecyclerView>(listId).adapter = adapter
+        return file
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -330,7 +431,25 @@ class PdfToolsActivity : AppCompatActivity() {
      * the screen to that tool. The hidden cards keep their state; only
      * visibility changes, so no feature is removed.
      */
+    /** Card heading TextViews, hidden in focused mode where the toolbar
+     * already shows the same title (the heading duplicated it). */
+    private val toolHeadings = mapOf(
+        R.id.card_merge to R.id.tv_merge_heading,
+        R.id.card_split to R.id.tv_split_heading,
+        R.id.card_rotate to R.id.tv_rotate_heading,
+        R.id.card_reorder to R.id.tv_reorder_heading,
+        R.id.card_compress to R.id.tv_compress_heading,
+        R.id.card_watermark to R.id.tv_watermark_heading,
+        R.id.card_pdf_to_image to R.id.tv_pdf_to_image_heading,
+    )
+
     private fun showOnlyTool(cardId: Int, @StringRes titleRes: Int) {
+        // Fix-all: the shown card's heading duplicates the toolbar title
+        // in focused mode — hide it (all-sections mode never calls this,
+        // so the headings stay visible there).
+        toolHeadings[cardId]?.let { headingId ->
+            findViewById<View>(headingId)?.visibility = View.GONE
+        }
         listOf(
             R.id.card_merge,
             R.id.card_split,
@@ -805,7 +924,7 @@ class PdfToolsActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.pdf_to_image_result_title, files.size))
             .setAdapter(
-                android.widget.ArrayAdapter(this, android.R.layout.simple_list_item_1, labels),
+                android.widget.ArrayAdapter(this, R.layout.item_dialog_row, labels),
             ) { _, which ->
                 ShareHelper.openFile(this, files[which], mimeType)
             }

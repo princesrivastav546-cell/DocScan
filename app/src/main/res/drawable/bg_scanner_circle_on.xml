@@ -9,5 +9,5 @@
     <solid android:color="@color/primary" />
     <stroke
         android:width="1.5dp"
-        android:color="#CCF5F0E6" />
+        android:color="#E6F5F0E6" />
 </shape>

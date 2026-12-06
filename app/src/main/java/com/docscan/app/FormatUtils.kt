@@ -21,7 +21,7 @@ object FormatUtils {
                 t.endsWith("mb") -> (t.removeSuffix("mb").trim().toDouble() * 1024 * 1024).toLong()
                 t.endsWith("kb") -> (t.removeSuffix("kb").trim().toDouble() * 1024).toLong()
                 t.endsWith("b") -> t.removeSuffix("b").trim().toDouble().toLong()
-                else -> t.toDouble().toLong() // bare number = KB
+                else -> (t.toDouble() * 1024).toLong() // bare number = KB
             }.takeIf { it > 0 }
         } catch (e: Exception) {
             null

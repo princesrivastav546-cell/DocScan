@@ -10,7 +10,8 @@
         android:id="@+id/split_preview"
         android:layout_width="match_parent"
         android:layout_height="260dp"
-        android:background="?attr/colorSurfaceVariant"
+        android:background="@drawable/bg_thumb_rounded"
+        android:clipToOutline="true"
         android:contentDescription="@string/split_preview_desc"
         android:scaleType="fitCenter" />
 

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -134,6 +135,37 @@ class BatchActivity : AppCompatActivity() {
         }
         rgOperation.setOnCheckedChangeListener { _, _ -> syncBatchFormVisibility() }
         syncBatchFormVisibility()
+        // Fix-all B-M9: a rotation recreated the activity and dropped
+        // the picked images + results — restore them (cache files
+        // survive a rotation in the same process).
+        restorePickedState(savedInstanceState)
+    }
+
+    companion object {
+        private const val KEY_SOURCES = "batch_sources"
+        private const val KEY_OUTPUTS = "batch_outputs"
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_SOURCES, ArrayList(sources.map { it.absolutePath }))
+        outState.putStringArrayList(KEY_OUTPUTS, ArrayList(lastOutputs.map { it.absolutePath }))
+    }
+
+    private fun restorePickedState(state: Bundle?) {
+        if (state == null) return
+        val srcPaths = state.getStringArrayList(KEY_SOURCES) ?: return
+        sources.clear()
+        sources.addAll(srcPaths.map { File(it) }.filter { it.exists() })
+        lastOutputs = (state.getStringArrayList(KEY_OUTPUTS) ?: arrayListOf())
+            .map { File(it) }.filter { it.exists() }
+        // A rotation cancels the in-flight run (lifecycleScope), so the
+        // screen always restores idle — never stuck "busy".
+        busy = false
+        updateSourceInfo()
+        if (lastOutputs.isNotEmpty()) {
+            showBatchResults(lastOutputs.map { BatchFileResult(it.name, it, null) })
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -179,6 +211,13 @@ class BatchActivity : AppCompatActivity() {
      *  row only receives the bitmap tagged with its own file. */
     private fun refreshSourceList() {
         val list = findViewById<LinearLayout>(R.id.sources_list)
+        // Fix-all: the old rows' thumbnails were dropped without
+        // recycling — every refresh leaked one bitmap per source.
+        for (i in 0 until list.childCount) {
+            val thumb = list.getChildAt(i).findViewById<ImageView>(R.id.source_thumb)
+            (thumb?.drawable as? BitmapDrawable)?.bitmap?.recycle()
+            thumb?.setImageDrawable(null)
+        }
         list.removeAllViews()
         val inflater = LayoutInflater.from(this)
         for (file in sources.toList()) {

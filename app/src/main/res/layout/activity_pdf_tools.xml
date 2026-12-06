@@ -50,6 +50,7 @@
                     android:padding="@dimen/spacing_large">
 
                     <TextView
+                        android:id="@+id/tv_merge_heading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/merge_pdfs"
@@ -114,6 +115,7 @@
                     android:padding="@dimen/spacing_large">
 
                     <TextView
+                        android:id="@+id/tv_split_heading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/split_pdf"
@@ -191,6 +193,7 @@
                     android:padding="@dimen/spacing_large">
 
                     <TextView
+                        android:id="@+id/tv_reorder_heading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/rotate_reorder"
@@ -253,6 +256,7 @@
                     android:padding="@dimen/spacing_large">
 
                     <TextView
+                        android:id="@+id/tv_rotate_heading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/tools_rotate_pdf"
@@ -314,6 +318,7 @@
                     android:padding="@dimen/spacing_large">
 
                     <TextView
+                        android:id="@+id/tv_compress_heading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/compress_pdf"
@@ -395,6 +400,7 @@
                     android:padding="@dimen/spacing_large">
 
                     <TextView
+                        android:id="@+id/tv_watermark_heading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/watermark_pdf"
@@ -471,6 +477,7 @@
                     android:padding="@dimen/spacing_large">
 
                     <TextView
+                        android:id="@+id/tv_pdf_to_image_heading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/tools_pdf_to_image"
@@ -502,7 +509,8 @@
                         <RadioButton
                             android:id="@+id/rb_pdf_to_image_jpg"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                             android:checked="true"
                             android:fontFamily="@font/docscan_sans"
                             android:text="@string/pdf_to_image_format_jpg"
@@ -511,7 +519,8 @@
                         <RadioButton
                             android:id="@+id/rb_pdf_to_image_png"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                             android:layout_marginStart="@dimen/spacing_large"
                             android:fontFamily="@font/docscan_sans"
                             android:text="@string/pdf_to_image_format_png"

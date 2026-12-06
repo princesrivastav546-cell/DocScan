@@ -51,18 +51,6 @@ object TessDataManager {
     }
 
     /**
-     * Copy eng.traineddata from the APK assets if missing. [onProgress]
-     * gets -1 while the local copy runs (there is no download any more,
-     * so no percentage is reported). Returns the traineddata file.
-     * Throws when the bundled language data is missing or corrupt —
-     * callers show the error, never fake it.
-     */
-    suspend fun ensureEnglish(
-        context: Context,
-        onProgress: (Int) -> Unit = {},
-    ): File = ensureLanguage(context, "eng", onProgress)
-
-    /**
      * Copy [lang]'s traineddata from the APK assets if missing or corrupt.
      * [lang] is a single Tesseract code ("eng" or "hin"). Returns the
      * traineddata file.

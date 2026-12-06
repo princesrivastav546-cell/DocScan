@@ -22,7 +22,6 @@
     <string name="delete_doc_message">Move “%1$s” to Trash? You can restore it later from the Trash tab.</string>
 
     <!-- Scanner -->
-    <string name="scanner_hint">Point the camera at a document</string>
     <string name="capture">Capture</string>
     <string name="flash">Flash</string>
     <string name="autoscan">Auto-scan</string>
@@ -51,6 +50,8 @@
     <string name="ocr_text">OCR text</string>
     <string name="done">Done</string>
     <string name="page_number">Page %1$d</string>
+    <!-- Fix-all: Preview title "Page N of M". -->
+    <string name="preview_page_counter">Page %1$d of %2$d</string>
     <string name="page_thumb_desc">Page thumbnail</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
@@ -72,6 +73,9 @@
     <string name="error_no_image">No image to crop.</string>
     <string name="error_load_image">Could not load the image.</string>
     <string name="error_crop_failed">Crop failed: %1$s</string>
+    <!-- Fix-all C0: friendly crop-failure message for the Snackbar —
+         never show the raw native error to the user. -->
+    <string name="error_crop_failed_friendly">Could not save this page — please try again.</string>
     <string name="error_camera_permission">Camera permission is needed to scan.</string>
     <string name="error_camera_start">Could not start the camera: %1$s</string>
     <string name="error_capture_failed">Capture failed: %1$s</string>
@@ -190,6 +194,9 @@
     <string name="pdf_created">PDF saved (%1$s)</string>
     <string name="open">Open</string>
     <string name="save_to_downloads">Save to Downloads</string>
+    <!-- Fix-all B-M3/B-M5: short "Save" — "Save to Downloads"
+         ellipsized in PDF Export at 1.0x and truncated in Collage. -->
+    <string name="save_to_downloads_short">Save</string>
     <string name="save_to_downloads_short">Save</string>
     <string name="saved_downloads">Saved to Downloads</string>
     <string name="downloads_unsupported">Downloads saving needs Android 10+. Use Share instead.</string>
@@ -207,7 +214,8 @@
     <string name="rotate_page">Rotate page %1$d</string>
     <string name="apply">Apply</string>
     <string name="compress_pdf">Compress PDF</string>
-    <string name="compress_pick">Pick a PDF to compress</string>
+    <!-- Fix-all B-M4: "Pick a PDF to compress" ellipsized at 1.0x. -->
+    <string name="compress_pick">Pick a PDF</string>
     <string name="compress_quality">Image quality</string>
     <string name="compress_run">Compress</string>
     <string name="watermark_pdf">Watermark PDF</string>
@@ -225,7 +233,8 @@
     <string name="batch_pick_images">Pick images</string>
     <string name="batch_operation">Operation</string>
     <string name="batch_convert">Convert format</string>
-    <string name="batch_compress">Compress to target size</string>
+    <!-- Fix-all B-M2: "Compress to target size" clipped at 1.5x. -->
+    <string name="batch_compress">Compress</string>
     <string name="batch_run">Run batch</string>
     <string name="batch_done">Batch finished: %1$d of %2$d files.</string>
     <string name="batch_progress">Processing %1$d of %2$d…</string>

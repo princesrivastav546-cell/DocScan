@@ -46,6 +46,10 @@ class ConvertActivity : AppCompatActivity() {
         private const val EXTRA_PRESELECT_RESIZE = "preselect_resize"
         private const val EXTRA_PRESELECT_MODE = "preselect_mode"
 
+        // Fix-all B-M9: rotation state keys (picked sources + selection).
+        private const val KEY_SOURCES = "convert_sources"
+        private const val KEY_SELECTED_INDEX = "convert_selected_index"
+
         /** Distinct entry modes (Phase 5): Convert / Compress image /
          *  Image to PDF used to open this screen with identical intents.
          *  Default / null = today's behaviour. */
@@ -311,6 +315,27 @@ class ConvertActivity : AppCompatActivity() {
             if (sources.isNotEmpty()) {
                 selectSource((selectedIndex + 1) % sources.size)
             }
+        }
+        // Fix-all B-M9: a rotation recreated the activity and dropped
+        // the picked images — restore them (cache files survive a
+        // rotation in the same process), mirroring CollageActivity.
+        restorePickedState(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_SOURCES, ArrayList(sources.map { it.absolutePath }))
+        outState.putInt(KEY_SELECTED_INDEX, selectedIndex)
+    }
+
+    private fun restorePickedState(state: Bundle?) {
+        if (state == null) return
+        val paths = state.getStringArrayList(KEY_SOURCES) ?: return
+        sources.clear()
+        sources.addAll(paths.map { File(it) }.filter { it.exists() })
+        selectedIndex = state.getInt(KEY_SELECTED_INDEX, 0)
+        if (sources.isNotEmpty()) {
+            updateSourceInfo()
         }
     }
 

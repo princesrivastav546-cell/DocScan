@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fix-all: themed row for the PDF-to-Image results dialog, replacing
+     the unthemed android.R.layout.simple_list_item_1 (dark text on a
+     dark dialog row in night mode, no theme tokens at all). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:padding="@dimen/dialog_padding_small"
+    android:textAppearance="@style/TextAppearance.DocScan.Body"
+    android:textColor="?attr/colorOnSurface" />

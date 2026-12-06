@@ -52,7 +52,7 @@ class LevelView @JvmOverloads constructor(
 
     private val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = resources.displayMetrics.density * 2f
+        strokeWidth = resources.displayMetrics.density * 1.5f
     }
     private val targetPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -100,14 +100,14 @@ class LevelView @JvmOverloads constructor(
         canvas.drawCircle(cx, cy, radius, circlePaint)
         targetPaint.color = color
         targetPaint.alpha = 90
-        canvas.drawCircle(cx, cy, density * 2f, targetPaint)
+        canvas.drawCircle(cx, cy, density * 1.5f, targetPaint)
         // The dot: direction is the low side — in view coordinates the
         // in-plane gravity component is (tiltX, -tiltY) (device +Y points
         // at the top edge; view +y points down). Deflection is
         // sin(tilt) / sin(12°), clamped, so it saturates at 12°.
         val magnitude = sqrt(tiltX * tiltX + tiltY * tiltY)
         val deflection = (magnitude / FULL_DEFLECTION_SIN).coerceIn(0f, 1f)
-        val dotRadius = density * 7f
+        val dotRadius = density * 4.5f
         val maxOffset = (radius - dotRadius - density * 2f).coerceAtLeast(0f)
         val dx: Float
         val dy: Float

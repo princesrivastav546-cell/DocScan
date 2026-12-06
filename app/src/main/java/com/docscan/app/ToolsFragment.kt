@@ -282,6 +282,7 @@ class ToolsFragment : Fragment() {
                     R.drawable.ic_tool_ocr,
                 ) {
                     pickDocument { docId ->
+                        Settings.recordRecentTool(requireContext(), "ocr")
                         startActivity(ReviewActivity.intent(requireActivity(), docId))
                     }
                 },
@@ -430,7 +431,10 @@ class ToolsFragment : Fragment() {
                 // Recently-used-tools section learns from every dashboard
                 // launch (including launches from a search result).
                 card.setOnClickListener {
-                    tool?.let { Settings.recordRecentTool(itemView.context, it.key) }
+                    // Fix-all: OCR is recorded only after a document is
+                    // actually picked (inside its own action) — a
+                    // failed/empty pick is not a launch.
+                    tool?.let { if (it.key != "ocr") Settings.recordRecentTool(itemView.context, it.key) }
                     tool?.onClick?.invoke()
                 }
                 // The star is its own clickable view: tapping it toggles

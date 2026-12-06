@@ -156,7 +156,8 @@
                         <RadioButton
                             android:id="@+id/rb_convert"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                             android:checked="true"
                             android:fontFamily="@font/docscan_sans"
                             android:text="@string/batch_convert"
@@ -165,7 +166,8 @@
                         <RadioButton
                             android:id="@+id/rb_compress"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                             android:layout_marginStart="@dimen/spacing_large"
                             android:fontFamily="@font/docscan_sans"
                             android:text="@string/batch_compress"
@@ -191,7 +193,8 @@
                         <RadioButton
                             android:id="@+id/rb_jpg"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                             android:checked="true"
                             android:fontFamily="@font/docscan_sans"
                             android:text="JPG"
@@ -200,7 +203,8 @@
                         <RadioButton
                             android:id="@+id/rb_png"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                             android:layout_marginStart="@dimen/spacing_large"
                             android:fontFamily="@font/docscan_sans"
                             android:text="PNG"
@@ -209,7 +213,8 @@
                         <RadioButton
                             android:id="@+id/rb_webp"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                             android:layout_marginStart="@dimen/spacing_large"
                             android:fontFamily="@font/docscan_sans"
                             android:text="WEBP"

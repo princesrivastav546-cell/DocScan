@@ -5,6 +5,9 @@
      track is pinned here to the app's own tokens: theme primary (sage /
      olive) when on, the camera divider tone when off. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/primary" android:state_checked="true" />
+    <!-- Fix-all: ?attr/colorPrimary so the switch follows the accent
+         picker (Olive/Sage/Terracotta) — identical to @color/primary
+         under the default Olive accent. -->
+    <item android:color="?attr/colorPrimary" android:state_checked="true" />
     <item android:color="@color/camera_divider" />
 </selector>

@@ -8,6 +8,7 @@
      target at the 48dp accessibility size. All four actions stay visible;
      nothing is hidden behind a menu. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -64,7 +65,8 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/move_up"
-            android:src="@android:drawable/arrow_up_float" />
+            android:src="@android:drawable/arrow_up_float"
+            app:tint="@color/text_primary" />
 
         <ImageButton
             android:id="@+id/btn_down"
@@ -73,7 +75,8 @@
             android:layout_marginStart="@dimen/spacing_small"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/move_down"
-            android:src="@android:drawable/arrow_down_float" />
+            android:src="@android:drawable/arrow_down_float"
+            app:tint="@color/text_primary" />
 
     </LinearLayout>
 
@@ -90,7 +93,8 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/retake"
-            android:src="@android:drawable/ic_menu_camera" />
+            android:src="@android:drawable/ic_menu_camera"
+            app:tint="@color/text_primary" />
 
         <ImageButton
             android:id="@+id/btn_delete"
@@ -99,7 +103,8 @@
             android:layout_marginStart="@dimen/spacing_small"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/delete"
-            android:src="@android:drawable/ic_menu_delete" />
+            android:src="@android:drawable/ic_menu_delete"
+            app:tint="@color/text_primary" />
 
     </LinearLayout>
 

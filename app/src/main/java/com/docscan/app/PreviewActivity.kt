@@ -57,7 +57,20 @@ class PreviewActivity : AppCompatActivity() {
             finish()
             return
         }
+        // Fix-all: the title showed only "Page N" — show "Page N of M"
+        // so the user knows where they are in the document.
         title = getString(R.string.page_number, pageIndex + 1)
+        lifecycleScope.launch {
+            val total = withContext(Dispatchers.IO) {
+                DocumentStore.loadDocument(
+                    this@PreviewActivity,
+                    intent.getStringExtra(EXTRA_DOC_ID) ?: "",
+                )?.pages?.size
+            }
+            if (total != null && total > 0) {
+                title = getString(R.string.preview_page_counter, pageIndex + 1, total)
+            }
+        }
         val imageView = findViewById<ZoomableImageView>(R.id.preview_image)
         findViewById<MaterialButton>(R.id.btn_edit).setOnClickListener {
             setResult(

@@ -42,6 +42,11 @@
         <item name="bottomNavigationStyle">@style/Widget.DocScan.BottomNavigation</item>
         <item name="materialCardViewStyle">@style/Widget.DocScan.Card</item>
         <item name="chipStyle">@style/Widget.DocScan.Chip</item>
+        <!-- Fix-all: pin SeekBar / RadioButton / Spinner tints to the
+             theme primary app-wide, like the Switch (see styles.xml). -->
+        <item name="seekBarStyle">@style/Widget.DocScan.SeekBar</item>
+        <item name="radioButtonStyle">@style/Widget.DocScan.RadioButton</item>
+        <item name="spinnerStyle">@style/Widget.DocScan.Spinner</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.DocScan.AlertDialog</item>
     </style>
 
