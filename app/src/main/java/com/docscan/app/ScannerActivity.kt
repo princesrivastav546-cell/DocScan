@@ -16,6 +16,7 @@ import android.provider.Settings as SystemSettings
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -89,7 +90,7 @@ class ScannerActivity : AppCompatActivity() {
     private lateinit var galleryButton: MaterialButton
     private lateinit var pageStrip: RecyclerView
     private lateinit var zoomView: TextView
-    private lateinit var doneButton: MaterialButton
+    private lateinit var doneButton: ImageButton
     /** Done's column in the glass control bar (round-11 fix, preview):
      *  the whole column (circle + "Done" label) hides until the first
      *  page is captured, so the bar never shows a dangling label. */
@@ -97,7 +98,7 @@ class ScannerActivity : AppCompatActivity() {
     /** Level pill (round-11 fix, preview): the small dark pill holding
      *  the LevelView + "Level" label. Toggled as one unit. */
     private lateinit var levelPill: View
-    private lateinit var gridButton: MaterialButton
+    private lateinit var gridButton: ImageButton
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
     private var analysisCallback: CustomImageAnalysisCallback? = null
@@ -419,10 +420,10 @@ class ScannerActivity : AppCompatActivity() {
             importLauncher.launch(arrayOf("image/*"))
         }
         // Redesign: the Close pill is a circular back arrow (top-left).
-        findViewById<MaterialButton>(R.id.btn_back).setOnClickListener { finish() }
+        findViewById<ImageButton>(R.id.btn_back).setOnClickListener { finish() }
         // Redesign: the clock/history circle opens the Documents tab
         // (recent scans) — a real destination, never a dead button.
-        findViewById<MaterialButton>(R.id.btn_history).setOnClickListener { openDocuments() }
+        findViewById<ImageButton>(R.id.btn_history).setOnClickListener { openDocuments() }
         // Phase 4 loop: Done ends the scan — back to Review when this
         // scanner was launched from Review, straight into Review on
         // the new document when launched fresh (e.g. from Home). The
@@ -433,7 +434,7 @@ class ScannerActivity : AppCompatActivity() {
         // A plain overlay toggle — it never touches the detection quads.
         gridButton.setOnClickListener {
             gridOn = !gridOn
-            gridButton.isChecked = gridOn
+            gridButton.isSelected = gridOn
             cropView.showGrid = gridOn
         }
         // Phase 4 Push 2 level hint: accelerometer → bubble level. The
@@ -476,7 +477,7 @@ class ScannerActivity : AppCompatActivity() {
                 ?: intent.getStringExtra(EXTRA_DOC_ID)
             currentZoomRatio = savedInstanceState?.getFloat(STATE_ZOOM_RATIO, 1f) ?: 1f
             gridOn = savedInstanceState?.getBoolean(STATE_GRID_ON, false) ?: false
-            gridButton.isChecked = gridOn
+            gridButton.isSelected = gridOn
             cropView.showGrid = gridOn
             if (loopDocId != null) refreshLoopBar()
         }
@@ -489,12 +490,12 @@ class ScannerActivity : AppCompatActivity() {
             ?: Settings.autoScanDefault(this)
         flashOn = savedInstanceState?.getBoolean(STATE_FLASH)
             ?: Settings.flashDefault(this)
-        val btnFlash = findViewById<MaterialButton>(R.id.btn_flash)
-        btnFlash.isChecked = flashOn
+        val btnFlash = findViewById<ImageButton>(R.id.btn_flash)
+        btnFlash.isSelected = flashOn
         btnFlash.setOnClickListener {
             flashOn = !flashOn
             camera?.cameraControl?.enableTorch(flashOn)
-            btnFlash.isChecked = flashOn
+            btnFlash.isSelected = flashOn
         }
         // AUTO toggle switch (redesign 2026-12-06, reference image): a
         // SwitchMaterial with an AUTO label, replacing the old "Auto"

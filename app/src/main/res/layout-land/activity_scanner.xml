@@ -45,14 +45,23 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
+            <!-- Round-12 fix: ImageButton, not MaterialButton — the
+                 MaterialButton default iconGravity="start" left-aligned
+                 the icon (measured: Grid ink 10dp left of centre on
+                 the run #77 screenshot). An ImageButton centres its
+                 src with fitCenter, and the glass background is the
+                 radial-gradient drawable, so the icon sits dead-centre
+                 in a glassy circle, exactly like the preview. -->
+            <ImageButton
                 android:id="@+id/btn_back"
-                style="@style/Widget.DocScan.Button.Circle"
                 android:layout_width="@dimen/touch_target_min"
                 android:layout_height="@dimen/touch_target_min"
+                android:background="@drawable/bg_scanner_circle"
                 android:contentDescription="@string/scanner_back_desc"
-                app:icon="@drawable/ic_arrow_back"
-                app:iconSize="@dimen/scanner_circle_icon_size" />
+                android:padding="@dimen/scanner_circle_icon_padding"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_back"
+                android:tint="@android:color/white" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -83,15 +92,16 @@
                         android:paddingStart="@dimen/spacing_small"
                         android:paddingEnd="@dimen/spacing_small">
 
-                        <com.google.android.material.button.MaterialButton
+                        <ImageButton
                             android:id="@+id/btn_grid"
-                            style="@style/Widget.DocScan.Button.CircleToggle"
                             android:layout_width="@dimen/touch_target_min"
                             android:layout_height="@dimen/touch_target_min"
-                            android:checkable="true"
+                            android:background="@drawable/bg_scanner_circle_toggle"
                             android:contentDescription="@string/scanner_grid"
-                            app:icon="@drawable/ic_grid"
-                            app:iconSize="@dimen/scanner_circle_icon_size" />
+                            android:padding="@dimen/scanner_circle_icon_padding"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_grid"
+                            android:tint="@color/toggle_circle_icon" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -112,15 +122,16 @@
                         android:paddingStart="@dimen/spacing_small"
                         android:paddingEnd="@dimen/spacing_small">
 
-                        <com.google.android.material.button.MaterialButton
+                        <ImageButton
                             android:id="@+id/btn_flash"
-                            style="@style/Widget.DocScan.Button.CircleToggle"
                             android:layout_width="@dimen/touch_target_min"
                             android:layout_height="@dimen/touch_target_min"
-                            android:checkable="true"
+                            android:background="@drawable/bg_scanner_circle_toggle"
                             android:contentDescription="@string/flash"
-                            app:icon="@drawable/ic_flash"
-                            app:iconSize="@dimen/scanner_circle_icon_size" />
+                            android:padding="@dimen/scanner_circle_icon_padding"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_flash"
+                            android:tint="@color/toggle_circle_icon" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -145,14 +156,16 @@
                         android:paddingEnd="@dimen/spacing_small"
                         android:visibility="gone">
 
-                        <com.google.android.material.button.MaterialButton
+                        <ImageButton
                             android:id="@+id/btn_done"
-                            style="@style/Widget.DocScan.Button.Circle"
                             android:layout_width="@dimen/touch_target_min"
                             android:layout_height="@dimen/touch_target_min"
+                            android:background="@drawable/bg_scanner_circle"
                             android:contentDescription="@string/done"
-                            app:icon="@drawable/ic_check"
-                            app:iconSize="@dimen/scanner_circle_icon_size" />
+                            android:padding="@dimen/scanner_circle_icon_padding"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_check"
+                            android:tint="@android:color/white" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -169,14 +182,16 @@
 
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
+            <ImageButton
                 android:id="@+id/btn_history"
-                style="@style/Widget.DocScan.Button.Circle"
                 android:layout_width="@dimen/touch_target_min"
                 android:layout_height="@dimen/touch_target_min"
+                android:background="@drawable/bg_scanner_circle"
                 android:contentDescription="@string/scanner_history_desc"
-                app:icon="@drawable/ic_history"
-                app:iconSize="@dimen/scanner_circle_icon_size" />
+                android:padding="@dimen/scanner_circle_icon_padding"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_history"
+                android:tint="@android:color/white" />
 
         </LinearLayout>
 

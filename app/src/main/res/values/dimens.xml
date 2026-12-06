@@ -32,6 +32,22 @@
     <!-- Glass control bar corner radius (round-11 fix, preview):
          the bar holding Grid / Flash / Done is a 24dp capsule. -->
     <dimen name="scanner_glass_bar_corner_radius">24dp</dimen>
+    <!-- Scanner circle icon padding (round-12 fix, preview): the top
+         circles are ImageButtons now — MaterialButton's default
+         iconGravity="start" left-aligned the icon (measured on the
+         user's run #77 screenshot: the Grid ink sat 10dp left of the
+         circle centre, exactly (48-28)/2). An ImageButton centres its
+         src with fitCenter, so 10dp of padding leaves a 28dp icon
+         box, dead-centre in the 48dp circle. -->
+    <dimen name="scanner_circle_icon_padding">10dp</dimen>
+    <!-- Level pill holder minimum height (round-12 fix): the holder
+         was a fixed 64dp, but the pill is ~74dp tall at the user's
+         font scale, so the FrameLayout measured the label TextView
+         with AT_MOST space and clipped its bottom half — "Level"
+         rendered as "I evel". wrap_content + this 64dp minimum lets
+         the holder grow when the label needs room, while keeping the
+         chrome stable (64dp) when the pill is hidden. -->
+    <dimen name="scanner_level_holder_min_height">64dp</dimen>
     <!-- Scanner pill sizing (round-10 re-fix): the four top-bar pills
          still overflowed at 360dp after the round-7 tightening — the
          Material3 parent style's 16dp side padding was still in

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round-12 fix: Grid / Flash toggle circle background. Selected
+     (toggled on) → solid primary fill; otherwise the glass circle.
+     Driven by View.isSelected — ImageButton has no checked state, so
+     ScannerActivity sets isSelected, not isChecked. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:drawable="@drawable/bg_scanner_circle_on" />
+    <item android:drawable="@drawable/bg_scanner_circle" />
+</selector>

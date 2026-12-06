@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round-12 fix: the ON state of the Grid / Flash toggle circles —
+     solid theme primary (follows the Olive/Sage/Terracotta accent,
+     same token the old toggle state list used) with the same cream
+     rim as the glass circle, so a toggled-on control still reads as
+     a glass circle, just filled. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/primary" />
+    <stroke
+        android:width="1.5dp"
+        android:color="#CCF5F0E6" />
+</shape>
