@@ -30,6 +30,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.TorchState
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
@@ -106,6 +107,15 @@ class ScannerActivity : AppCompatActivity() {
     private var autoScanHandler: AutoScanHandler? = null
     private var autoScanOn = true
     private var flashOn = false
+    /** The flash ImageButton (top bar) — a field, not an onCreate
+     *  local, so setFlash() and the torch-state observer can drive
+     *  its selected state from anywhere in the activity. */
+    private var btnFlash: ImageButton? = null
+    /** True once the bound camera reports a flash unit. False (or
+     *  unknown before binding) hides the flash button — a camera
+     *  without a flash makes enableTorch a silent no-op while the
+     *  icon claims the flash is on. */
+    private var hasFlashUnit = false
     private var capturing = false
     /** True once the camera is bound; guards against binding twice. */
     private var cameraStarted = false
@@ -491,13 +501,13 @@ class ScannerActivity : AppCompatActivity() {
             ?: Settings.autoScanDefault(this)
         flashOn = savedInstanceState?.getBoolean(STATE_FLASH)
             ?: Settings.flashDefault(this)
-        val btnFlash = findViewById<ImageButton>(R.id.btn_flash)
-        btnFlash.isSelected = flashOn
-        btnFlash.setOnClickListener {
-            flashOn = !flashOn
-            camera?.cameraControl?.enableTorch(flashOn)
-            btnFlash.isSelected = flashOn
-        }
+        btnFlash = findViewById(R.id.btn_flash)
+        btnFlash?.isSelected = flashOn
+        // Flash toggle: setFlash() drives BOTH the preview torch and
+        // the capture flash mode, and the icon follows the camera's
+        // real torch state (observer in startCamera), so the icon can
+        // never claim the flash is on when the torch is off.
+        btnFlash?.setOnClickListener { setFlash(!flashOn) }
         // AUTO toggle switch (redesign 2026-12-06, reference image): a
         // SwitchMaterial with an AUTO label, replacing the old "Auto"
         // pill. Same behaviour — it toggles auto-scan for this session.
@@ -569,6 +579,16 @@ class ScannerActivity : AppCompatActivity() {
         val listener = levelListener
         if (sensor != null && listener != null) {
             sensorManager?.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        }
+        // Flash: the torch is dropped when the camera pauses (Home /
+        // Crop / another app) and CameraX never restores it on resume,
+        // so re-apply the session wish here — otherwise the icon
+        // (still "on" from the wish) lies about a dark torch. The
+        // camera is null on the very first resume (binding is async),
+        // so this is a no-op then; startCamera applies the wish.
+        if (flashOn && camera != null && hasFlashUnit) {
+            imageCapture?.flashMode = ImageCapture.FLASH_MODE_ON
+            camera?.cameraControl?.enableTorch(true)
         }
     }
 
@@ -657,6 +677,53 @@ class ScannerActivity : AppCompatActivity() {
         }
     }
 
+    /** Flash / torch toggle (feedback 2026-12-07: "flash acche se
+     *  kaam nhi kr rha"). Drives BOTH the preview torch (so the user
+     *  sees the light) and the capture flash mode (so the photo
+     *  itself fires the flash even if the torch is momentarily off) —
+     *  the old code only called enableTorch and never set
+     *  ImageCapture.flashMode, so a capture with a failed torch had
+     *  no flash at all. The icon is set optimistically here and
+     *  corrected by the torchState observer in startCamera; a failed
+     *  enableTorch reverts the wish, the flash mode and the icon, so
+     *  the icon never claims the flash is on when it is not. */
+    private fun setFlash(enabled: Boolean) {
+        // Camera not bound yet: remember the wish; startCamera
+        // applies it once the camera exists.
+        val cam = camera
+        if (cam == null) {
+            flashOn = enabled
+            btnFlash?.isSelected = enabled
+            return
+        }
+        if (!hasFlashUnit) {
+            Toast.makeText(this, getString(R.string.flash_not_available), Toast.LENGTH_SHORT).show()
+            return
+        }
+        flashOn = enabled
+        imageCapture?.flashMode =
+            if (enabled) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+        btnFlash?.isSelected = enabled
+        val future = cam.cameraControl.enableTorch(enabled)
+        future.addListener({
+            try {
+                future.get()
+            } catch (e: Exception) {
+                // Torch refused (in use, or the HAL rejected it):
+                // revert the wish, the flash mode and the icon so
+                // nothing claims the flash is on.
+                flashOn = false
+                imageCapture?.flashMode = ImageCapture.FLASH_MODE_OFF
+                btnFlash?.isSelected = false
+                Toast.makeText(
+                    this,
+                    getString(R.string.flash_not_available),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
     private fun startCamera() {
         if (cameraStarted) return
         cameraStarted = true
@@ -694,7 +761,26 @@ class ScannerActivity : AppCompatActivity() {
                     analysis,
                 )
                 setAutoScan(autoScanOn)
-                if (flashOn) camera?.cameraControl?.enableTorch(true)
+                // Flash (feedback 2026-12-07): first learn whether
+                // this camera can light at all — without a flash unit
+                // enableTorch is a silent no-op while the icon claims
+                // the flash is on, which is exactly what "flash kaam
+                // nhi kr rha" looked like. Hide the button when there
+                // is no flash unit. Otherwise apply the session wish
+                // now, then observe the real torch state so the icon
+                // always matches the torch: the torch is dropped when
+                // the camera pauses (Home / Crop / another app) and
+                // CameraX never restores it, so onResume re-applies
+                // the wish (see below).
+                hasFlashUnit = camera?.cameraInfo?.hasFlashUnit() == true
+                if (!hasFlashUnit) {
+                    btnFlash?.visibility = View.GONE
+                } else {
+                    if (flashOn) setFlash(true)
+                    camera?.cameraInfo?.torchState?.observe(this) { state ->
+                        btnFlash?.isSelected = state == TorchState.ON
+                    }
+                }
                 // Phase 4 pinch zoom: clamp to this camera's own zoom
                 // range (read after binding — zoomState has no value
                 // before that). The range and the current ratio are

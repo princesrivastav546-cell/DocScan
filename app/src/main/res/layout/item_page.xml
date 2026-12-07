@@ -6,7 +6,18 @@
      inside) and clip at the cell/screen edge. Two rows of 48dp buttons
      (48 + 8 + 48 = 104dp per row) fit with room to spare and keep every
      target at the 48dp accessibility size. All four actions stay visible;
-     nothing is hidden behind a menu. -->
+     nothing is hidden behind a menu.
+     Feedback 2026-12-07: the page area "does not look good" — the
+     thumbnails had square corners and the four icons were dull grey
+     and untinted on the run #86 APK, even though the layout already
+     carried a rounded background + clipToOutline + app:tint. The
+     thumbnail is now a ShapeableImageView (16dp corners + 1dp border
+     stroke, clipped by construction — no clipToOutline to silently
+     fail), and the icons are the app's own tintable vectors (up /
+     down / camera) with the delete trash tinted in code, all in
+     olive primary; ReviewActivity sets the same tint in code so it
+     cannot be dropped by inflation. Disabled arrows stay dimmed at
+     0.38 alpha. The drag-handle chip is dark-olive, not flat grey. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -24,14 +35,16 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/page_thumb_height">
 
-        <ImageView
+        <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/page_thumb"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/bg_thumb_rounded"
-            android:clipToOutline="true"
+            android:background="@color/thumb_placeholder"
             android:contentDescription="@string/page_thumb_desc"
-            android:scaleType="centerCrop" />
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.DocScan.PageThumb"
+            app:strokeColor="@color/border"
+            app:strokeWidth="1dp" />
 
         <ImageView
             android:id="@+id/drag_handle"
@@ -41,7 +54,8 @@
             android:background="@drawable/bg_drag_handle_rounded"
             android:contentDescription="@string/drag_handle_desc"
             android:padding="2dp"
-            android:src="@drawable/ic_drag_handle" />
+            android:src="@drawable/ic_drag_handle"
+            app:tint="@color/camera_text_primary" />
 
     </FrameLayout>
 
@@ -65,8 +79,8 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/move_up"
-            android:src="@android:drawable/arrow_up_float"
-            app:tint="@color/text_primary" />
+            android:src="@drawable/ic_arrow_up"
+            app:tint="@color/primary" />
 
         <ImageButton
             android:id="@+id/btn_down"
@@ -75,8 +89,8 @@
             android:layout_marginStart="@dimen/spacing_small"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/move_down"
-            android:src="@android:drawable/arrow_down_float"
-            app:tint="@color/text_primary" />
+            android:src="@drawable/ic_arrow_down"
+            app:tint="@color/primary" />
 
     </LinearLayout>
 
@@ -93,8 +107,8 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/retake"
-            android:src="@android:drawable/ic_menu_camera"
-            app:tint="@color/text_primary" />
+            android:src="@drawable/ic_camera"
+            app:tint="@color/primary" />
 
         <ImageButton
             android:id="@+id/btn_delete"
@@ -104,7 +118,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/delete"
             android:src="@android:drawable/ic_menu_delete"
-            app:tint="@color/text_primary" />
+            app:tint="@color/primary" />
 
     </LinearLayout>
 

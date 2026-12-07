@@ -422,14 +422,6 @@ class HomeFragment : Fragment() {
         "resize" -> RecentToolEntry(
             R.string.tools_resize, R.string.tools_resize_desc, R.drawable.ic_tool_resize,
         ) { startActivity(ConvertActivity.intent(requireActivity(), preselectResize = true)) }
-        "compress_image" -> RecentToolEntry(
-            R.string.tools_compress_image, R.string.tools_compress_image_desc,
-            R.drawable.ic_tool_compress,
-        ) { startActivity(ConvertActivity.intent(requireActivity(), preselectMode = ConvertActivity.MODE_COMPRESS)) }
-        "image_to_pdf" -> RecentToolEntry(
-            R.string.tools_image_to_pdf, R.string.tools_image_to_pdf_desc,
-            R.drawable.ic_tool_image_pdf,
-        ) { startActivity(ConvertActivity.intent(requireActivity(), preselectMode = ConvertActivity.MODE_IMAGE_TO_PDF)) }
         "collage" -> RecentToolEntry(
             R.string.tool_collage, R.string.tools_collage_desc, R.drawable.ic_tool_collage,
         ) { startActivity(CollageActivity.intent(requireActivity())) }

@@ -153,32 +153,6 @@ class ToolsFragment : Fragment() {
                     startActivity(ConvertActivity.intent(requireActivity(), preselectResize = true))
                 },
                 ToolDef(
-                    "compress_image",
-                    R.string.tools_compress_image,
-                    R.string.tools_compress_image_desc,
-                    R.drawable.ic_tool_compress,
-                ) {
-                    startActivity(
-                        ConvertActivity.intent(
-                            requireActivity(),
-                            preselectMode = ConvertActivity.MODE_COMPRESS,
-                        ),
-                    )
-                },
-                ToolDef(
-                    "image_to_pdf",
-                    R.string.tools_image_to_pdf,
-                    R.string.tools_image_to_pdf_desc,
-                    R.drawable.ic_tool_image_pdf,
-                ) {
-                    startActivity(
-                        ConvertActivity.intent(
-                            requireActivity(),
-                            preselectMode = ConvertActivity.MODE_IMAGE_TO_PDF,
-                        ),
-                    )
-                },
-                ToolDef(
                     "collage",
                     R.string.tool_collage,
                     R.string.tools_collage_desc,

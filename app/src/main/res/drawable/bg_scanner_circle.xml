@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Round-12 fix: the glass circle behind the scanner's top icons
-     (back / Grid / Flash / Done / history), matching the approved
-     preview. The round-11 flat tan fill (#B3D1A97E) composited to a
-     uniform (146,118,88) tan over the black preview — flat by
-     construction, so the circles read as muddy brown discs. A solid
+<!-- Feedback 2026-12-07: the glass circle behind the scanner's top
+     icons (back / Grid / Flash / Done / history). The round-12 pale
+     cream-to-tan gradient (#DDF2E8CE → #C9C9A87C) still composited
+     to flat tan over the dark preview on the run #86 APK, so the
+     circles read as muddy beige discs, not theme chrome. A solid
      colour can never look like frosted glass: the preview's circles
      have a bright top (light catching the sphere), a soft radial
      falloff, and a bright cream rim. This radial gradient gives all
-     three — light warm cream at the top-centre fading to the warm tan
-     at the edge — plus a brighter cream stroke for the rim. -->
+     three — sage at the top-centre fading to olive at the edge —
+     plus a cream stroke for the rim, so the circles now read as
+     warm sage/olive glass, matching the cream/olive/sage theme. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
     <gradient
@@ -16,8 +17,8 @@
         android:gradientRadius="24dp"
         android:centerX="0.5"
         android:centerY="0.35"
-        android:startColor="#DDF2E8CE"
-        android:endColor="#C9C9A87C" />
+        android:startColor="#E6A9BC93"
+        android:endColor="#C47C8B62" />
     <stroke
         android:width="1.5dp"
         android:color="#E6F5F0E6" />

@@ -70,7 +70,7 @@
                 android:padding="@dimen/scanner_circle_icon_padding"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_arrow_back"
-                app:tint="@android:color/white" />
+                app:tint="@color/camera_text_primary" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -175,7 +175,7 @@
                             android:padding="@dimen/scanner_circle_icon_padding"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_check"
-                            app:tint="@android:color/white" />
+                            app:tint="@color/camera_text_primary" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -201,20 +201,21 @@
                 android:padding="@dimen/scanner_circle_icon_padding"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_history"
-                app:tint="@android:color/white" />
+                app:tint="@color/camera_text_primary" />
 
         </LinearLayout>
 
-        <!-- Level pill (preview): small dark pill, level icon over the
-             "Level" label, right-aligned. Round-12 fix: the holder was
-             a fixed 64dp, but the pill is ~74dp tall at the user's
-             font scale, so the FrameLayout starved the label TextView
-             during measurement and clipped its bottom half — "Level"
-             rendered as "I evel" (clip line exactly at the holder's
-             bottom edge on the run #77 screenshot). wrap_content +
-             64dp minimum lets the holder grow when the label needs
-             room, while keeping the chrome stable (64dp) when the
-             pill is hidden. -->
+        <!-- Level pill (feedback 2026-12-07): small dark-olive pill,
+             bubble icon + "Level" label side by side — the SAME
+             horizontal pill as layout-land. The portrait pill used to
+             stack icon-over-label: at the user's 1.5x font scale the
+             stack is ~64-70dp tall in a 64dp holder, so the label's
+             bottom half clipped ("Level" rendered cut at the pill's
+             bottom edge on the run #86 screenshot, twice). The
+             horizontal pill is 40dp tall in the same 64dp holder
+             (28dp icon + 6dp padding top/bottom) — 24dp of slack at
+             1.5x, 23dp at 2x — so the label can never clip vertically,
+             and the pill sits fully inside the screen at the end. -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -227,8 +228,8 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="end|center_vertical"
                 android:background="@drawable/bg_level_pill"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:paddingStart="@dimen/spacing_small"
                 android:paddingEnd="@dimen/spacing_small"
                 android:paddingTop="6dp"
@@ -244,7 +245,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginStart="6dp"
                     android:fontFamily="@font/docscan_sans"
                     android:text="@string/scanner_level_label"
                     android:textColor="@color/camera_text_primary"

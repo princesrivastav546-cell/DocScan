@@ -14,12 +14,6 @@
     <string name="tools_section_document">Document tools</string>
     <string name="tools_section_ocr">OCR tools</string>
 
-    <!-- Image tools that have no existing strings -->
-    <string name="tools_compress_image">Compress image</string>
-    <string name="tools_compress_image_desc">Smaller file, same picture</string>
-    <string name="tools_image_to_pdf">Image to PDF</string>
-    <string name="tools_image_to_pdf_desc">Turn images into a PDF file</string>
-
     <!-- PDF sub-tools that have no existing strings -->
     <string name="tools_rotate_pdf">Rotate PDF</string>
     <string name="tools_rotate_pdf_desc">Rotate pages left or right</string>

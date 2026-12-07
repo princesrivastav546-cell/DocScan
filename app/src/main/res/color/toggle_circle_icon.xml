@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Circular toggle icon (redesign 2026-12-06, definitive reference):
-     the on-primary colour on the primary fill when toggled on, white
-     on the translucent glass when off. Round-12 fix: the toggles are
+     the on-primary colour on the primary fill when toggled on, CREAM
+     on the translucent glass when off (feedback 2026-12-07: the
+     top-area icons are cream, not pure white, so they match the
+     warm cream/olive/sage theme). Round-12 fix: the toggles are
      ImageButtons now, so the state is "selected", not "checked" —
      ImageButton has no checked state. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="?attr/colorOnPrimary" android:state_selected="true" />
-    <item android:color="@android:color/white" />
+    <item android:color="@color/camera_text_primary" />
 </selector>

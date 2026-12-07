@@ -44,27 +44,17 @@ class ConvertActivity : AppCompatActivity() {
 
     companion object {
         private const val EXTRA_PRESELECT_RESIZE = "preselect_resize"
-        private const val EXTRA_PRESELECT_MODE = "preselect_mode"
 
         // Fix-all B-M9: rotation state keys (picked sources + selection).
         private const val KEY_SOURCES = "convert_sources"
         private const val KEY_SELECTED_INDEX = "convert_selected_index"
 
-        /** Distinct entry modes (Phase 5): Convert / Compress image /
-         *  Image to PDF used to open this screen with identical intents.
-         *  Default / null = today's behaviour. */
-        const val MODE_CONVERT = "convert"
-        const val MODE_COMPRESS = "compress"
-        const val MODE_IMAGE_TO_PDF = "image_to_pdf"
-
         fun intent(
             activity: Activity,
             preselectResize: Boolean = false,
-            preselectMode: String? = null,
         ): Intent =
             Intent(activity, ConvertActivity::class.java).apply {
                 putExtra(EXTRA_PRESELECT_RESIZE, preselectResize)
-                if (preselectMode != null) putExtra(EXTRA_PRESELECT_MODE, preselectMode)
             }
     }
 
@@ -268,20 +258,9 @@ class ConvertActivity : AppCompatActivity() {
         rgFormat.setOnCheckedChangeListener { _, _ -> syncFormatVisibility() }
         syncFormatVisibility()
 
-        // Distinct entry modes (Phase 5): read AFTER the format cards are
-        // set up, so the format listener + sync functions handle the rest.
-        // Image to PDF pre-selects the PDF format (PDF mode hides quality
-        // / DPI / target size per the shipped U-23 logic). Compress starts
-        // with Format and Resize collapsed and Quality open — the quality
-        // slider value itself is untouched.
-        val mode = intent.getStringExtra(EXTRA_PRESELECT_MODE)
-        val compressMode = mode == MODE_COMPRESS
-        if (mode == MODE_IMAGE_TO_PDF) rgFormat.check(R.id.rb_pdf)
-
         // Expandable sections: header taps toggle the body; the chevron
         // shows the state. Format / Resize / Quality start open, Watermark
-        // starts closed (it is a single optional field) — except in
-        // Compress mode, where Format and Resize start collapsed.
+        // starts closed (it is a single optional field).
         fun setupSection(headerId: Int, bodyId: Int, chevronId: Int, expanded: Boolean) {
             val header = findViewById<View>(headerId)
             val body = findViewById<View>(bodyId)
@@ -294,8 +273,8 @@ class ConvertActivity : AppCompatActivity() {
             apply()
             header.setOnClickListener { isExpanded = !isExpanded; apply() }
         }
-        setupSection(R.id.header_format, R.id.section_format_body, R.id.tv_chevron_format, !compressMode)
-        setupSection(R.id.header_resize, R.id.section_resize_body, R.id.tv_chevron_resize, !compressMode)
+        setupSection(R.id.header_format, R.id.section_format_body, R.id.tv_chevron_format, true)
+        setupSection(R.id.header_resize, R.id.section_resize_body, R.id.tv_chevron_resize, true)
         setupSection(R.id.header_quality, R.id.section_quality_body, R.id.tv_chevron_quality, true)
         setupSection(R.id.header_watermark, R.id.section_watermark_body, R.id.tv_chevron_watermark, false)
 

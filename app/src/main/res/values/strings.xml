@@ -24,6 +24,7 @@
     <!-- Scanner -->
     <string name="capture">Capture</string>
     <string name="flash">Flash</string>
+    <string name="flash_not_available">Flash is not available on this device</string>
     <string name="autoscan">Auto-scan</string>
     <string name="autoscan_short">Auto</string>
 
@@ -97,7 +98,7 @@
 
     <!-- Bottom navigation -->
     <string name="nav_home">Home</string>
-    <string name="nav_documents">Documents</string>
+    <string name="nav_documents">Docs</string>
     <string name="nav_tools">Tools</string>
     <string name="nav_settings">Settings</string>
 

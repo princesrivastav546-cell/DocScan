@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -22,6 +23,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -904,6 +907,20 @@ class ReviewActivity : AppCompatActivity() {
             // tappable — dim it to the Material disabled opacity.
             holder.btnUp.alpha = if (position > 0) 1f else 0.38f
             holder.btnDown.alpha = if (position < itemCount - 1) 1f else 0.38f
+            // Feedback 2026-12-07: the four icons rendered dull grey
+            // and untinted on the run #86 APK even though the layout
+            // carries app:tint — set the olive tint in code too (a
+            // direct ImageViewCompat call cannot be dropped by
+            // inflation), so the arrows / retake / delete always read
+            // as theme olive. Disabled arrows stay dimmed at 0.38
+            // alpha above.
+            val iconTint = ColorStateList.valueOf(
+                ContextCompat.getColor(holder.itemView.context, R.color.primary),
+            )
+            ImageViewCompat.setImageTintList(holder.btnUp, iconTint)
+            ImageViewCompat.setImageTintList(holder.btnDown, iconTint)
+            ImageViewCompat.setImageTintList(holder.btnRetake, iconTint)
+            ImageViewCompat.setImageTintList(holder.btnDelete, iconTint)
         }
 
     }

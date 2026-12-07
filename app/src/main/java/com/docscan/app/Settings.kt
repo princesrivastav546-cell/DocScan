@@ -25,6 +25,13 @@ object Settings {
     private const val MAX_RECENT_TOOLS = 4
     private const val KEY_FAVORITE_TOOLS = "favorite_tools"
 
+    /** Tool keys removed from the app (2026-12-07): "Compress image" and
+     *  "Image to PDF" were redundant — Convert already outputs PDF and
+     *  Resize & compress already compresses. Stored recents/favourites
+     *  with these keys are dropped on read, so the tools can never
+     *  reappear on any surface. */
+    private val REMOVED_TOOL_KEYS = setOf("compress_image", "image_to_pdf")
+
     /** App theme: follow the system, or force light / dark. */
     enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -142,7 +149,7 @@ object Settings {
      */
     fun recentTools(context: Context): List<String> {
         val stored = prefs(context).getString(KEY_RECENT_TOOLS, "") ?: ""
-        return stored.split(",").filter { it.isNotEmpty() }.take(MAX_RECENT_TOOLS)
+        return stored.split(",").filter { it.isNotEmpty() && it !in REMOVED_TOOL_KEYS }.take(MAX_RECENT_TOOLS)
     }
 
     /** Record a tool launch: most recent first, de-duplicated, capped. */
@@ -159,7 +166,7 @@ object Settings {
      */
     fun favoriteTools(context: Context): List<String> {
         val stored = prefs(context).getString(KEY_FAVORITE_TOOLS, "") ?: ""
-        return stored.split(",").filter { it.isNotEmpty() }
+        return stored.split(",").filter { it.isNotEmpty() && it !in REMOVED_TOOL_KEYS }
     }
 
     fun isFavoriteTool(context: Context, key: String): Boolean =

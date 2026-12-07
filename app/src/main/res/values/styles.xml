@@ -233,4 +233,14 @@
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:fontFamily">@font/docscan_sans</item>
     </style>
+
+    <!-- Review page thumbnail corners (feedback 2026-12-07): 16dp
+         rounded corners on the ShapeableImageView in item_page.xml,
+         matching the app's rounded-card language. Used as a
+         shapeAppearanceOverlay — it overrides only the corner size,
+         so the thumbnail keeps the default (rectangular) family. -->
+    <style name="ShapeAppearance.DocScan.PageThumb">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
 </resources>
