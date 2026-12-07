@@ -239,7 +239,7 @@
          matching the app's rounded-card language. Used as a
          shapeAppearanceOverlay — it overrides only the corner size,
          so the thumbnail keeps the default (rectangular) family. -->
-    <style name="ShapeAppearance.DocScan.PageThumb">
+    <style name="ShapeAppearance.DocScan.PageThumb" parent="ShapeAppearance.Material3.SmallComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">16dp</item>
     </style>
